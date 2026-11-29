@@ -1,9 +1,22 @@
 ---
 name: hermes
-description: Work with the existing Hermes Agent from Pi or T3. Use for prompt handoffs, setting up ask_hermes, or building and maintaining new Hermes integrations as real workflows need them.
+description: Work with Hermes from Pi or T3. Use for prompt handoffs, scheduled watches and Telegram alerts, Hermes integrations, or choosing between Hermes and Onclave.
 ---
 
 # Hermes from Pi or T3
+
+## Choose the route
+
+| Need | Use |
+| --- | --- |
+| Run a scheduled routine, watch Gmail or Spotify, or send a private alert | Hermes owns the routine and sends actionable alerts through its Telegram bot. |
+| Ask Hermes to do something now from Pi or T3 | `ask_hermes` starts a fresh Hermes CLI run. |
+| Contact a specific live, independent session at the user's direction | Use `herdr_agent` on the same connected Herdr server; use [Onclave](../../docs/onclave.md#communication) for supported Pi orchestrators outside it. |
+| Assign part of your current task to a child agent | Use the current client's native delegation, not Onclave. |
+
+The Hermes Telegram bot handles Hermes messages and alerts. It is not an inbox for Onclave or Pi sessions. No Onclave Telegram bridge is deployed in this setup.
+
+## Ask Hermes
 
 1. Discover `ask_hermes` with `tool_search`.
 2. Send only the requested prompt and the minimum context Hermes needs. Do not forward credentials, session logs, or the whole thread. Hermes can use its own configured tools and permissions; the handoff is not read-only.

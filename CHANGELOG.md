@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29: Choose between Hermes and Onclave in Pi
+
+- Document when to use Hermes routines and private Telegram alerts, a one-shot `ask_hermes` request, or user-directed contact with an independent session through Onclave or Herdr. Keep the existing integrations unchanged; Hermes's Telegram bot does not route to Pi sessions.
+
 ## 2026-11-29: Find and verify homelab access from a fresh Pi session
 
 - Add the default-profile `homelab` skill with current site, BWS, SSH, Proxmox, and tailnet discovery paths. Separate intended ownership, live placement, and client-path health. Recheck sources and carry forward verified corrections in private Onclave notes without creating a second inventory or changing live access.

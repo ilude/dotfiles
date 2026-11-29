@@ -50,6 +50,9 @@ delivered messages, reconnect backoff, and delivery disposition are unchanged.
 
 ## Communication
 
+For a scheduled routine, private Telegram alerts, or a one-shot request to
+Hermes rather than a specific Pi session, see [Hermes routing](../skills/hermes/SKILL.md#choose-the-route).
+
 For explicitly user-directed communication with independent sessions on the same
 connected Herdr server, use native `herdr_agent`, including supported non-Pi CLI
 agents. The boundary is the server, not the machine. Use Onclave for supported
