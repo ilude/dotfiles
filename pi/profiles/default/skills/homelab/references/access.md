@@ -21,3 +21,13 @@ If the site checkout or BWS is temporarily unavailable, local SSH aliases and ho
 - On Windows, use `Get-NetIPConfiguration` to identify the attached LAN interface and its configured resolver. Run `Find-NetRoute -RemoteIPAddress <verified-resolver-or-host-IP>`. If the selected interface is Tailscale while the workstation is on the same physical LAN, an approved but unusable subnet route can mask a healthy Ethernet path. An ordinary DNS probe to a named resolver may follow that same broken route.
 - Recover the verified IP from the current binding, trusted management inventory, or a LAN DNS query explicitly bound to the physical interface. For an existing LAN SSH host, use `ssh -b <LAN-source-IP> -o HostName=<verified-IP> -o HostKeyAlias=<trusted-alias> -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=5 <alias>`. For HTTPS diagnosis, `curl --interface <LAN-source-IP> --resolve <fqdn>:443:<verified-IP> https://<fqdn>/<health-path>` preserves TLS validation and virtual-host routing. Do not use a certificate or host-key bypass.
 - Use that access to locate the failure, not as proof of recovery. For a Tailscale fix, confirm the client is in the right tailnet, the subnet router is reachable and owns the approved route, split DNS answers on the tunnel, and the ordinary HTTPS request succeeds using the Tailscale source/interface. Record which tailnet and client were tested. Do not switch an active client's tailnet just to check another one.
+
+## Wake Patriot remotely
+
+When asked to wake `pve-patriot.ilude.com`, use the primary Proxmox host to send the magic packet on the shared LAN. This works from a remote client that can SSH into the primary without routing a broadcast over the VPN:
+
+```bash
+ssh -o IdentityAgent=none pve.ilude.com /usr/local/sbin/wake-pve-patriot
+```
+
+Patriot's `/etc/network/interfaces` has a `post-up` hook that sets `ethtool -s enp4s0 wol g`. On 2026-11-29, `ethtool` reported `Wake-on: g`, PCI wake was enabled, and the packet from the primary reached `enp4s0` while Patriot was running. Wake from a full shutdown has not been tested. A successful send does not prove Patriot booted: check its SSH access, then the requested guest and service. Test a deliberate shutdown only during approved downtime.
