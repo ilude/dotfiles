@@ -1,8 +1,16 @@
 # Changelog
 
+## 2026-11-29: Find and verify homelab access from a fresh Pi session
+
+- Add the default-profile `homelab` skill with current site, BWS, SSH, Proxmox, and tailnet discovery paths. Separate intended ownership, live placement, and client-path health. Recheck sources and carry forward verified corrections in private Onclave notes without creating a second inventory or changing live access.
+
 ## 2026-11-28: Update Pi without waiting for the release-age window
 
 - Document on-demand Pi upgrades with a one-command release-age exemption for the upstream Pi package family. Keep the global pnpm policy in place and refresh only the default-profile runtime links.
+
+## 2026-11-27: Ask Hermes from Pi and T3
+
+- Add the `hermes` skill and a deferred `ask_hermes` tool for one-shot requests to the existing Hermes CLI over verified SSH. Each machine opts in with its own target; the tool does not change Hermes, Discord, or either client's model defaults.
 
 ## 2026-11-27: Verify Brave fill targets and visible text
 

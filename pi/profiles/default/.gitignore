@@ -19,6 +19,7 @@
 /crashes.json
 /browser-profiles.json
 /browser-credentials.json
+/hermes.local.json
 /browser/
 /sessions/
 
