@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29: Print receipts and checklists from Pi
+
+- Add the default-profile `receipt-printer` skill for the Sunydog TECH CLA58 on Windows. Print wrapped text, checklists, and black-and-white images over USB without setting up a Windows print queue or installing a vendor driver.
+
 ## 2026-11-29: Choose between Hermes and Onclave in Pi
 
 - Document when to use Hermes routines and private Telegram alerts, a one-shot `ask_hermes` request, or user-directed contact with an independent session through Onclave or Herdr. Keep the existing integrations unchanged; Hermes's Telegram bot does not route to Pi sessions.
