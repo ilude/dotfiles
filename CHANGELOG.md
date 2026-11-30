@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30: Look up Modern Web Guidance in Pi
+
+- Add a default-profile skill for consulting the upstream Modern Web Guidance catalog during frontend work. Use a pinned pnpm CLI with telemetry disabled for each call, without installing skills in other agent clients or changing project browser support policies.
+
 ## 2026-11-29: Print receipts and checklists from Pi
 
 - Add the default-profile `receipt-printer` skill for the Sunydog TECH CLA58 on Windows. Print wrapped text, checklists, and black-and-white images over USB without setting up a Windows print queue or installing a vendor driver.
