@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01: Measure Pi analytics read headroom
+
+- Add an opt-in signed workload check with separate ClickHouse read budgets for session grouping, session detail lookup, and usage. Preserve the existing analytics response body and keep query text, identifiers, and results out of monitoring.
+
 ## 2026-12-01: Keep daily Pi analytics queries within bounded reads
 
 - Use a cheap Onclave availability probe and fetch full session details only for rows on the returned page. Allow measured daily session and usage scans under explicit row, byte, memory and time limits. Oversized queries now explain how to narrow the scope. No archive, replay, or retention changes.
