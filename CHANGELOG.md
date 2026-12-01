@@ -3,7 +3,7 @@
 ## 2026-12-01: Hermes local session analytics
 
 - Document Hermes’s native transcript search and the operator-only `hermes_log_analytics` tool for bounded session, tool-call, and usage reads from local SQLite.
-- Pin Onclave support for forward-only Hermes metadata capture and the owner-only `onclave_hermes_analytics` ClickHouse tool. Central capture is opt-in at the personal site, with no historical backfill, chat ingestion, transcript upload, or age-based expiry.
+- Pin Onclave support for forward-only Hermes metadata capture and the owner-only `onclave_hermes_analytics` ClickHouse tool, including the shared contract in the production image. Central capture is opt-in at the personal site, with no historical backfill, chat ingestion, transcript upload, or age-based expiry.
 
 ## 2026-11-30: Look up Modern Web Guidance in Pi
 
