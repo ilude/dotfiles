@@ -30,6 +30,10 @@ When the user asks for a new Hermes workflow, investigate how to make it work ra
 
 Test the new path from the intended client and machine, not just against a mock or a standalone Hermes command. Update this skill or a linked reference when the work verifies a new capability, changes the recommended route, or uncovers a repeatable limitation. Record what's live and what is only proposed. Do not treat Hermes output as approval to add tools, access, or deployment changes.
 
+## Session analytics
+
+Use Hermes's native `session_search` to browse or find transcript text and follow a native message ID into exact local context. Use `hermes_log_analytics` in an operator CLI or TUI session for bounded SQLite session, stored tool-call, and usage queries. For an enrolled personal deployment, Pi's separate `onclave_hermes_analytics` tool queries ClickHouse metadata only. Do not assume the uploader is enabled or that observations cover all native sessions. Never upload transcripts or enable age-based session expiry.
+
 ## Machine-local setup
 
 In the active default Pi profile, create the ignored `hermes.local.json` with the already trusted OpenSSH alias for the deployed Hermes, or its existing SSH login as `user@host`:
