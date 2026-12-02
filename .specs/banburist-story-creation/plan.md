@@ -1,7 +1,7 @@
 ---
 created: 2026-12-01
-status: blocked
-completed: null
+status: completed
+completed: 2026-12-02
 ---
 
 # Banburist: build the on-demand reporting desk
@@ -42,7 +42,7 @@ If the verified Hermes route cannot be restricted to public reads, do not use th
 
 ## Tasks
 
-- [ ] **T1: Establish the restricted on-demand Hermes entrypoint and source routes.**
+- [x] **T1: Establish the restricted on-demand Hermes entrypoint and source routes.**
   - Inputs: the deployed Hermes CLI, trusted SSH path, existing product `ops/` patterns and [Hermes operator guidance](../../pi/profiles/default/skills/hermes/SKILL.md). Proposed entrypoint under Curation `ops/`; reuse the installed CLI and existing configured web provider before adding anything.
   - Change: provide one manual invocation and a bounded run receipt (route/toolset, elapsed time, lookups, usage if observable). Prove that the complete resolved inventory in the deployed invocation contains only `web_search` and `web_extract`, with both available. Verify the configured route uses unauthenticated public retrieval. Use benign public smoke results and implementation/configuration evidence, not a private-target probe or a help listing. The session can search/read public sources but cannot invoke browser profiles, shell or file writes, posting, schedules, or production staging. Return results to the caller, not to the served desk. Document instructions to run it again without opening a new workflow thread.
   - Verify: from the intended client and Hermes host, open one known public primary source and find an HN discussion; test X and Reddit with public queries and one relevant permalink each, recording actual source access. Confirm in the effective tool listing or run evidence that mutating tools aren't available. Record blocked or partial access honestly.
@@ -60,7 +60,7 @@ If the verified Hermes route cannot be restricted to public reads, do not use th
   - Verify: focused `uv run pytest -q tests/test_newsroom.py` from the application checkout and the routine suite before handback (use the unchanged lock with `--frozen` if local lock policy makes `--locked` fail). A valid generated candidate loads with its citations; invalid citation IDs and a pass do not become visible stories. The existing draft and no-extra-login behavior are unchanged.
   - Done when: an operator can validate and stage a reviewed candidate using the current desk, and no model action can stage it.
 
-- [ ] **T4: Run one fresh end-to-end comparison and make a keep-or-simplify decision.**
+- [x] **T4: Run one fresh end-to-end comparison and make a keep-or-simplify decision.**
   - Depends on: T1's verified restricted discovery and T2–T3 together. If T1 is blocked, a fallback demonstration is partial, not acceptance of this task.
   - Change: take the next suitable public tip, recording what it already says. In two fresh sessions compare ordinary Hermes with the guided workflow. Use the same verified launcher, explicit model, frozen editorial brief and tip for both arms. Only the guided arm gets the structured pass and packet. Count 40 minutes from invocation to final answer and 12 actual searches or page opens, including failures, retries, batch items and the gap check. Audit the tool trace, not self-report or `--max-turns`. Timeout, overrun, unknown count, model substitution or operational error makes the comparison inconclusive. Review outputs without revealing their arm when practical. Note blocked sources, separate cases, unsupported claims, actual editor time, and what would change the story.
   - Verify: each arm produces a valid candidate or justified pass. To favor the guided workflow for another run, it must add a verified consequential angle or prevent a material error without sending the editor back to redo the reporting. A tie or two sound passes favors the simpler process. Record failure, pass, or inconclusive distinctly; one run isn't a general recall measure. With approval, stage the selected draft via the ordinary private flow and verify the existing tab, direct permalink, normal source links, and X fallback. Otherwise verify locally and report that approval/live staging remains pending.
@@ -78,9 +78,20 @@ The council kept the four-task scope and found no new operator choice before T1.
 - **T3:** `python -m curation.banburist supplied|extract|validate` runs from the Curation checkout. The generated candidate loaded with the selected local slug; pass/block and bad citation checks passed. Full suite: `uv run --frozen pytest -q`, 62 passed. Existing live tab, newsroom, and both sample stories responded 200 without an extra challenge; sample stories still had original X links. Status and Learning remained 401, and the rehearsal slug was not served. No story was staged.
 - **T4:** Not run. No valid fresh-tip comparison or keep/simplify decision. No draft is awaiting live approval from this replay.
 
+### Follow-up: an existing free route passed a host diagnostic
+
+On the Hermes host, the already configured Browserbase key returned included-mode (`parallel`/`fast`) search with the expected HN discussion and study. Raw, non-rendered Fetch (no proxies, automatic redirects, or TLS exceptions) returned readable content for a known HN comment, primary study, and public X permalink. Reddit returned target HTTP 403. These were fixed public diagnostic requests, not model tool calls. No provider was enabled in Banburist or shared Hermes. Pi's native Browserbase route did not have a credential in its own environment; the test used only the existing Hermes binding. The operator subsequently approved using this existing Browserbase access for Banburist instead of Firecrawl, limited to included search and static fetch. No browser session, site sign-in, subscription change or shared settings change was authorized.
+
+### 2026-12-02 UTC: restricted discovery and fresh comparison completed
+
+- **T1:** App worktree `C:/Projects/Personal/onboard-curation-banburist`, branch `banburist-reporting`, commit `3016dd3`. The manual `python -m curation.banburist research` command uses the trusted SSH path, the deployed Hermes auxiliary completion client, and its explicit two-tool dispatcher in safe mode. The model sees only `web_search` and `web_extract`. Raw Fetch checks public destinations before every hop and does not forward credentials to target sites. The launcher caps the entire run and the dispatcher counts every query and requested open. A live smoke with five actual lookups recovered the HN lead, opened the primary study and an X permalink, and recorded HN HTTP 503 and Reddit HTTP 403 without substituting an authenticated route. No Firecrawl, dashboard changes, container rebuild, or shared Hermes configuration changes were required.
+- **T4:** The common new tip was the December 1 HN headline that Cloudflare opened weights for Clairic and Clairic-flash. Both fresh conversations used the same launcher, `openai-codex/gpt-6.2-sol`, public access, tip, common brief, 12 lookups, and 40-minute cap. Both made 12 lookups and produced valid candidates without provider/runtime errors. The ordinary run took 46.1 seconds; guided took 77.4 seconds. HN was 503 in both, but guided got a partial Algolia item. Guided searched indexed X and Reddit and opened Gandhi's public X post; no Reddit page was opened in either trial arm. The reviewer compared the candidates before unmasking the receipts; packet content can still make arm identity inferable. Editorial verification and copy preparation took about two minutes separately.
+- **Keep the guided brief for another manual run.** The ordinary candidate found a useful Workers AI billing detail and did not claim a measured bill. Guided found a December 1 local receipt test and checked it against Gandhi's separately documented port. The original write-up and model card confirm that one community 4-bit MLX build processed receipt images, while Gandhi's often-adjacent 34/34 number was PyTorch and his 4-bit MLX image/PDF path scored 0/34. The packet preserved the distinction and the limits without requiring a repeat of the source hunt. The two reports do not establish a ranking of builds, general PDF support, probability calibration, or a production threshold. One comparison does not establish general superiority.
+- **Verification:** 66 tests passed with `uv run --frozen pytest -q`, including the budget and redirect checks. The edited candidate validated and rendered locally with its X widget and original link. Live tab, newsroom and existing story URLs remained 200 without a second sign-in; Status and Learning remained 401. Candidate slug `clairic-flash-mlx-receipt-test` was confirmed 404 live. Code and plan changes are local; nothing was published to Git remotes.
+
 ## Stopping point
 
-Resume at T1 when the configured public web route can supply both search and opens under a verified restricted invocation. The implementer must re-prove effective isolation and benign HN/X/Reddit route behavior before sending a real tip, then use the same launcher/model/input and audited budgets for the T4 pair. Credit availability alone does not fix safe-mode backend discovery. Do not change Hermes's shared runtime or enable a provider, paid connector, scheduler, or authenticated access to work around this without authorization. The supplied-evidence command remains available for manual rehearsal, not as discovery acceptance.
+The on-demand workflow and matched trial are complete. The selected Clairic-flash draft and a separate packet are in the operator-only local Banburist review directory, outside Git and the served newsroom. It awaits approval of the specific copy. Only after approval, validate that copy again and stage it atomically using the existing private desk and permalink conventions. Do not broaden access, add tracking, or automate publication.
 
 ## Consolidated sources
 
