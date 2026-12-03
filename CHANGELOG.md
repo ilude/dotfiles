@@ -8,6 +8,10 @@
 
 - Read the calling thread's configuration directly for role and goal restoration and finished-task cleanup. A slow provider catalog could make `/reload-runtime` succeed while aborting every later prompt. Real metadata failures still block role and goal restoration rather than bypassing their authority checks.
 
+## 2026-12-03: Install both Google Antigravity and its CLI
+
+- Install the desktop app and `agy` through the default Windows WinGet package group and the macOS Homebrew bundle. Install the native CLI on Linux and Ubuntu WSL, and the AppImage on native graphical Linux. WSL uses the Windows desktop app. The installers do not authenticate accounts.
+
 ## 2026-12-03: Launch T3 Pi through the default runtime link
 
 - Use the default Pi profile's upgrade-managed runtime link instead of querying pnpm on every T3 launch. The stable launcher, native T3 update action, and existing sessions keep their behavior. Document stable executable paths for other T3 providers without changing those provider instances.

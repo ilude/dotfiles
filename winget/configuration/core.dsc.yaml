@@ -172,3 +172,15 @@ properties:
       settings:
         id: WinFsp.WinFsp  # WinFsp (FUSE for Windows)
         source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install Google Antigravity
+      settings:
+        id: Google.Antigravity  # Google Antigravity
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      directives:
+        description: Install Google Antigravity CLI
+      settings:
+        id: Google.AntigravityCLI  # Google Antigravity CLI (agy)
+        source: winget

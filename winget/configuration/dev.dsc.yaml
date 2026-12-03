@@ -34,9 +34,3 @@ properties:
       settings:
         id: tldr-pages.tlrc  # tldr (man pages)
         source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      directives:
-        description: Install Google Antigravity
-      settings:
-        id: Google.Antigravity  # Google Antigravity
-        source: winget

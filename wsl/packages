@@ -123,9 +123,15 @@ done
 # ============================================================================
 
 echo -e "\n${CYAN}Installing Forgejo CLI...${NC}"
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_DIR="${DOTFILES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 if ! python3 "$REPO_DIR/scripts/install-forgejo-cli.py"; then
     echo -e "${YELLOW}Warning: Forgejo CLI installation failed; continuing${NC}" >&2
+fi
+
+echo -e "\n${CYAN}Installing Google Antigravity CLI...${NC}"
+# The desktop app runs on the Windows host; WSL gets its own Linux CLI.
+if ! python3 "$REPO_DIR/scripts/install-antigravity.py"; then
+    echo -e "${YELLOW}Warning: Google Antigravity CLI installation failed; continuing${NC}" >&2
 fi
 
 # ============================================================================

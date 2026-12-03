@@ -311,6 +311,20 @@ else
     skipped_steps+=("Forgejo CLI install (failed)")
 fi
 
+current_step="Google Antigravity install"
+if [[ "$OSTYPE" == "linux"* ]] && ! is_windows; then
+    antigravity_args=()
+    if [[ -z "$HEADLESS" && -z "${WSL_DISTRO_NAME:-}" && ! -e /proc/sys/fs/binfmt_misc/WSLInterop ]]; then
+        antigravity_args+=(--desktop)
+    fi
+    if "$PYTHON_BIN" "${BASEDIR}/scripts/install-antigravity.py" "${antigravity_args[@]}"; then
+        completed_steps+=("Google Antigravity install")
+    else
+        echo "Warning: Google Antigravity installation failed; continuing" >&2
+        skipped_steps+=("Google Antigravity install (failed)")
+    fi
+fi
+
 current_step="Onclave private bootstrap"
 # Soft failure: a missing toolchain or an SSH identity that is not a recipient of
 # the encrypted private archive must not abort the install. Every later step
