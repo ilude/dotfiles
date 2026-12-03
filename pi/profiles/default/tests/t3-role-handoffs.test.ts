@@ -65,18 +65,26 @@ describe("T3 private handoffs", () => {
 describe("T3 public metadata protocol", () => {
   it("uses structured server metadata, null root lineage and the actual Pi cwd", async () => {
     const s = setup();
-    const fetcher = transport(name => name === "orchestrator_capabilities" ? { parentThreadId: "caller" } : { thread: { threadId: "caller", parentThreadId: null, worktreePath: null, activeRunId: "active", latestRunId: "latest" } });
+    const fetcher = transport((name, args) => {
+      if (name === "t3_thread_configure") {
+        expect(args).toEqual({});
+        return { threadId: "caller" };
+      }
+      expect(name).toBe("t3_thread_read");
+      expect(args).toEqual({ threadId: "caller", limit: 1, runLimit: 1, maxCharsPerItem: 1 });
+      return { thread: { threadId: "caller", parentThreadId: null, worktreePath: null, activeRunId: "active", latestRunId: "latest" } };
+    });
     const client = createT3MetadataClient({ url: "http://127.0.0.1/mcp", bearerToken: "secret-token", fetch: fetcher, cwd: s.cwd });
     expect(await client.currentThread()).toEqual({ threadId: "caller", parentThreadId: undefined, cwd: s.cwd, runId: "active" });
     expect(await client.currentThread()).toMatchObject({ threadId: "caller" });
     const requests = fetcher.mock.calls.map(call => JSON.parse(String(call[1]?.body)));
-    expect(requests.filter(request => request.params?.name === "orchestrator_capabilities")).toHaveLength(1);
+    expect(requests.some(request => request.params?.name === "orchestrator_capabilities")).toBe(false);
     expect(new Headers(fetcher.mock.calls.at(-1)?.[1]?.headers).get("mcp-protocol-version")).toBe("2025-06-18");
     expect(new Headers(fetcher.mock.calls.at(-1)?.[1]?.headers).get("mcp-session-id")).toBe("fixture-session");
   });
   it("correlates SSE responses and separates caller identity from lineage", async () => {
     const s = setup();
-    const fetcher = transport(name => name === "orchestrator_capabilities" ? { parentThreadId: "child" } : { thread: { threadId: "child", parentThreadId: "commissioner", worktreePath: s.cwd, activeRunId: "run" } }, true);
+    const fetcher = transport(name => name === "t3_thread_configure" ? { threadId: "child" } : { thread: { threadId: "child", parentThreadId: "commissioner", worktreePath: s.cwd, activeRunId: "run" } }, true);
     const client = createT3MetadataClient({ url: "http://127.0.0.1/mcp", bearerToken: "fixture", fetch: fetcher });
     expect(await client.currentThread(s.cwd)).toEqual({ threadId: "child", parentThreadId: "commissioner", cwd: s.cwd, runId: "run" });
     await expect(client.currentThread(s.root)).rejects.toThrow("workspace");

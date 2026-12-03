@@ -32,7 +32,7 @@ export interface T3MetadataClient extends T3MetadataReader {
 
 /** Public metadata plus narrowly owned goal/clear cancellation. Model mutations compose tools. */
 export function createT3MetadataClient(options: T3McpClientOptions & { cwd?: string } = {}): T3MetadataClient {
-  const { call } = createT3McpClient(options);
+  const { call, currentThreadId } = createT3McpClient(options);
   let capabilities: Promise<T3Capabilities> | undefined;
   const readCapabilities = (): Promise<T3Capabilities> => {
     if (!capabilities) {
@@ -75,8 +75,8 @@ export function createT3MetadataClient(options: T3McpClientOptions & { cwd?: str
     return matches.values().next().value;
   }
   async function cancelOwned(launch: RoleLaunch): Promise<boolean> {
-    const scope = await readCapabilities();
-    if (scope.parentThreadId !== launch.commissioner.threadId || ("parentThreadId" in launch && launch.parentThreadId !== launch.commissioner.threadId)) throw new Error("T3 cancellation requires the actual commissioning parent");
+    const caller = await currentThreadId();
+    if (caller !== launch.commissioner.threadId || ("parentThreadId" in launch && launch.parentThreadId !== launch.commissioner.threadId)) throw new Error("T3 cancellation requires the actual commissioning parent");
     const task = await roleLaunch(launch);
     if (!task) return false;
     const result = record(await call("task_cancel", { taskId: task.taskId, reason: "The owning Pi goal or session stopped this role" }));
@@ -89,9 +89,8 @@ export function createT3MetadataClient(options: T3McpClientOptions & { cwd?: str
     cancelOwnedRole: cancelOwned,
     cancelOwnedLaunch: cancelOwned,
     currentThread: async (cwd = options.cwd ?? process.cwd()) => {
-      const scope = await readCapabilities();
-      const threadId = text(scope.parentThreadId);
-      const response = record(await call("t3_thread_read", { threadId, limit: 1, runLimit: 1 }));
+      const threadId = await currentThreadId();
+      const response = record(await call("t3_thread_read", { threadId, limit: 1, runLimit: 1, maxCharsPerItem: 1 }));
       const thread = record(response.thread);
       if (thread.threadId !== threadId) throw new Error("T3 metadata thread scope mismatch");
       const worktreePath = optionalText(thread.worktreePath);

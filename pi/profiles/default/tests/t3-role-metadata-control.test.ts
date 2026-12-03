@@ -19,7 +19,7 @@ function setup() {
   return { root, profile, cwd, handoff, store: createHandoffStore(profile) };
 }
 type Call = { name: string; args: Record<string, unknown> };
-function harness(options: { capabilities?: Record<string, unknown>; pages?: Record<string, unknown>[]; cancelResult?: unknown; sse?: boolean } = {}) {
+function harness(options: { caller?: string; pages?: Record<string, unknown>[]; cancelResult?: unknown; sse?: boolean } = {}) {
   const calls: Call[] = [], ids: number[] = [];
   const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
     const request = JSON.parse(String(init?.body)) as { id?: number; method: string; params?: { name: string; arguments: Record<string, unknown> } };
@@ -30,7 +30,7 @@ function harness(options: { capabilities?: Record<string, unknown>; pages?: Reco
     else {
       const { name, arguments: args } = request.params!;
       calls.push({ name, args });
-      if (name === "orchestrator_capabilities") result = { structuredContent: options.capabilities ?? { parentThreadId: "commissioner" } };
+      if (name === "t3_thread_configure") result = { structuredContent: { threadId: options.caller ?? "commissioner" } };
       else if (name === "t3_thread_read") result = { structuredContent: options.pages?.shift() ?? { thread: { threadId: "commissioner", itemCount: 0 }, items: [], hasMore: false } };
       else if (name === "task_cancel") result = options.cancelResult ?? { structuredContent: { taskId: args.taskId } };
       else result = { isError: true, content: [{ type: "text", text: "private bearer error" }] };
@@ -87,11 +87,11 @@ describe("T3 role metadata launch correlation and owned cancellation", () => {
 
   it("refuses cancellation from a non-commissioning thread and rejects nested cancellation errors without credential echo", async () => {
     const s = setup(); await receipt(s.store, s.handoff, "task");
-    const wrongOwner = harness({ capabilities: { parentThreadId: "attacker" }, pages: [activity(s.handoff, 1, [row(s.handoff, "task")])] });
+    const wrongOwner = harness({ caller: "attacker", pages: [activity(s.handoff, 1, [row(s.handoff, "task")])] });
     await expect(wrongOwner.client().cancelOwnedLaunch(s.handoff)).rejects.toThrow("commissioning parent");
     expect(wrongOwner.calls.some(call => call.name === "task_cancel")).toBe(false);
     const wrongBinding: T3RoleThreadBinding = { version: 1, launchId: s.handoff.launchId, snapshot: s.handoff.snapshot, commissioner: s.handoff.commissioner, profile: s.handoff.commissioner.profile, cwd: s.handoff.commissioner.cwd, threadId: "child-thread", parentThreadId: "different-parent" };
-    const bindingClient = harness({ capabilities: { parentThreadId: "commissioner" } });
+    const bindingClient = harness();
     await expect(bindingClient.client().cancelOwnedRole(wrongBinding)).rejects.toThrow("commissioning parent");
     expect(bindingClient.calls.some(call => call.name === "task_cancel")).toBe(false);
     const failed = harness({ pages: [activity(s.handoff, 1, [row(s.handoff, "task")])], cancelResult: { isError: true, content: [{ type: "text", text: "private-bearer" }] } });
