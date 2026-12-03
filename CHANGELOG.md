@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03: Launch T3 Pi through the default runtime link
+
+- Use the default Pi profile's upgrade-managed runtime link instead of querying pnpm on every T3 launch. The stable launcher, native T3 update action, and existing sessions keep their behavior. Document stable executable paths for other T3 providers without changing those provider instances.
+
 ## 2026-12-02: Install Google Antigravity with the dotfiles
 
 - Add Google Antigravity to the optional Windows developer packages (`install.ps1 -Dev`) through WinGet and to the macOS Homebrew bundle. Default Windows installs and Linux/WSL installs are unchanged.

@@ -34,8 +34,8 @@ The helper merges `~/.t3/userdata/settings.json` (or the home selected by
 
 - Enables the standard `pi` provider instance through a repository-owned adapter
   at `<T3 home>/bin/t3-pi.cmd` on Windows, or `t3-pi` elsewhere. The adapter
-  resolves the current pnpm-global Pi and its declared CLI entrypoint on each
-  launch; it does not pin a package version or pnpm hash directory.
+  reads Pi's declared CLI entrypoint through the default profile's runtime link.
+  It does not run pnpm on startup or pin a package version or pnpm hash directory.
 - Sets that instance's `PI_CODING_AGENT_DIR` to this checkout's
   `pi/profiles/default`, sharing its existing authentication, settings, models,
   extensions, skills, tools, and native session storage. It copies no credentials.
@@ -70,15 +70,27 @@ bypasses the adapter's post-update link refresh.
 Use Pi's update action in T3's provider settings. The adapter handles T3's native
 `update --self` command with the same global `pnpm add` and default-profile
 runtime-link refresh as terminal `/update`. Both share the installation lock.
-Failure in either step is reported as update failure. Existing T3 sessions are
-not restarted by the adapter; T3 owns their lifetimes. Chat `/update` remains
-unsupported in T3.
+Failure in either step is reported as update failure. New T3 sessions follow the
+refreshed link without changing the launcher. If you upgrade Pi directly with
+pnpm, run `bash scripts/pi-deps-link-setup --profile default` before launching T3
+Pi again. Existing T3 sessions are not restarted by the adapter; T3 owns their
+lifetimes. Chat `/update` remains unsupported in T3.
 
 Normal RPC argv, streams, cwd and T3-injected environment pass through to Pi.
 No T3 application files are patched, and the adapter has no Electron dependency.
 The integration relies on T3's configurable binary path and native Pi update
 argv; a future change to that upstream contract may need an adapter adjustment,
 not a T3 rebuild. T3 desktop/CLI application updates remain separate operations.
+
+### Other provider executables
+
+Set machine-specific executable paths in **Settings > Providers**. If you choose
+an explicit path for Claude or Codex, use the stable executable or package
+manager shim for the intended installation, not a file inside a versioned
+package directory. Normal upgrades can then replace the target without changing
+T3 settings. Recheck the path when switching package managers or install
+locations. Keep custom instances such as `ccyl` separate; setup does not rewrite
+or enable other providers.
 
 ### Pi private environment through Dolos
 
