@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02: Install Google Antigravity with the dotfiles
+
+- Add Google Antigravity to the optional Windows developer packages (`install.ps1 -Dev`) through WinGet and to the macOS Homebrew bundle. Default Windows installs and Linux/WSL installs are unchanged.
+
 ## 2026-12-01: Hermes local session analytics
 
 - Document Hermes’s native transcript search and the operator-only `hermes_log_analytics` tool for bounded session, tool-call, and usage reads from local SQLite.
