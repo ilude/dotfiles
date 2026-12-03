@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03: Verify the whole checkout when syncing Git
+
+- Make the Git workflow check submodules and local edits as well as the remote branch before reporting a checkout as synced. Preserve local work without publishing new submodule versions by default.
+
+## 2026-12-03: Keep T3 Pi reloads independent of provider discovery
+
+- Read the calling thread's configuration directly for role and goal restoration and finished-task cleanup. A slow provider catalog could make `/reload-runtime` succeed while aborting every later prompt. Real metadata failures still block role and goal restoration rather than bypassing their authority checks.
+
 ## 2026-12-03: Launch T3 Pi through the default runtime link
 
 - Use the default Pi profile's upgrade-managed runtime link instead of querying pnpm on every T3 launch. The stable launcher, native T3 update action, and existing sessions keep their behavior. Document stable executable paths for other T3 providers without changing those provider instances.
