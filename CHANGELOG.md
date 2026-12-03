@@ -4,6 +4,10 @@
 
 - Use the default Pi profile's upgrade-managed runtime link instead of querying pnpm on every T3 launch. The stable launcher, native T3 update action, and existing sessions keep their behavior. Document stable executable paths for other T3 providers without changing those provider instances.
 
+## 2026-12-02: Keep Pi's Brave connection alive when background workers start
+
+- Attach the native page tools only to pages and frames. On X, both browser-level service workers and short-lived page workers could disconnect Pi during navigation or a snapshot. Exact tab and frame checks stay in place, and the browser still runs background workers normally.
+
 ## 2026-12-02: Install Google Antigravity with the dotfiles
 
 - Add Google Antigravity to the optional Windows developer packages (`install.ps1 -Dev`) through WinGet and to the macOS Homebrew bundle. Default Windows installs and Linux/WSL installs are unchanged.

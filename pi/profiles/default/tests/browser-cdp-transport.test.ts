@@ -604,6 +604,32 @@ describe("session-owned managed identity", () => {
 		expect(registrations).toEqual(["root"]);
 	});
 
+	it.each(["service_worker", "shared_worker", "worker"])("keeps native page control connected when a %s starts", async (type) => {
+		const wire = await fixture(), saved = state(wire.port), info = processInfo(saved);
+		const runtime = new BrowserRuntime({ inspect: async () => info, list: async () => [info], terminate: async () => {} }, () => saved, 0);
+		const page = new browserControl.BrowserPageProtocol({ runtime });
+		cleanup.push(() => page.dispose());
+		wire.setHandler(command => {
+			if (command.method !== "Page.navigate") return false;
+			for (const attachment of wire.commands.filter(item => item.method === "Target.autoAttachRelated" || item.method === "Target.setAutoAttach")) {
+				const filter = attachment.params.filter;
+				// CDP's first matching rule wins. Simulate a worker arriving before the navigation reply.
+				const rule = Array.isArray(filter) ? filter.find(entry => entry.type === undefined || entry.type === type) : {};
+				if (rule && !rule.exclude) {
+					const targetInfo = { targetId: "background", type, ...(type === "worker" ? { parentId: "new-blank" } : {}) };
+					wire.send({ method: "Target.attachedToTarget", sessionId: attachment.sessionId, params: { sessionId: "background-session", waitingForDebugger: true, targetInfo } });
+					if (type === "worker") wire.send({ method: "Target.detachedFromTarget", sessionId: attachment.sessionId, params: { sessionId: "background-session" } });
+					break;
+				}
+			}
+			return false;
+		});
+		const tab = await page.open(saved, "https://task.example/next");
+		await page.select(saved, tab.id);
+		expect(wire.commands.some(command => command.sessionId === "background-session")).toBe(false);
+		expect(wire.upgrades()).toBe(1);
+	});
+
 	it("refuses browser-level workers whose parent frame is outside managed targets", async () => {
 		const { wire, transport, registrations } = await managedFixture(); await transport.manage("root");
 		wire.send({ method: "Target.attachedToTarget", params: { sessionId: "unrelated-worker-session", waitingForDebugger: true, targetInfo: { targetId: "unrelated-worker", type: "worker", parentFrameId: "unrelated-frame" } } });

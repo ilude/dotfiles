@@ -160,6 +160,8 @@ export interface BrowserCdpOptions {
 	revalidate: (signal?: AbortSignal) => Promise<void>;
 	/** Install Fetch/Network policy here. Failure disconnects without resuming a new target. */
 	register: (setup: ManagedTargetSetup) => Promise<void>;
+	/** Ordered CDP auto-attachment rules. Omit to use Chromium's default filter. */
+	targetFilter?: readonly { type: string }[];
 	signal?: AbortSignal;
 	/** Initial socket handshake only. Command budgets belong to each operation. */
 	timeoutMs?: number;
@@ -273,7 +275,11 @@ export class BrowserCdpTransport {
 				// Service workers have no exact owning frame at browser scope. Iframes
 				// are already attached recursively by their embedding session; a
 				// second waiting attachment can leave a cross-process frame paused.
-				const filter = [{ type: "service_worker", exclude: true }, { type: "iframe", exclude: true }, { type: "browser", exclude: true }, { type: "tab", exclude: true }, {}];
+				const filter = [
+					{ type: "service_worker", exclude: true }, { type: "iframe", exclude: true },
+					{ type: "browser", exclude: true }, { type: "tab", exclude: true },
+					...(this.options.targetFilter ?? [{}]),
+				];
 				await this.connection.command("Target.autoAttachRelated", { targetId, waitForDebuggerOnStart: true, filter }, undefined, { signal: this.signal, timeoutMs });
 				await cancellable(promise, this.signal);
 			} finally { clearTimeout(timeout); if (this.rootAttachments.get(targetId) === attached) this.rootAttachments.delete(targetId); }
@@ -507,7 +513,7 @@ export class BrowserCdpTransport {
 		const setupCommand = <T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}): Promise<T> => command<T>(method, params, installing ? { timeoutMs } : {});
 		try { await cancellable(this.options.register({ target: Object.freeze({ ...target }), signal: this.signal, command: setupCommand }), this.signal); }
 		finally { installing = false; }
-		await command("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+		await command("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true, filter: this.options.targetFilter });
 		if (target.type === "page" || target.type === "iframe") {
 			await command("Page.enable");
 			const tree = await command<{ frameTree?: unknown }>("Page.getFrameTree");

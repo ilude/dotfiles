@@ -470,9 +470,15 @@ export class BrowserPageProtocol {
 		if (!this.transport) {
 			if (!this.connecting) {
 				const lifetime = this.lifetime.signal;
-				this.connecting = this.options!.runtime.connectTransport(state, { register: async setup => {
-					if (setup.target.type === "page") { await setup.command("Page.enable"); await setup.command("Security.enable"); }
-				}, signal: lifetime, timeoutMs }).then(transport => {
+				this.connecting = this.options!.runtime.connectTransport(state, {
+					// Native actions only use documents. Let background workers run without attaching a debugger.
+					targetFilter: [{ type: "page" }, { type: "iframe" }],
+					register: async setup => {
+						if (setup.target.type === "page") { await setup.command("Page.enable"); await setup.command("Security.enable"); }
+					},
+					signal: lifetime,
+					timeoutMs,
+				}).then(transport => {
 					if (lifetime.aborted) throw new BrowserControlError("cancelled", "Browser connection ended during setup.");
 					this.transport = transport;
 					transport.onEvent(event => this.observeEvent(transport, event));
