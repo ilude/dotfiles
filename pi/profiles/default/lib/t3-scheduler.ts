@@ -93,9 +93,8 @@ function finishedProjectTaskIds(tasks: unknown, projectId: string): Set<string> 
 
 /** User-invoked cleanup; command contexts cannot compose Pi tools. T3 still authorizes each deletion. */
 export async function cleanT3ProjectTasks(options?: T3McpClientOptions): Promise<{ removed: number; error?: string }> {
-  const { call } = createT3McpClient(options);
-  const caps = object(await call("orchestrator_capabilities"));
-  const threadId = id(caps.parentThreadId);
+  const { call, currentThreadId } = createT3McpClient(options);
+  const threadId = await currentThreadId();
   const thread = object(object(await call("t3_thread_read", { threadId, limit: 1, runLimit: 1, maxCharsPerItem: 1 })).thread);
   if (thread.threadId !== threadId || typeof thread.projectId !== "string" || !thread.projectId.trim()) {
     throw new Error("T3 cleanup requires a verified current project");

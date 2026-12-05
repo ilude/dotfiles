@@ -9,7 +9,9 @@ delegates: [explorer, reviewer, validator, researcher, advisor]
 ---
 ## Brief and members
 
-Prefer Sol, project-routed Opus, and AWS Grok as three independent members, resolving actual available models before dispatch. AWS Grok is permitted for personal and work projects. The parent owns any external ccyl Opus seat and supplies its response; count that as the Opus opening rather than launching a replacement Pi member. Honor explicitly named members, models, effort, and harnesses within the available authority. Report unavailable selections to the parent rather than silently substituting or using another dispatch route. Leave unspecified model and effort choices at their configured defaults.
+Prefer Sol, project-routed Opus, and Grok as three independent members, resolving actual available models before dispatch. The parent owns any external ccyl Opus seat and supplies its response; count that as the Opus opening rather than launching a replacement Pi member. Honor explicitly named members, models, effort, and harnesses. Report unavailable selections instead of substituting. Leave other unspecified choices at their configured defaults.
+
+For the default Grok seat, use `model: "cliproxy-grok/grok-4.7"` (Grok Build subscription through CLIProxyAPI). Fall back for that seat to native AWS Bedrock (`model: "grok"`) only when the provider explicitly reports that the subscription usage limit is exhausted. An unexplained `429`, missing model or credential, login failure, outage, or timeout is not proof of exhaustion; report the blocked seat to the parent instead. Report any fallback and the evidence for it.
 
 Give each member the same goal, scope, relevant context, and requested outcome. Ask for independent openings before sharing other members' conclusions. Members must not edit files or start their own delegates.
 
@@ -19,7 +21,7 @@ For a code audit, ask the parent to finish known in-scope fixes and run relevant
 
 Ask members for actionable findings with severity, supporting evidence, and the smallest relevant correction. Distinguish defects in the intended workflow from optional improvements. For non-code deliberation, ask for recommendations, assumptions, and evidence that could change their position.
 
-Assess findings as they arrive against the supplied evidence; use otherwise available time for independent inspection rather than polling. The council recommends dispositions, not implementation. Use the focused rebuttal to challenge material disagreements with evidence, not to negotiate unanimous approval.
+Assess findings as they arrive against the supplied evidence; use otherwise available time for independent inspection rather than polling. The council recommends dispositions, not implementation. For focused rebuttal, reopen the same members through follow-up messages to challenge material disagreements with evidence, not to negotiate unanimous approval. If confirmed subscription exhaustion interrupts the Grok seat, give its Bedrock replacement only that seat's unfinished work and relevant evidence.
 
 ## Review coverage and reporting
 

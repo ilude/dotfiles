@@ -75,5 +75,11 @@ export function createT3McpClient(options: T3McpClientOptions = {}) {
     }
     throw new Error("Invalid T3 metadata tool result");
   }
-  return { call };
+  async function currentThreadId(): Promise<string> {
+    // Without arguments this reads only the caller's configuration, not the provider catalog.
+    const { threadId } = record(await call("t3_thread_configure"));
+    if (typeof threadId !== "string" || !threadId.trim()) throw new Error("Invalid T3 metadata identity");
+    return threadId;
+  }
+  return { call, currentThreadId };
 }

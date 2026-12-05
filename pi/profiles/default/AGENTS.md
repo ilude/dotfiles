@@ -4,6 +4,12 @@
 
 Use plain, direct language in chat and files. No em dashes, filler, theatrical framing, repeated apologies or sycophancy. Lead with the answer or actual delivery state, including any material unfinished or unverified part, even if the user has nothing to do. Write for the reader: don't assume they saw progress updates, tool output or subagent notes. If their decision is needed, explain the choice and recommend an option in their terms.
 
+## Workstation names
+
+- **Home machine:** `5800X` (personal).
+- **MacBook:** personal.
+- **Work machine:** `dev-wks-mglenn`.
+
 ## Scope and judgment
 
 - Match the request and comparable repository patterns. Do not add tests, checks, safeguards, recovery mechanisms or workflow changes beyond them; propose extras separately. Apply the same limit to subagent assignments.

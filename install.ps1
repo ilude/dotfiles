@@ -1510,6 +1510,7 @@ function Install-WSLPackages {
     # Use WSL to read from /mnt/c directly to avoid PowerShell CRLF issues
     # Use wsl -e to bypass login shell entirely
     $wslPath = ConvertTo-WSLPath $wslPackagesScript
+    $wslRepoRoot = ConvertTo-WSLPath $BASEDIR
     $distroArg = if ($Distro) { @("-d", $Distro) } else { @() }
 
     $prepared = Invoke-InstallCommand -Name 'WSL package script preparation' -FilePath wsl -ArgumentList (
@@ -1518,7 +1519,7 @@ function Install-WSLPackages {
     if (-not $prepared) { return $false }
     try {
         return (Invoke-InstallCommand -Name 'WSL package installation' -FilePath wsl -ArgumentList (
-            $distroArg + @('-e', 'bash', '--norc', '-c', '/tmp/dotfiles-setup/wsl-packages')
+            $distroArg + @('-e', 'env', "DOTFILES_ROOT=$wslRepoRoot", '/tmp/dotfiles-setup/wsl-packages')
         ))
     } finally {
         $null = Invoke-InstallCommand -Name 'WSL package script cleanup' -FilePath wsl -ArgumentList (

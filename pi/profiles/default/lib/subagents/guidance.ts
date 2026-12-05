@@ -66,7 +66,7 @@ Inspect the subagent's evidence and prerequisites before retrying. Retry the sam
 
 const COUNCIL_GUIDANCE = `## Council guidance
 
-Run a council only when the user explicitly requested one. Use follow-up messages to reopen the same members for rebuttal.`;
+Run a council only when the user explicitly requested one.`;
 
 function catalogEntries(definitions: ReadonlyMap<string, AgentDefinition>, permitted?: readonly string[]): string {
   const allowed = permitted ? new Set(permitted) : undefined;

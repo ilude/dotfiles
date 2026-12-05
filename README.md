@@ -97,6 +97,33 @@ reboot requirements. Exit codes are `0` for success, `1` for failures, `2` for f
 or cancelled elevation, and `3010` for reboot-required completion without other
 failures. Elevated runs propagate the child exit code. No automatic reboot occurs.
 
+### Google Antigravity and `agy`
+
+The desktop app and the terminal CLI are separate packages. Normal package setup
+installs both where a desktop is available:
+
+| Platform | Package setup |
+| --- | --- |
+| Windows | `install.ps1` installs both with WinGet. No `-Dev` flag is needed. `-SkipPackages` skips both. |
+| macOS | `./install` uses Homebrew and `Brewfile` for both casks. Homebrew must already be installed; the desktop app requires macOS 13 or later. |
+| Linux (x86-64 and ARM64) | `./install` installs `agy` into `~/.local/bin` and adds the AppImage to the application menu on graphical systems that meet [Google's Linux requirements](https://antigravity.google/download). Headless setup installs only the CLI. |
+| Ubuntu WSL | Windows package setup installs the native Linux CLI in Ubuntu, with the desktop app on the Windows host. From WSL directly, use `./wsl/install --packages` to install the Linux CLI. |
+
+To check your terminal installation, open a fresh terminal and run
+`agy --version`. Run `agy` to sign in if prompted, or open **Google Antigravity**
+from your application menu to use the desktop app. Setup does not sign in for
+you. See [Google's authentication guide](https://antigravity.google/docs/install)
+for supported personal and work sign-in options.
+
+**Which client?** Use `agy` for terminal work. Run `agy models` to see that
+account's model IDs and `agy usage --json` for its quota. Use T3's
+[Antigravity ACP provider](modules/t3code/docs/user/providers-antigravity.md)
+for a T3 thread with approvals, history, and file diffs. It has its own sign-in,
+model picker, and **Usage > Limits** view. Don't assume the two clients share
+model IDs, credentials, or quota. Use [Pi](pi/profiles/default/docs/subagents.md)
+for named roles with fixed tool permissions or when you need to control their
+child sessions.
+
 ### Research vault
 
 Research notes live in the private Forgejo repository

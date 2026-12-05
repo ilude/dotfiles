@@ -153,7 +153,10 @@ function cleanupFixture() {
     if (request.method === "tools/call") {
       const { name, arguments: args } = request.params;
       calls.push({ name, args });
-      if (name === "orchestrator_capabilities") result = { structuredContent: { parentThreadId: "thread-a" } };
+      if (name === "t3_thread_configure") {
+        expect(args).toEqual({});
+        result = { structuredContent: { threadId: "thread-a" } };
+      }
       else if (name === "t3_thread_read") result = { structuredContent: { thread: { threadId: "thread-a", projectId } } };
       else if (name === "list_scheduled_tasks") {
         lists++;
@@ -210,7 +213,7 @@ it("does not clean without a current T3 project", async () => {
   f.unsetProject();
   await f.run();
   expect(f.ctx.ui.notify).toHaveBeenLastCalledWith(expect.stringContaining("requires a verified current project"), "error");
-  expect(f.calls.map(call => call.name)).toEqual(["orchestrator_capabilities", "t3_thread_read"]);
+  expect(f.calls.map(call => call.name)).toEqual(["t3_thread_configure", "t3_thread_read"]);
   vi.stubEnv("PI_SUBAGENT_AUTHORITY", "native-child");
   f.fetcher.mockClear();
   await f.run();
@@ -227,6 +230,7 @@ it("cleans up on /reload-runtime and still reloads when a deletion fails", async
   });
   await f.reloadRuntime();
   expect(f.reload).toHaveBeenCalledOnce();
+  expect(f.calls.some(call => call.name === "orchestrator_capabilities")).toBe(false);
   expect(f.ctx.ui.notify).toHaveBeenLastCalledWith(expect.stringContaining("Cleanup stopped:"), "warning");
 });
 

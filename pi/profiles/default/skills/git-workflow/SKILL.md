@@ -1,11 +1,17 @@
 ---
 name: git-workflow
-description: Safely integrate plan or subagent branches, especially when the destination checkout has existing changes. Use for Git merges, dirty-worktree preservation, conflict handling, and post-merge cleanup.
+description: Sync Git checkouts and integrate branches while preserving existing work. Use for repository and submodule syncs, merges, conflicts, and post-merge cleanup.
 ---
 
 # Git workflow
 
 Prefer ordinary Git commands and separate, reviewable steps. Preserve all existing work.
+
+## Sync a checkout
+
+By default, sync the whole checkout to the remote branch and the commits it records for its submodules. Save local edits and keep newer commits reachable before updating. Do not push changes or replace remote submodule pins unless requested.
+
+Before saying the checkout is synced, verify both the branch against the remote and the working tree, including submodules. If anything still differs, lead with what remains and what will resolve it. A matching branch alone is not a synced checkout.
 
 ## Authorized plan closeout
 

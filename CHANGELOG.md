@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-05: Clarify Antigravity clients and CLIProxyAPI model selection
+
+- Explain when to use `agy`, T3 Antigravity ACP, or a Pi named role. Document the ACP skill boundary and exact subscription model IDs without changing model routing or defaults.
+
+## 2026-12-04: Offer Grok Build through CLIProxyAPI in Pi and T3
+
+- Add `cliproxy-grok/grok-4.7` as an opt-in Responses route for the private proxy. The bare `grok` alias still selects AWS Bedrock. The proxy client key remains machine-local.
+- Prefer that subscription route for the council's Grok seat. Use native Bedrock for that seat only when the subscription limit is confirmed, not for authentication or availability failures.
+
+## 2026-12-03: Verify the whole checkout when syncing Git
+
+- Make the Git workflow check submodules and local edits as well as the remote branch before reporting a checkout as synced. Preserve local work without publishing new submodule versions by default.
+
+## 2026-12-03: Keep T3 Pi reloads independent of provider discovery
+
+- Read the calling thread's configuration directly for role and goal restoration and finished-task cleanup. A slow provider catalog could make `/reload-runtime` succeed while aborting every later prompt. Real metadata failures still block role and goal restoration rather than bypassing their authority checks.
+
+## 2026-12-03: Install both Google Antigravity and its CLI
+
+- Install the desktop app and `agy` through the default Windows WinGet package group and the macOS Homebrew bundle. Install the native CLI on Linux and Ubuntu WSL, and the AppImage on native graphical Linux. WSL uses the Windows desktop app. The installers do not authenticate accounts.
+
+## 2026-12-03: Launch T3 Pi through the default runtime link
+
+- Use the default Pi profile's upgrade-managed runtime link instead of querying pnpm on every T3 launch. The stable launcher, native T3 update action, and existing sessions keep their behavior. Document stable executable paths for other T3 providers without changing those provider instances.
+
+## 2026-12-02: Keep Pi's Brave connection alive when background workers start
+
+- Attach the native page tools only to pages and frames. On X, both browser-level service workers and short-lived page workers could disconnect Pi during navigation or a snapshot. Exact tab and frame checks stay in place, and the browser still runs background workers normally.
+
+## 2026-12-02: Install Google Antigravity with the dotfiles
+
+- Add Google Antigravity to the optional Windows developer packages (`install.ps1 -Dev`) through WinGet and to the macOS Homebrew bundle. Default Windows installs and Linux/WSL installs are unchanged.
+
 ## 2026-12-01: Measure Pi analytics read headroom
 
 - Add an opt-in signed workload check with separate ClickHouse read budgets for session grouping, session detail lookup, and usage. Preserve the existing analytics response body and keep query text, identifiers, and results out of monitoring.

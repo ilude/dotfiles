@@ -27,6 +27,8 @@ brew "zoxide"
 brew "zsh"
 
 # GUI apps
+cask "antigravity"
+cask "antigravity-cli"
 cask "applite"
 cask "autoraiseapp"
 cask "claude-code"
