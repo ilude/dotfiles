@@ -882,6 +882,15 @@ function Initialize-PnpmGlobalConfig {
         }
     }
 
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($python) {
+        $null = Invoke-InstallCommand -Name 'pnpm Pi release-age exception' -FilePath $python.Source -ArgumentList @(
+            (Join-Path $PSScriptRoot 'scripts\pi-pnpm-release-age-exclude.py')
+        )
+    } else {
+        Add-InstallResult 'pnpm Pi release-age exception' Failed 'Python is unavailable'
+    }
+
     # Run `pnpm setup` to populate the .tools/pnpm-exe shim. Idempotent.
     try {
         $null = Invoke-InstallCommand -Name 'pnpm setup' -FilePath pnpm -ArgumentList @('setup')
@@ -1871,22 +1880,19 @@ try {
             }
         }
 
-        # Install or update Pi on every run. Let pi-coding-agent declare and
-        # resolve its runtime package family, using a shorter release-age window
-        # than the global default.
-        $piPnpmMinimumReleaseAge = 720
+        # Install or update Pi on every run using the configured pnpm policy.
         $piVersion = Get-LatestAgentVersion -Project pi
         if (-not $piVersion) {
             $piVersion = 'latest'
             Write-Warning "Could not resolve the latest Pi GitHub release; using the npm latest tag"
         }
-        Write-Host "  Installing/updating pi-coding-agent to $piVersion via pnpm (minimumReleaseAge=$piPnpmMinimumReleaseAge minutes)..." -ForegroundColor Cyan
+        Write-Host "  Installing/updating pi-coding-agent to $piVersion via pnpm..." -ForegroundColor Cyan
         $previousCi = $env:CI
         $previousPnpmAllowAllBuilds = $env:PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS
         $env:CI = '1'
         $env:PNPM_CONFIG_DANGEROUSLY_ALLOW_ALL_BUILDS = 'true'
         try {
-            pnpm --config.minimumReleaseAge=$piPnpmMinimumReleaseAge add -g --allow-build=koffi --allow-build=protobufjs `
+            pnpm add -g --allow-build=koffi --allow-build=protobufjs `
                 "@earendil-works/pi-coding-agent@$piVersion"
             $piInstallExitCode = $LASTEXITCODE
         } finally {

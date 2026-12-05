@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-05: Guard interactive PowerShell profile setup against non-interactive hangs
+
+- Gate interactive-only setup in `powershell/profile.ps1` (terminal escape reset, module availability scans, `CompletionPredictor`, `PSReadLine`, `posh-git`, cached CLI completions, custom prompt override, and `broot`) behind an interactive console session check. Non-interactive `pwsh -Command` / `pwsh -File` invocations from agents and scripts previously imported `CompletionPredictor` 0.1.1, which could hang `pwsh.exe` on exit and leave stuck background processes.
+- Keep environment variables, secrets import, `PATH` entries, and helper functions active in both interactive and non-interactive sessions, and keep the full interactive experience unchanged in Windows Terminal and `-NoExit` consoles.
+
+## 2026-12-05: Let requested Pi updates skip pnpm's release-age wait
+
+- Have the Bash and PowerShell installers add the Pi package family to pnpm's global exceptions without replacing existing entries. Terminal and T3 updates use that setting, and installer runs no longer shorten the wait for unrelated dependencies.
+
 ## 2026-12-05: Make the T3 extension-status checkout initializable
 
 - Register `modules/t3-extension-status-dev` against the T3 Code fork so Git can check out its existing pin. Leave both T3 Code pins unchanged.

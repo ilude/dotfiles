@@ -1,12 +1,48 @@
-# PowerShell Profile - Optimized for fast startup
+﻿# PowerShell Profile - Optimized for fast startup
 # Requires: PowerShell 7.2+
 #
 # Modules auto-install on first run. CLI tools via winget:
 #   winget install junegunn.fzf ajeetdsouza.zoxide
 
+# Detect interactive console sessions so non-interactive invocations (AI agents,
+# scripts, redirected `pwsh -Command` / `pwsh -File`) skip interactive-only setup
+# like PSReadLine, CompletionPredictor (which can hang on short-lived process exit),
+# completions, prompt hooks, and terminal escape writes.
+function Test-InteractiveSession {
+  param(
+    [string]$HostName = $Host.Name,
+    [bool]$UserInteractive = [Environment]::UserInteractive,
+    [bool]$IsInputRedirected = [Console]::IsInputRedirected,
+    [bool]$IsOutputRedirected = [Console]::IsOutputRedirected,
+    [string[]]$CommandLineArgs = [Environment]::GetCommandLineArgs()
+  )
+
+  if ($HostName -ne 'ConsoleHost') { return $false }
+  if (-not $UserInteractive) { return $false }
+  if ($IsInputRedirected -or $IsOutputRedirected) { return $false }
+
+  $hasNoExit = $false
+  $hasOneShot = $false
+  for ($i = 1; $i -lt $CommandLineArgs.Length; $i++) {
+    $arg = $CommandLineArgs[$i]
+    if ($arg -match '^(-{1,2}|/)noni\w*$') { return $false }
+    if ($arg -match '^(-{1,2}|/)noe\w*$') { $hasNoExit = $true; continue }
+    if ($arg -match '^(-{1,2}|/)(c|co|com|comm|comma|comman|command|cwa|commandwithargs|f|fi|fil|file|e|ec|enc\w*)$') {
+      $hasOneShot = $true
+      break
+    }
+  }
+
+  return (-not $hasOneShot -or $hasNoExit)
+}
+
+$script:IsInteractiveSession = Test-InteractiveSession
+
 # Disable mouse tracking to prevent escape sequence leakage in TUI apps (Claude Code, etc.)
 # See: https://github.com/anthropics/claude-code/issues/10375
-[Console]::Write("`e[?1003l`e[?1006l")
+if ($script:IsInteractiveSession) {
+  [Console]::Write("`e[?1003l`e[?1006l")
+}
 
 # Default to short prompt caching (five minutes for Claude), preserving overrides.
 if (-not $env:PI_CACHE_RETENTION) {
@@ -26,8 +62,8 @@ $script:RequiredModules = @(
   'posh-git'
 )
 
-# Single-pass module availability check (cached for session)
-if (-not $script:AvailableModules) {
+# Single-pass module availability check (cached for session, interactive only)
+if ($script:IsInteractiveSession -and -not $script:AvailableModules) {
   $script:AvailableModules = @{}
   foreach ($mod in $script:RequiredModules) {
     $script:AvailableModules[$mod] = $false
@@ -38,7 +74,7 @@ if (-not $script:AvailableModules) {
 }
 
 # Check and install missing modules (once per session, interactive only)
-if ($Host.Name -eq 'ConsoleHost' -and -not $env:PWSH_MODULES_CHECKED) {
+if ($script:IsInteractiveSession -and -not $env:PWSH_MODULES_CHECKED) {
   $env:PWSH_MODULES_CHECKED = '1'
   $missing = $script:RequiredModules | Where-Object { -not $script:AvailableModules[$_] }
 
@@ -239,51 +275,53 @@ function Write-CustomPrompt {
 
 #region PSReadLine Configuration
 
-# Load CompletionPredictor FIRST (required for HistoryAndPlugin prediction source)
-if ($script:AvailableModules['CompletionPredictor']) {
-  Import-Module CompletionPredictor -ErrorAction SilentlyContinue
-}
+if ($script:IsInteractiveSession) {
+  # Load CompletionPredictor FIRST (required for HistoryAndPlugin prediction source)
+  if ($script:AvailableModules['CompletionPredictor']) {
+    Import-Module CompletionPredictor -ErrorAction SilentlyContinue
+  }
 
-if ($script:AvailableModules['PSReadLine']) {
-  # Ensure Tab completion always works (basic completion fallback)
-  Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
+  if ($script:AvailableModules['PSReadLine']) {
+    # Ensure Tab completion always works (basic completion fallback)
+    Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
 
-  # Configure predictive IntelliSense if terminal supports it
-  if ($Host.UI.SupportsVirtualTerminal) {
-    try {
-      # Use Plugin source only if CompletionPredictor is loaded
-      $predictionSource = if (Get-Module CompletionPredictor) { 'HistoryAndPlugin' } else { 'History' }
-      Set-PSReadLineOption -PredictionSource $predictionSource -ErrorAction SilentlyContinue
-      Set-PSReadLineOption -PredictionViewStyle InlineView -ErrorAction SilentlyContinue
-      Set-PSReadLineOption -HistorySearchCursorMovesToEnd -ErrorAction SilentlyContinue
+    # Configure predictive IntelliSense if terminal supports it
+    if ($Host.UI.SupportsVirtualTerminal) {
+      try {
+        # Use Plugin source only if CompletionPredictor is loaded
+        $predictionSource = if (Get-Module CompletionPredictor) { 'HistoryAndPlugin' } else { 'History' }
+        Set-PSReadLineOption -PredictionSource $predictionSource -ErrorAction SilentlyContinue
+        Set-PSReadLineOption -PredictionViewStyle InlineView -ErrorAction SilentlyContinue
+        Set-PSReadLineOption -HistorySearchCursorMovesToEnd -ErrorAction SilentlyContinue
 
-      # Colors (match zsh theme style)
-      Set-PSReadLineOption -Colors @{
-        Command            = 'Green'
-        Parameter          = 'DarkGray'
-        String             = 'DarkYellow'
-        Variable           = 'Cyan'
-        Number             = 'White'
-        Operator           = 'White'
-        Member             = 'White'
-        Type               = 'DarkCyan'
-        InlinePrediction   = 'DarkGray'
+        # Colors (match zsh theme style)
+        Set-PSReadLineOption -Colors @{
+          Command            = 'Green'
+          Parameter          = 'DarkGray'
+          String             = 'DarkYellow'
+          Variable           = 'Cyan'
+          Number             = 'White'
+          Operator           = 'White'
+          Member             = 'White'
+          Type               = 'DarkCyan'
+          InlinePrediction   = 'DarkGray'
+        }
+
+        # Key bindings (zsh-like)
+        Set-PSReadLineKeyHandler -Chord "Ctrl+Spacebar" -Function MenuComplete
+        Set-PSReadLineKeyHandler -Chord "Ctrl+f" -Function ForwardWord
+        Set-PSReadLineKeyHandler -Chord "Ctrl+b" -Function BackwardWord
+        Set-PSReadLineKeyHandler -Chord "Ctrl+a" -Function BeginningOfLine
+        Set-PSReadLineKeyHandler -Chord "Ctrl+e" -Function EndOfLine
+        Set-PSReadLineKeyHandler -Chord "Ctrl+k" -Function ForwardDeleteLine
+        Set-PSReadLineKeyHandler -Chord "Ctrl+u" -Function BackwardDeleteLine
+
+        # Alt+. to insert last argument (like zsh)
+        Set-PSReadLineKeyHandler -Chord "Alt+." -Function YankLastArg
       }
-
-      # Key bindings (zsh-like)
-      Set-PSReadLineKeyHandler -Chord "Ctrl+Spacebar" -Function MenuComplete
-      Set-PSReadLineKeyHandler -Chord "Ctrl+f" -Function ForwardWord
-      Set-PSReadLineKeyHandler -Chord "Ctrl+b" -Function BackwardWord
-      Set-PSReadLineKeyHandler -Chord "Ctrl+a" -Function BeginningOfLine
-      Set-PSReadLineKeyHandler -Chord "Ctrl+e" -Function EndOfLine
-      Set-PSReadLineKeyHandler -Chord "Ctrl+k" -Function ForwardDeleteLine
-      Set-PSReadLineKeyHandler -Chord "Ctrl+u" -Function BackwardDeleteLine
-
-      # Alt+. to insert last argument (like zsh)
-      Set-PSReadLineKeyHandler -Chord "Alt+." -Function YankLastArg
-    }
-    catch {
-      # Silently ignore in non-interactive contexts (measurement, scripts, etc.)
+      catch {
+        # Silently ignore in non-interactive contexts (measurement, scripts, etc.)
+      }
     }
   }
 }
@@ -294,7 +332,7 @@ if ($script:AvailableModules['PSReadLine']) {
 
 # Git completions - load on first use via an argument completer
 # posh-git provides git tab completion when loaded
-if ($script:AvailableModules['posh-git']) {
+if ($script:IsInteractiveSession -and $script:AvailableModules['posh-git']) {
   Register-ArgumentCompleter -Native -CommandName git -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     if (-not (Get-Module posh-git)) {
@@ -349,40 +387,42 @@ function Update-Completions {
   Write-Host "Done. Reload profile to use cached completions." -ForegroundColor Green
 }
 
-# Load cached completions (generated by install.ps1)
-if (Test-Path $script:CompletionCacheDir) {
-  Get-ChildItem "$script:CompletionCacheDir\*.ps1" -ErrorAction SilentlyContinue | ForEach-Object {
-    . $_.FullName
-  }
-}
-
-# winget (inline - fast enough)
-if (Get-Command winget -ErrorAction SilentlyContinue) {
-  Register-ArgumentCompleter -Native -CommandName winget -ScriptBlock {
-    param($wordToComplete, $commandAst, $cursorPosition)
-    [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Utf8Encoding]::new()
-    $Local:word = $wordToComplete.Replace('"', '""')
-    $Local:ast = $commandAst.ToString().Replace('"', '""')
-    winget complete --word="$Local:word" --commandline "$Local:ast" --position $cursorPosition | ForEach-Object {
-      [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+if ($script:IsInteractiveSession) {
+  # Load cached completions (generated by install.ps1)
+  if (Test-Path $script:CompletionCacheDir) {
+    Get-ChildItem "$script:CompletionCacheDir\*.ps1" -ErrorAction SilentlyContinue | ForEach-Object {
+      . $_.FullName
     }
   }
-}
 
-# dotnet (inline - fast enough)
-if (Get-Command dotnet -ErrorAction SilentlyContinue) {
-  Register-ArgumentCompleter -Native -CommandName dotnet -ScriptBlock {
-    param($wordToComplete, $commandAst, $cursorPosition)
-    dotnet complete --position $cursorPosition "$commandAst" | ForEach-Object {
-      [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+  # winget (inline - fast enough)
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    Register-ArgumentCompleter -Native -CommandName winget -ScriptBlock {
+      param($wordToComplete, $commandAst, $cursorPosition)
+      [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Utf8Encoding]::new()
+      $Local:word = $wordToComplete.Replace('"', '""')
+      $Local:ast = $commandAst.ToString().Replace('"', '""')
+      winget complete --word="$Local:word" --commandline "$Local:ast" --position $cursorPosition | ForEach-Object {
+        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+      }
     }
   }
-}
 
-# The cached zoxide init wraps prompt when it is loaded, so define the final prompt
-# after cached completions are imported.
-function global:prompt {
-    Write-CustomPrompt
+  # dotnet (inline - fast enough)
+  if (Get-Command dotnet -ErrorAction SilentlyContinue) {
+    Register-ArgumentCompleter -Native -CommandName dotnet -ScriptBlock {
+      param($wordToComplete, $commandAst, $cursorPosition)
+      dotnet complete --position $cursorPosition "$commandAst" | ForEach-Object {
+        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+      }
+    }
+  }
+
+  # The cached zoxide init wraps prompt when it is loaded, so define the final prompt
+  # after cached completions are imported.
+  function global:prompt {
+      Write-CustomPrompt
+  }
 }
 
 #endregion
@@ -603,5 +643,7 @@ $env:DOCKER_BUILDKIT = 1
 
 #endregion
 
-$brootLauncher = Join-Path $env:APPDATA 'dystroy\broot\config\launcher\powershell\br.ps1'
-if (Test-Path $brootLauncher) { . $brootLauncher }
+if ($script:IsInteractiveSession) {
+  $brootLauncher = Join-Path $env:APPDATA 'dystroy\broot\config\launcher\powershell\br.ps1'
+  if (Test-Path $brootLauncher) { . $brootLauncher }
+}

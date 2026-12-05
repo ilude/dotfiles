@@ -448,9 +448,6 @@ completed_steps+=("just install")
 current_step="Pi coding agent install"
 # Pi installs via pnpm on all platforms. Let pi-coding-agent declare and resolve
 # its runtime package family rather than duplicating those dependencies here.
-# Pi is updated frequently and intentionally uses a shorter release-age window
-# than the global pnpm default.
-PI_PNPM_MINIMUM_RELEASE_AGE=720
 
 # Ensure PNPM_HOME is set before bootstrap so the installer knows where to put
 # binaries, and so SHELL=/dev/null can suppress rc-file appends.
@@ -479,6 +476,7 @@ if command -v pnpm &>/dev/null; then
     pnpm config set --global minimumReleaseAge 4320 >/dev/null || echo "Warning: failed to set pnpm minimumReleaseAge"
     pnpm config set --global blockExoticSubdeps true >/dev/null || echo "Warning: failed to set pnpm blockExoticSubdeps"
     pnpm config set --global strictDepBuilds true >/dev/null || echo "Warning: failed to set pnpm strictDepBuilds"
+    "$PYTHON_BIN" "${BASEDIR}/scripts/pi-pnpm-release-age-exclude.py" || echo "Warning: Pi remains subject to the pnpm release-age policy"
 
     # Remove conflicting/legacy installs BEFORE running pnpm add. pnpm refuses to
     # install when another package owns the same global "pi" bin (e.g. the legacy
@@ -521,27 +519,8 @@ if command -v pnpm &>/dev/null; then
     pi_pnpm_args=(add -g --allow-build=koffi --allow-build=protobufjs
         "@earendil-works/pi-coding-agent@${pi_version}")
 
-    echo "Installing/updating pi-coding-agent to ${pi_version} via pnpm (minimumReleaseAge=${PI_PNPM_MINIMUM_RELEASE_AGE} minutes)..."
-    # Transitive AWS SDK packages pin siblings to exact versions, and those
-    # siblings are published on independent schedules. A parent can therefore
-    # clear the release-age gate while its pinned child has not, leaving the
-    # resolver with zero candidates (ERR_PNPM_NO_MATCHING_VERSION). Retrying at
-    # the wider global window usually selects an older parent whose pins are
-    # also past the gate. A still-failing install must not abort the rest of
-    # the script; the previously installed pi keeps working.
-    pi_install_succeeded=
-    if pnpm --config.minimumReleaseAge="${PI_PNPM_MINIMUM_RELEASE_AGE}" "${pi_pnpm_args[@]}"; then
-        pi_install_succeeded=1
-    else
-        echo "Warning: pi install failed at minimumReleaseAge=${PI_PNPM_MINIMUM_RELEASE_AGE}; retrying with the global window..."
-        if pnpm "${pi_pnpm_args[@]}"; then
-            pi_install_succeeded=1
-        else
-            echo "Warning: pi-coding-agent install failed; keeping existing install ($(pi --version 2>/dev/null || echo none))"
-        fi
-    fi
-
-    if [[ -n "$pi_install_succeeded" ]]; then
+    echo "Installing/updating pi-coding-agent to ${pi_version} via pnpm..."
+    if pnpm "${pi_pnpm_args[@]}"; then
         pi_obsolete_globals=()
         pi_global_list=$(pnpm list -g --depth -1 --json 2>/dev/null | "$PYTHON_BIN" "${BASEDIR}/scripts/pi-global-cleanup-packages.py" || true)
         for package in @earendil-works/pi-agent-core @earendil-works/pi-ai @earendil-works/pi-tui typebox; do
@@ -553,6 +532,8 @@ if command -v pnpm &>/dev/null; then
             echo "Removing obsolete direct Pi runtime dependencies..."
             pnpm remove -g "${pi_obsolete_globals[@]}"
         fi
+    else
+        echo "Warning: pi-coding-agent install failed; keeping existing install ($(pi --version 2>/dev/null || echo none))"
     fi
 
     pi_markdown_patch="${BASEDIR}/install.d/50-pi-markdown-code-fence-fix.py"

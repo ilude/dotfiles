@@ -31,10 +31,14 @@ to the active profile. Do not copy or relabel credentials between providers or p
 Run `/update` in idle default-profile Pi. It upgrades Pi, refreshes runtime links
 and resumes eligible sessions; busy sessions are skipped.
 
-Update Pi when needed. If pnpm's release-age policy holds back the requested
-version, do not wait. Confirm the version on npm, then pin it for this install
-(replace `X.Y.Z` below). Exempt only the upstream Pi package family for this
-command. Leave the global policy and the age check for other packages in place.
+The Bash and PowerShell installers add `@earendil-works/pi-*` to pnpm's global
+release-age exceptions without replacing existing exceptions. Terminal
+`/update` and T3's Pi provider update use that setting. Other packages still
+follow the 72-hour default unless already exempted.
+
+If the installer has not set up the exception and pnpm holds back a requested
+Pi update, confirm the version on npm and use this one-time exception instead
+(replace `X.Y.Z` below).
 
 ```sh
 pnpm --config.minimumReleaseAgeExclude='@earendil-works/pi-*' add -g --allow-build=koffi --allow-build=protobufjs '@earendil-works/pi-coding-agent@X.Y.Z'
