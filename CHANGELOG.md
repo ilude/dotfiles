@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05: Make the T3 extension-status checkout initializable
+
+- Register `modules/t3-extension-status-dev` against the T3 Code fork so Git can check out its existing pin. Leave both T3 Code pins unchanged.
+
 ## 2026-12-05: Clarify Antigravity clients and CLIProxyAPI model selection
 
 - Explain when to use `agy`, T3 Antigravity ACP, or a Pi named role. Document the ACP skill boundary and exact subscription model IDs without changing model routing or defaults.
