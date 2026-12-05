@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04: Offer Grok Build through CLIProxyAPI in Pi and T3
+
+- Add `cliproxy-grok/grok-4.7` as an opt-in Responses route for the private proxy. The bare `grok` alias still selects AWS Bedrock. The proxy client key remains machine-local.
+- Prefer that subscription route for the council's Grok seat. Use native Bedrock for that seat only when the subscription limit is confirmed, not for authentication or availability failures.
+
 ## 2026-12-03: Verify the whole checkout when syncing Git
 
 - Make the Git workflow check submodules and local edits as well as the remote branch before reporting a checkout as synced. Preserve local work without publishing new submodule versions by default.
