@@ -115,6 +115,15 @@ from your application menu to use the desktop app. Setup does not sign in for
 you. See [Google's authentication guide](https://antigravity.google/docs/install)
 for supported personal and work sign-in options.
 
+**Which client?** Use `agy` for terminal work. Run `agy models` to see that
+account's model IDs and `agy usage --json` for its quota. Use T3's
+[Antigravity ACP provider](modules/t3code/docs/user/providers-antigravity.md)
+for a T3 thread with approvals, history, and file diffs. It has its own sign-in,
+model picker, and **Usage > Limits** view. Don't assume the two clients share
+model IDs, credentials, or quota. Use [Pi](pi/profiles/default/docs/subagents.md)
+for named roles with fixed tool permissions or when you need to control their
+child sessions.
+
 ### Research vault
 
 Research notes live in the private Forgejo repository

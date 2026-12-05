@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-05: Clarify Antigravity clients and CLIProxyAPI model selection
+
+- Explain when to use `agy`, T3 Antigravity ACP, or a Pi named role. Document the ACP skill boundary and exact subscription model IDs without changing model routing or defaults.
+
 ## 2026-12-04: Offer Grok Build through CLIProxyAPI in Pi and T3
 
 - Add `cliproxy-grok/grok-4.7` as an opt-in Responses route for the private proxy. The bare `grok` alias still selects AWS Bedrock. The proxy client key remains machine-local.

@@ -11,6 +11,8 @@ The default profile uses the existing native backend in standalone Pi and Herdr,
 | Child question / unfinished report | `subagent_parent` | `t3_role_parent` |
 | Lifecycle and delivery | Native profile runtime | Existing T3 tasks, threads, runs, questions and results |
 
+For Antigravity ACP, see the [external client and skill boundary](../skills/t3code/SKILL.md#antigravity-client-and-skills).
+
 ### Opus and ccyl routing
 
 - **Work-project Opus tasks** use Pi/AWS Bedrock. **Personal-project Opus tasks** prefer ccyl with the personal Claude subscription, for implementation as well as advice or review. Explicit route requests take precedence. This is agent guidance, not a hardcoded project classifier: use the task's project context and existing Git identity; `git config --show-origin --get user.email` in its repository can identify the personal/professional include. Unknown, sentinel, or mixed-project context needs clarification, not a guessed account. Do not silently switch accounts on failure.
