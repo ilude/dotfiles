@@ -30,6 +30,17 @@ When the user asks for a new Hermes workflow, investigate how to make it work ra
 
 Test the new path from the intended client and machine, not just against a mock or a standalone Hermes command. Update this skill or a linked reference when the work verifies a new capability, changes the recommended route, or uncovers a repeatable limitation. Record what's live and what is only proposed. Do not treat Hermes output as approval to add tools, access, or deployment changes.
 
+## Web access without cloud credits
+
+Use direct retrieval or an official API when it supplies the required fields. The
+[self-hosted Trawl gateway](../../docs/web-tools.md#adaptive-gateway-and-outage-recovery)
+can render public JavaScript pages and was tested from the Hermes host. That test
+used a one-time authenticated request; it did not switch Hermes's global search or
+extraction tools. Isolated local Chromium (`agent-browser` or loopback CDP) also
+rendered and extracted a JavaScript fixture. Playwright Firefox worked as a separate
+local process, not a configured Hermes browser backend. A challenge page means the
+job could not verify the result, not that the target is absent.
+
 ## Session analytics
 
 Use Hermes's native `session_search` to browse or find transcript text and follow a native message ID into exact local context. Use `hermes_log_analytics` in an operator CLI or TUI session for bounded SQLite session, stored tool-call, and usage queries. For an enrolled personal deployment, Pi's separate `onclave_hermes_analytics` tool queries ClickHouse metadata only. Do not assume the uploader is enabled or that observations cover all native sessions. Never upload transcripts or enable age-based session expiry.

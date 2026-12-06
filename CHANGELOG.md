@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-06: Use SSH for T3 Code Git remotes
+
+- Set both T3 Code submodule origins to SSH so `/commit push` uses the personal GitHub key instead of prompting for HTTPS credentials. Existing checkouts can apply the tracked URLs with `git submodule sync -- modules/t3code modules/t3-extension-status-dev`. Submodule pins are unchanged.
+
+## 2026-12-06: Default T3 Code to Antigravity Neon High
+
+- New T3 threads use Gemini 4 Neon at High. The Antigravity orchestrator instructions keep user discussion and coordination on Neon and prefer Sol High and other Pi Codex subscription models for substantial work. Existing threads and Pi's own default are unchanged.
+
+## 2026-12-06: Document quota-free Hermes web routes and Trawl recovery
+
+- Record the direct and self-hosted Trawl routes verified from Hermes, how to check that JavaScript-rendered content is actually present, and how to distinguish a quarantined Trawl gateway from a site challenge. No global provider or watch defaults change.
+
 ## 2026-12-05: Guard interactive PowerShell profile setup against non-interactive hangs
 
 - Gate interactive-only setup in `powershell/profile.ps1` (terminal escape reset, module availability scans, `CompletionPredictor`, `PSReadLine`, `posh-git`, cached CLI completions, custom prompt override, and `broot`) behind an interactive console session check. Non-interactive `pwsh -Command` / `pwsh -File` invocations from agents and scripts previously imported `CompletionPredictor` 0.1.1, which could hang `pwsh.exe` on exit and leave stuck background processes.

@@ -58,8 +58,20 @@ project-wide export or persistent credential file is used. Explicit
 `WEB_FETCH_GATEWAY_URL` and `WEB_FETCH_GATEWAY_TOKEN` values override these defaults.
 
 If BWS or the gateway is unavailable, automatic mode reports local recovery.
-Explicit Trawl/Jina requests fail clearly. The deployed direct and Trawl paths were
-verified through default Pi without gateway environment overrides.
+Explicit Trawl/Jina requests fail clearly. For a quota-free comparison, request
+`backend: "direct"` first, then `backend: "trawl"` if the HTML lacks the required
+content. An HTTP 200 or a `useful` receipt does not establish that the requested
+fields are present. On `https://quotes.toscrape.com/js/`, direct returned the page
+shell and Trawl returned the JavaScript-rendered quotes. Both routes were also
+verified from the deployed Hermes host with fallback disabled.
+
+If Trawl returns `503 backend_unavailable` while direct succeeds, check the
+authenticated `/v1/fetch` error and browser pool status. A gateway quarantine
+(`Browser quarantined after unverified cleanup`) can persist even when the pool
+is idle. On the Hatchery-managed deployment, a targeted restart of the gateway
+container cleared that state without restarting the browser or changing images.
+Verify a strict Trawl fetch after recovery; `/healthz` alone does not exercise
+rendering. A site challenge is not evidence of a gateway outage.
 
 Public requests can use the gateway's direct, Trawl-browser, and Jina routes.
 Private/local requests bypass it. The collapsed result is `webfetch: <url>` followed

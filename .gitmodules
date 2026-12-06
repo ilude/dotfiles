@@ -16,11 +16,11 @@
 	branch = main
 [submodule "t3code"]
 	path = modules/t3code
-	url = https://github.com/ilude/t3code.git
+	url = git@github.com:ilude/t3code.git
 	branch = main
 [submodule "t3-extension-status-dev"]
 	path = modules/t3-extension-status-dev
-	url = https://github.com/ilude/t3code.git
+	url = git@github.com:ilude/t3code.git
 [submodule "story-workshop"]
 	path = modules/story-workshop
 	url = git@forgejo:mike/story-workshop.git

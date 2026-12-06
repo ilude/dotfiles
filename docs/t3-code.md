@@ -1,6 +1,6 @@
 # T3 Code alongside Herdr
 
-T3 Code is an additional desktop/web interface for the existing default Pi
+T3 Code is a desktop/web interface for Antigravity and the existing default Pi
 profile. It does not replace Herdr, modify its configuration, move running
 sessions, or configure the historical legacy Pi profile.
 
@@ -45,9 +45,8 @@ The helper merges `~/.t3/userdata/settings.json` (or the home selected by
   `private/secrets.env` into the local Pi provider, marking their values sensitive.
   Only the wiring is tracked in the public repository.
 - Applies the tracked portable preferences described below, including the
-  work-machine default model and thinking option for new threads. If the tracked
-  snapshot has no default model, it preserves an existing selection or falls back
-  to **Pi default** so Pi chooses from its own profile.
+  Antigravity default for new threads. If the tracked snapshot has no default
+  model, it preserves an existing selection or falls back to **Pi default**.
 - Preserves provider definitions, permission choices, Pi launch arguments,
   unrelated environment entries, secret references, and untracked T3 settings.
   Invalid or conflicting local settings are reported without overwriting them.
@@ -124,10 +123,10 @@ variables; existing Pi processes keep their inherited environment.
 [`config/t3-code/`](../config/t3-code/) contains a selected snapshot from
 `dev-wks-mglenn`, captured from T3 `0.1.8-nightly.20261108.4380`:
 
-- `settings.json`: model favorites and hidden-model/order preferences, the explicit
-  Pi model/thinking default, automatic-pull preference, idle compaction, project
-  settings folding, thread-title instructions, agent-credit removal and PR merge
-  method.
+- `settings.json`: model favorites and hidden-model/order preferences, the
+  Antigravity Neon High default, automatic-pull preference, idle compaction,
+  project settings folding, thread-title instructions, agent-credit removal and
+  PR merge method.
 - `client-settings.json`: interface/chat/sidebar/diff presentation, fonts and
   sizes, notifications, confirmation behavior, composer/tool visibility, general
   browser preview/search/recording defaults, and speech/snapshot preferences.
@@ -300,13 +299,23 @@ No installer was run, and no existing T3 process or live data was changed.
 1. Open **T3 Code** on Windows/macOS, or run `t3` for the local web interface.
    `t3 serve` runs without opening a browser. The CLI normally lives in
    `~/.local/bin`; open a fresh shell if it is not found after installation.
-2. In **Settings > Providers**, refresh Pi. If the app was already running,
-   start a new thread after refresh so an existing Pi process is not reused.
-3. Open the project directory and use the synced model default, **Pi default**,
-   or a specific model discovered from Pi. Existing threads are not reset.
-4. If authentication is needed, run normal `pi` in that project and use `/login`.
-   If project resources are untrusted, use Pi's `/trust` interactively for that
-   directory or parent, then start a new T3 thread. Setup does not grant trust.
+2. In **Settings > Providers**, enable and sign in to **Antigravity** on each
+   environment where you want to use the synced default, **Gemini 4 Neon** at
+   **High**. Refresh Pi for Codex subscription delegation. If Antigravity is
+   unavailable, select Pi explicitly.
+3. To load the [orchestrator instructions](../config/t3-code/antigravity-orchestrator.md),
+   add this include to `~/.gemini/GEMINI.md` on the T3 host, adjusting the path
+   for your checkout and preserving any existing instructions:
+
+   ```markdown
+   @[T3 Code orchestration](~/.dotfiles/config/t3-code/antigravity-orchestrator.md)
+   ```
+
+   T3 copies or links this file into the Antigravity profile. The instructions
+   apply only to the Antigravity orchestrator in T3, not to Pi or standalone `agy`.
+4. Start a new thread. Existing threads are not reset. Pi authentication and
+   project trust still use Pi's own `/login` and `/trust`; setup does not sign
+   in, grant trust, or enable Antigravity.
 
 T3's permission mode is separate from Pi Damage Control. **Full access** removes
 T3's additional per-tool approvals, not Pi's extension-level checks. Supervised
