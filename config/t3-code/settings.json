@@ -129,9 +129,8 @@
   },
   "defaultAutoPull": true,
   "defaultModelSelection": {
-    "instanceId": "antigravity",
-    "model": "gemini-4-neon",
-    "options": [{ "id": "thought_level", "value": "high" }]
+    "instanceId": "pi",
+    "model": "default"
   },
   "projectSettingsFolded": true,
   "idleCompaction": "onReturn",

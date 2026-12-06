@@ -41,7 +41,16 @@ printf '%s\n' "$version" >/out/version.txt
 node --version
 vp --version
 
-vp install --frozen-lockfile --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+if [[ ${T3CODE_BUILD_CHECK_CHANGED:-0} == 1 ]]; then
+    vp install --frozen-lockfile
+    playwright_version=$(node -p 'require("./apps/web/package.json").devDependencies.playwright ?? ""')
+    if [[ -z $playwright_version || ${T3CODE_PREINSTALLED_PLAYWRIGHT_VERSION:-} != "$playwright_version" ]]; then
+        vp exec --filter @t3tools/web -- playwright install --with-deps chromium
+    fi
+    vp run check:changed main --compact
+else
+    vp install --frozen-lockfile --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
+fi
 node scripts/update-release-package-versions.ts "$version"
 vp run build:desktop:bundle
 
@@ -59,6 +68,26 @@ node scripts/smoke-cli-archive.ts --archive "/out/cli-linux/t3-$version-linux-x6
 node apps/server/scripts/cli.ts build-exe --verbose --target win-x64
 node scripts/build-cli-archive.ts --platform win --arch x64 --version "$version" \
     --resource-monitor-dir /out/resource-monitor-windows --output-dir /out/cli-windows
+
+if [[ -n "${T3CODE_DESKTOP_UPDATE_FEED_URL:-}" ]]; then
+    # Point app-update.yml and manifest generation at a custom generic feed URL
+    # without embedding private feed URLs in the source branch.
+    node -e '
+const fs = require("node:fs");
+const p = "scripts/build-desktop-artifact.ts";
+const src = fs.readFileSync(p, "utf8");
+const target = "  if (!isDesktopPreviewVersion(version)) {\n    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);";
+if (!src.includes(target)) {
+  throw new Error("Expected publish block not found in scripts/build-desktop-artifact.ts");
+}
+const replacement = `  if (!isDesktopPreviewVersion(version)) {
+    const customFeedUrl = process.env.T3CODE_DESKTOP_UPDATE_FEED_URL?.trim();
+    const publishConfig = customFeedUrl
+      ? { provider: "generic", url: customFeedUrl, channel: updateChannel }
+      : yield* resolveGitHubPublishConfig(updateChannel);`;
+fs.writeFileSync(p, src.replace(target, replacement));
+'
+fi
 
 T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR=true vp run dist:desktop:artifact \
     --platform win --target nsis --arch x64 --build-version "$version" --skip-build --keep-stage \

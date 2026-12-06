@@ -1,5 +1,5 @@
 ARG NODE_VERSION=26.12.1
-FROM node:${NODE_VERSION}-bookworm
+FROM node:${NODE_VERSION}-bookworm AS toolchain
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -24,6 +24,14 @@ RUN curl -fsSL https://vite.plus -o /tmp/vp-install.sh \
     && bash /tmp/vp-install.sh \
     && rm /tmp/vp-install.sh
 
+ARG PLAYWRIGHT_VERSION
+ENV T3CODE_PREINSTALLED_PLAYWRIGHT_VERSION=${PLAYWRIGHT_VERSION}
+RUN if [ -n "$PLAYWRIGHT_VERSION" ]; then \
+        npx --yes "playwright@$PLAYWRIGHT_VERSION" install --with-deps chromium \
+        && rm -rf /root/.npm/_npx /var/lib/apt/lists/*; \
+    fi
+
+FROM toolchain AS builder
 COPY build.sh /usr/local/bin/t3-code-windows-build
 WORKDIR /workspace
 ENTRYPOINT ["bash", "/usr/local/bin/t3-code-windows-build"]

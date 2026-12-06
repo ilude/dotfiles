@@ -44,9 +44,8 @@ The helper merges `~/.t3/userdata/settings.json` (or the home selected by
 - Reads the five Bitwarden/Onclave variables listed below from Dolos-managed
   `private/secrets.env` into the local Pi provider, marking their values sensitive.
   Only the wiring is tracked in the public repository.
-- Applies the tracked portable preferences described below, including the
-  Antigravity default for new threads. If the tracked snapshot has no default
-  model, it preserves an existing selection or falls back to **Pi default**.
+- Applies the tracked portable preferences described below, including
+  **Pi default** for new threads. Pi chooses the model from its own profile.
 - Preserves provider definitions, permission choices, Pi launch arguments,
   unrelated environment entries, secret references, and untracked T3 settings.
   Invalid or conflicting local settings are reported without overwriting them.
@@ -124,7 +123,7 @@ variables; existing Pi processes keep their inherited environment.
 `dev-wks-mglenn`, captured from T3 `0.1.8-nightly.20261108.4380`:
 
 - `settings.json`: model favorites and hidden-model/order preferences, the
-  Antigravity Neon High default, automatic-pull preference, idle compaction,
+  **Pi default** model selection, automatic-pull preference, idle compaction,
   project settings folding, thread-title instructions, agent-credit removal and
   PR merge method.
 - `client-settings.json`: interface/chat/sidebar/diff presentation, fonts and
@@ -265,8 +264,13 @@ docker cp "${run}:/out" "$build/artifacts"
 
 The default version is the source's server version plus
 `-preview.<UTC date>.1`; pass an explicit preview version after the image name
-in `docker create` to distinguish additional builds. The container retains its
-source and dependencies for inspection. Outputs include `installer/`,
+in `docker create` to distinguish additional builds. For a private nightly, pass
+an explicit `-nightly.<date>.<build>` version and set
+`T3CODE_DESKTOP_UPDATE_FEED_URL` in the container to the HTTPS feed. The recipe
+writes that feed into the package and emits the update manifest; it does not
+publish or install anything. Set `T3CODE_BUILD_CHECK_CHANGED=1` to run the upstream
+changed checks before packaging. The container retains its source and dependencies
+for inspection. Outputs include `installer/`,
 `cli-windows/`, `cli-linux/`, `win-unpacked/`, dependency-free `verify/` scripts,
 `build.log`, `source-commit.txt`, and `version.txt`.
 
@@ -299,11 +303,11 @@ No installer was run, and no existing T3 process or live data was changed.
 1. Open **T3 Code** on Windows/macOS, or run `t3` for the local web interface.
    `t3 serve` runs without opening a browser. The CLI normally lives in
    `~/.local/bin`; open a fresh shell if it is not found after installation.
-2. In **Settings > Providers**, enable and sign in to **Antigravity** on each
-   environment where you want to use the synced default, **Gemini 4 Neon** at
-   **High**. Refresh Pi for Codex subscription delegation. If Antigravity is
-   unavailable, select Pi explicitly.
-3. To load the [orchestrator instructions](../config/t3-code/antigravity-orchestrator.md),
+2. In **Settings > Providers**, refresh **Pi**, the default for new threads.
+   To use **Gemini 4 Neon** at **High**, sign in to **Antigravity** and select
+   it explicitly for that thread.
+3. For those Antigravity threads, to load the
+   [orchestrator instructions](../config/t3-code/antigravity-orchestrator.md),
    add this include to `~/.gemini/GEMINI.md` on the T3 host, adjusting the path
    for your checkout and preserving any existing instructions:
 

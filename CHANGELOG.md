@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06: Make Antigravity Neon opt-in in T3 Code
+
+- Restore **Pi default** for new threads to conserve Google subscription quota. Neon High remains available by explicit selection, with the same Codex delegation instructions. Existing threads are unchanged.
+
+## 2026-12-06: Let the T3 Windows build target a private update feed
+
+- The Linux cross-build recipe accepts an explicit HTTPS update feed for nightly builds and can run the upstream changed checks before packaging. Private Hatchery build templates can preload the pinned toolchain and browser without skipping checks. The default Windows preview flow is unchanged. Site scheduling and package publication live in private homelab-config, separate from the application source and installed desktop.
+
 ## 2026-12-06: Use SSH for T3 Code Git remotes
 
 - Set both T3 Code submodule origins to SSH so `/commit push` uses the personal GitHub key instead of prompting for HTTPS credentials. Existing checkouts can apply the tracked URLs with `git submodule sync -- modules/t3code modules/t3-extension-status-dev`. Submodule pins are unchanged.
