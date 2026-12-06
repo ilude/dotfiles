@@ -115,6 +115,13 @@ from your application menu to use the desktop app. Setup does not sign in for
 you. See [Google's authentication guide](https://antigravity.google/docs/install)
 for supported personal and work sign-in options.
 
+The Windows, macOS/Linux, and WSL installers also run
+[`antigravity-setup.py`](scripts/antigravity-setup.py) to configure the current
+user's `~/.gemini`, even when package installation is skipped. This adds the
+[curated Pi skills](config/antigravity/pi-skills.json), the T3 orchestrator rule
+include, and the Onclave `yt` skill when present, without changing authentication,
+MCP settings, or T3-managed profiles.
+
 **Which client?** Use `agy` for terminal work. Run `agy models` to see that
 account's model IDs and `agy usage --json` for its quota. Use T3's
 [Antigravity ACP provider](modules/t3code/docs/user/providers-antigravity.md)

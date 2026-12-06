@@ -1,0 +1,12 @@
+{
+  "include_only": [
+    "code-review",
+    "git-workflow",
+    "modern-web-guidance",
+    "prompting",
+    "repo-setup",
+    "skill-creation",
+    "testing",
+    "typescript"
+  ]
+}

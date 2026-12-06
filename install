@@ -106,6 +106,14 @@ current_step="Dotbot symlinks"
 "${BASEDIR}/${DOTBOT_DIR}/${DOTBOT_BIN}" -d "${BASEDIR}" -c "${CONFIG}" "${@}"
 completed_steps+=("Dotbot symlinks")
 
+current_step="Antigravity user configuration"
+if "$PYTHON_BIN" "${BASEDIR}/scripts/antigravity-setup.py"; then
+    completed_steps+=("Antigravity user configuration")
+else
+    echo "Warning: Antigravity user configuration failed; continuing" >&2
+    skipped_steps+=("Antigravity user configuration (failed)")
+fi
+
 current_step="Git filters"
 if command -v jq &>/dev/null; then
     git config filter.json-sort.clean "jq --sort-keys ."

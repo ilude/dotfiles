@@ -63,6 +63,24 @@ at an executable T3 can spawn on that OS. `--secrets-file /path/to/local.env`
 overrides the default private source when needed. An explicit `--pi-binary`
 bypasses the adapter's post-update link refresh.
 
+### Antigravity user configuration
+
+`install.ps1`, `install`, and `wsl/install` run the Antigravity setup helper,
+including configuration-only runs. To apply just this setup on the T3 host:
+
+```sh
+python3 scripts/antigravity-setup.py
+```
+
+It merges the [curated Pi skills](../config/antigravity/pi-skills.json) into
+`~/.gemini/config/skills.json` using the checkout's native absolute path, adds the
+[orchestrator rules](../config/t3-code/antigravity-orchestrator.md) include to
+`~/.gemini/GEMINI.md`, and links the Onclave `yt` skill under
+`~/.gemini/config/skills/` when Onclave is initialized. Existing user rules,
+unrelated skill entries, and local `yt` content are preserved. Rerun the helper
+after moving the checkout. It does not change credentials, MCP settings, or
+T3-managed profiles; T3 forwards the user rules and skills at launch.
+
 ### Pi provider updates
 
 Use Pi's update action in T3's provider settings. The adapter handles T3's native
@@ -306,17 +324,10 @@ No installer was run, and no existing T3 process or live data was changed.
 2. In **Settings > Providers**, refresh **Pi**, the default for new threads.
    To use **Gemini 4 Neon** at **High**, sign in to **Antigravity** and select
    it explicitly for that thread.
-3. For those Antigravity threads, to load the
-   [orchestrator instructions](../config/t3-code/antigravity-orchestrator.md),
-   add this include to `~/.gemini/GEMINI.md` on the T3 host, adjusting the path
-   for your checkout and preserving any existing instructions:
-
-   ```markdown
-   @[T3 Code orchestration](~/.dotfiles/config/t3-code/antigravity-orchestrator.md)
-   ```
-
-   T3 copies or links this file into the Antigravity profile. The instructions
-   apply only to the Antigravity orchestrator in T3, not to Pi or standalone `agy`.
+3. For those Antigravity threads, run the [user configuration helper](#antigravity-user-configuration)
+   on the T3 host if you have not run a repository installer there. The skills
+   also work in standalone `agy`, but the orchestrator rules apply only to the
+   primary Antigravity agent in T3.
 4. Start a new thread. Existing threads are not reset. Pi authentication and
    project trust still use Pi's own `/login` and `/trust`; setup does not sign
    in, grant trust, or enable Antigravity.

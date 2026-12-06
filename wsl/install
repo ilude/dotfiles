@@ -129,6 +129,12 @@ else
     exit 1
 fi
 
+echo ""
+echo -e "${CYAN}Configuring Antigravity user skills and rules...${NC}"
+if ! "$PYTHON" "$BASEDIR/scripts/antigravity-setup.py"; then
+    echo -e "${YELLOW}Warning: Antigravity user configuration failed; continuing${NC}" >&2
+fi
+
 # Install packages if requested
 if [[ "$INSTALL_PACKAGES" == "true" ]]; then
     echo ""

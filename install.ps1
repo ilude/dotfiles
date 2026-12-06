@@ -1692,6 +1692,11 @@ try {
         Add-InstallResult Dotbot Failed "exit $LASTEXITCODE"
     }
 
+    Write-Host "`nConfiguring Antigravity user skills and rules..." -ForegroundColor Cyan
+    $null = Invoke-InstallCommand -Name 'Antigravity user configuration' -FilePath $python -ArgumentList @(
+        (Join-Path $BASEDIR 'scripts\antigravity-setup.py')
+    )
+
     # Git Bash prompt (symlinks don't work reliably on Windows without admin)
     Write-Host "`nConfiguring Git Bash prompt..." -ForegroundColor Cyan
     $gitPromptSrc = Join-Path $BASEDIR "config\git\git-prompt.sh"
