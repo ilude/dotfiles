@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06: Document Steel Browser HTTPS CDP access
+
+- Pi's web-tools skill and the deployed Hermes browser skill explain how to discover Steel's browser WebSocket path over HTTPS instead of using the broken root URL. Existing browser defaults and access controls are unchanged.
+
 ## 2026-12-06: Make Antigravity Neon opt-in in T3 Code
 
 - Restore **Pi default** for new threads to conserve Google subscription quota. Neon High remains available by explicit selection, with the same Codex delegation instructions. Existing threads are unchanged.

@@ -1,6 +1,6 @@
 ---
 name: web-tools
-description: Use native web search and one-page retrieval/extraction, or choose explicit cloud interaction and local Brave when browser state is required. Load for web research, image/news discovery, scraping, screenshots or browser automation.
+description: Use native web search and one-page retrieval/extraction, or choose explicit cloud interaction and local Brave when browser state is required. Load for web research, image/news discovery, scraping, screenshots, browser automation or self-hosted Steel CDP.
 ---
 
 # Web tool selection
@@ -42,6 +42,16 @@ Both tools screen acquired content with Luna. A user can choose **Read it anyway
 Private/local targets stay on workstation acquisition; cloud clients do not receive local cookies, files, headers or profiles. This is not end-to-end local processing: the existing Luna review can send acquired private content to its configured model provider. Remote providers also own their downstream network behavior.
 
 Use only tools available to the current role. A skill grants no shell/browser authority, and a restricted role must not use a shell helper to bypass its loadout.
+
+## Self-hosted Steel Browser
+
+When explicitly asked to use Steel, use its REST API and a CDP WebSocket client from the trusted network. Pi's native browser tools control local Brave, not Steel.
+
+1. Create a test session with `POST https://steel.ilude.com/v1/sessions` and keep the session ID.
+2. Fetch `https://steel.ilude.com/json/version`. Take the `/devtools/browser/<id>` path and any query from `webSocketDebuggerUrl`, and connect to that path on `wss://steel.ilude.com`. The reported `ws://localhost` origin is upstream-only. The root WebSocket advertised by session creation fails, even with `wss`. Discover the path each time.
+3. Work in a tab you create. Close it and release the session with `POST /v1/sessions/<session-id>/release` when done.
+
+Verify the connection with `Browser.getVersion`. A working WebSocket does not mean a target page loaded or passed a site challenge.
 
 ## Separate capabilities
 
