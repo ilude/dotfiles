@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06: Simplify browser skill guidance
+
+- Remove extra warning text from Pi's browser, web, and Hermes handoff skills. Browser tool capabilities, TLS protections, and paid-feature approval are unchanged.
+
+## 2026-12-06: Keep Brave link launches attachable on Windows
+
+- Put the Brave HTTP/HTTPS launch command in the current user's registry so it no longer depends on the machine-wide command managed by Brave. Cold launches through Windows links use the existing Default profile and loopback debugging flags. The default browser selection and already-running Brave sessions are unchanged.
+
 ## 2026-12-06: Document Steel Browser HTTPS CDP access
 
 - Pi's web-tools skill and the deployed Hermes browser skill explain how to discover Steel's browser WebSocket path over HTTPS instead of using the broken root URL. Existing browser defaults and access controls are unchanged.

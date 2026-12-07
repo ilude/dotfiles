@@ -51,7 +51,7 @@ When explicitly asked to use Steel, use its REST API and a CDP WebSocket client 
 2. Fetch `https://steel.ilude.com/json/version`. Take the `/devtools/browser/<id>` path and any query from `webSocketDebuggerUrl`, and connect to that path on `wss://steel.ilude.com`. The reported `ws://localhost` origin is upstream-only. The root WebSocket advertised by session creation fails, even with `wss`. Discover the path each time.
 3. Work in a tab you create. Close it and release the session with `POST /v1/sessions/<session-id>/release` when done.
 
-Verify the connection with `Browser.getVersion`. A working WebSocket does not mean a target page loaded or passed a site challenge.
+Verify the connection with `Browser.getVersion`. A working WebSocket does not mean the target page loaded.
 
 ## Separate capabilities
 

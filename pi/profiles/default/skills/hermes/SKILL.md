@@ -38,8 +38,7 @@ can render public JavaScript pages and was tested from the Hermes host. That tes
 used a one-time authenticated request; it did not switch Hermes's global search or
 extraction tools. Isolated local Chromium (`agent-browser` or loopback CDP) also
 rendered and extracted a JavaScript fixture. Playwright Firefox worked as a separate
-local process, not a configured Hermes browser backend. A challenge page means the
-job could not verify the result, not that the target is absent.
+local process, not a configured Hermes browser backend.
 
 ## Session analytics
 

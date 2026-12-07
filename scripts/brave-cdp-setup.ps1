@@ -6,8 +6,10 @@
     Updates Brave shortcuts under the Desktop, Start Menu, and Quick Launch
     trees (including True Launch Bar shortcuts stored there), creates a Desktop
     shortcut when absent, and updates the active
-    Brave HTTP/HTTPS ProgID command. Existing profile selections and unrelated
-    shortcut arguments are preserved. Repeated runs make no further changes.
+    Brave HTTP/HTTPS ProgID command for the current user, leaving the
+    machine-wide registration managed by Brave. Existing profile selections
+    and unrelated shortcut arguments are preserved. Repeated runs make no
+    further changes.
 #>
 [CmdletBinding()]
 param(
@@ -109,7 +111,8 @@ foreach ($file in @($shortcutFiles | Sort-Object FullName -Unique)) {
     $profile = Get-ProfileDirectory $shortcut.Arguments
     $additional = Remove-ManagedArguments $shortcut.Arguments
     $expected = Get-ManagedArguments $profile $additional
-    if ($shortcut.Arguments -ceq $expected) { continue }
+    $normalized = $shortcut.Arguments -replace '^--profile-directory=([^"\s]+)(?=\s|$)', '--profile-directory="$1"'
+    if ($normalized -ceq $expected) { continue }
 
     if (-not $backupRun) {
         $backupRun = Join-Path $BackupDirectory (Get-Date -Format 'yyyyMMdd-HHmmss')
@@ -133,19 +136,27 @@ if (-not $SkipProtocolHandlers) {
     ) | Where-Object { $_ } | Select-Object -Unique
 
     foreach ($progId in $progIds) {
-        $commandKey = "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command"
-        $current = (Get-ItemProperty $commandKey -ErrorAction SilentlyContinue).'(default)'
+        $effectiveKey = "Registry::HKEY_CLASSES_ROOT\$progId\shell\open\command"
+        $current = (Get-ItemProperty -LiteralPath $effectiveKey -ErrorAction SilentlyContinue).'(default)'
         if (-not $current -or $current -notmatch '(?i)brave\.exe') { continue }
         $expected = "`"$BravePath`" $(Get-ManagedArguments 'Default' '--single-argument %1')"
-        if ($current -ceq $expected) { continue }
+
+        $userClass = "HKCU:\Software\Classes\$progId"
+        $commandKey = "$userClass\shell\open\command"
+        $userCommand = (Get-ItemProperty -LiteralPath $commandKey -ErrorAction SilentlyContinue).'(default)'
+        if ($userCommand -ceq $expected) { continue }
 
         if (-not $backupRun) {
             $backupRun = Join-Path $BackupDirectory (Get-Date -Format 'yyyyMMdd-HHmmss')
             New-Item -ItemType Directory -Path $backupRun -Force | Out-Null
         }
-        & reg.exe export "HKCR\$progId" (Join-Path $backupRun "$progId.reg") /y | Out-Null
+        $backupKey = if (Test-Path -LiteralPath $userClass) { "HKCU\Software\Classes\$progId" } else { "HKCR\$progId" }
+        & reg.exe export $backupKey (Join-Path $backupRun "$progId.reg") /y | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Could not back up Brave protocol registration $progId." }
-        Set-ItemProperty -Path $commandKey -Name '(default)' -Value $expected
+        if (-not (Test-Path -LiteralPath $commandKey)) {
+            New-Item -Path $commandKey -Force | Out-Null
+        }
+        Set-ItemProperty -LiteralPath $commandKey -Name '(default)' -Value $expected
         $changedHandlers++
     }
 }
