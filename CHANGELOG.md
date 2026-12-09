@@ -4,6 +4,10 @@
 
 - Point Pi to the private site workflow for Cloudflare Tunnel. Require both internal and public DNS checks before sharing a link, including for temporary tests, and remove both DNS entries at teardown.
 
+## 2026-12-07: Regenerate web catalogs in T3 nightly builds
+
+The private nightly pilot can request catalog regeneration after merging independent translation edits. The Windows build formats and returns the regenerated web catalogs before the usual changed checks and packaging, so the pilot can promote the source that was actually built.
+
 ## 2026-12-06: Simplify browser skill guidance
 
 - Remove extra warning text from Pi's browser, web, and Hermes handoff skills. Browser tool capabilities, TLS protections, and paid-feature approval are unchanged.

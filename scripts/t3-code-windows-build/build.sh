@@ -43,6 +43,14 @@ vp --version
 
 if [[ ${T3CODE_BUILD_CHECK_CHANGED:-0} == 1 ]]; then
     vp install --frozen-lockfile
+    if [[ -f /input/regenerate-web-catalogs ]]; then
+        catalogs=apps/web/src/i18n/translations
+        git add -- "$catalogs"
+        (cd apps/web && vp run i18n:generate)
+        vp fmt "$catalogs"
+        git diff --binary -- "$catalogs" >/out/web-catalogs.patch
+        git diff --binary HEAD | sha256sum >/out/source-patch.sha256
+    fi
     playwright_version=$(node -p 'require("./apps/web/package.json").devDependencies.playwright ?? ""')
     if [[ -z $playwright_version || ${T3CODE_PREINSTALLED_PLAYWRIGHT_VERSION:-} != "$playwright_version" ]]; then
         vp exec --filter @t3tools/web -- playwright install --with-deps chromium
