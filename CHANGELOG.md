@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08: Document Hatchery tunnel publishing in the Homelab skill
+
+- Point Pi to the private site workflow for Cloudflare Tunnel. Require both internal and public DNS checks before sharing a link, including for temporary tests, and remove both DNS entries at teardown.
+
 ## 2026-12-06: Simplify browser skill guidance
 
 - Remove extra warning text from Pi's browser, web, and Hermes handoff skills. Browser tool capabilities, TLS protections, and paid-feature approval are unchanged.
