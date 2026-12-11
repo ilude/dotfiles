@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11: Make GPT-6.3 Astra selectable in Pi and Codex
+
+- Add native `openai/gpt-6.3-astra` to Pi's model scope and favorite it in T3, alongside `gpt-6.3-astra` for standalone Codex. Use `/astra` in Pi or `/model` in Codex 0.177 or later. Keep the existing Pi and T3 startup defaults and separate client logins.
+
 ## 2026-12-08: Document Hatchery tunnel publishing in the Homelab skill
 
 - Point Pi to the private site workflow for Cloudflare Tunnel. Require both internal and public DNS checks before sharing a link, including for temporary tests, and remove both DNS entries at teardown.
