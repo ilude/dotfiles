@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12: Update the Hatchery source pin
+
+- Pin the published Hatchery runner with the durable state import for stacks that supply their own providers and faster Windows fixture execution. The runner and provider changes do not change the installed controller release or workstation setup.
+
 ## 2026-12-11: Offer GPT-6.3 Astra through CLIProxyAPI in Pi
 
 - Opt in with `cliproxy-codex/gpt-6.3-astra` and the existing `PI_CLIPROXY_CODEX_KEY`. The live proxy serves the model after catalog refresh. Pi still prefers its native OpenAI subscription for `/astra` when available.
