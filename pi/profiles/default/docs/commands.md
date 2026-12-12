@@ -41,7 +41,7 @@ Use a bare family such as `model: "sol"` for the newest release on the first ava
 An unavailable or failing availability lookup can advance to the next allowed provider before launch. A running assignment is not replayed on another provider. Explicit `provider/model` requests remain exact. The caller prefers the task's configured subscription route while preserving project/account identity. Opus stays on the AWS routes inside Pi. Claude subscription access belongs to the separate Claude Code/ccyl client, not a Pi provider; an assignment requiring Pi-specific role enforcement stays on the Pi/AWS route rather than silently losing that enforcement. Direct Anthropic API access still requires an explicit provider override. No credentials are copied between clients.
 
 - **Grok:** Bare `grok` selects native US Bedrock. Use `cliproxy-grok/grok-4.7` to select the Grok Build subscription through CLIProxyAPI, including outside councils.
-- **Codex through CLIProxyAPI:** Use `cliproxy-codex/gpt-6.2-sol` or `cliproxy-codex/gpt-6-luna` when the proxy account matters and its client key is configured. Otherwise use the existing GPT family order.
+- **Codex through CLIProxyAPI:** Use `cliproxy-codex/gpt-6.3-astra`, `cliproxy-codex/gpt-6.2-sol`, or `cliproxy-codex/gpt-6-luna` when the proxy account matters and `PI_CLIPROXY_CODEX_KEY` is configured. Otherwise use the existing GPT family order.
 
 ## Add a command
 

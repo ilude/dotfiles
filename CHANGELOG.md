@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11: Offer GPT-6.3 Astra through CLIProxyAPI in Pi
+
+- Opt in with `cliproxy-codex/gpt-6.3-astra` and the existing `PI_CLIPROXY_CODEX_KEY`. The live proxy serves the model after catalog refresh. Pi still prefers its native OpenAI subscription for `/astra` when available.
+
 ## 2026-12-11: Make GPT-6.3 Astra selectable in Pi and Codex
 
 - Add native `openai/gpt-6.3-astra` to Pi's model scope and favorite it in T3, alongside `gpt-6.3-astra` for standalone Codex. Use `/astra` in Pi or `/model` in Codex 0.177 or later. Keep the existing Pi and T3 startup defaults and separate client logins.
