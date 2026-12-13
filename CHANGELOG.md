@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12: Pin Hatchery documentation overhaul
+
+- Update the `modules/hatchery` submodule pin to include the rewritten README, operator guides, consolidated design docs, split configuration references, and removal of obsolete handoff/spec files. No Hatchery runtime code or workstation setup changed.
+
 ## 2026-12-12: Update the Hatchery source pin
 
 - Pin the published Hatchery runner with the durable state import for stacks that supply their own providers and faster Windows fixture execution. The runner and provider changes do not change the installed controller release or workstation setup.
