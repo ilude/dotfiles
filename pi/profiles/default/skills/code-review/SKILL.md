@@ -32,27 +32,14 @@ For security concerns, explain the actual exposure, plausible actor or input, pa
 
 Use inspection and existing check results first. Run focused, non-mutating checks only when useful to resolve a concrete question and consistent with the requested scope. Do not add a mandatory build, lint, test, or benchmark phase. Never edit, autofix, stage, commit, or change services as part of the review.
 
-## Calibrate importance
-
-Keep confidence separate from impact and urgency:
-
-- **Confidence:** confirmed by evidence, likely with a stated gap, or an open question with a concrete basis. Do not invent numerical confidence scores.
-- **Importance here:** explain the practical consequence in this project's actual environment, including how plausible the trigger is.
-- **Recommendation:** fix before proceeding, worthwhile but deferrable, or discuss/investigate before deciding. Explain why that recommendation fits this project. A confirmed minor defect can reasonably be deferred; an uncertain high-impact concern may warrant investigation rather than an immediate fix.
-
-Reserve blocking recommendations for consequential failures or unmet requirements supported by this project's context. Do not equate certainty with severity. Do not turn generic best practices, possible future scale, or a reviewer's preferred architecture into obligations. Minor issues and useful improvements may be discussed without becoming a mandatory backlog. Respect comparable repository practice, but do not use it to dismiss an evidenced defect.
-
-When suggesting a remedy, prefer the smallest proportionate correction. Identifying a real problem does not justify a new subsystem, safeguard program, exhaustive test matrix, or unrelated cleanup. Distinguish required behavior from an optional design preference. The operator or parent decides what to adopt under the agreed intent.
-
 ## Report
 
-State the target reviewed and any material context assumptions briefly. Present findings in practical priority order, deduplicated, with concise entries containing:
+Name the reviewed target and material assumptions. Deduplicate findings, rank them by practical importance, and give each a location, trigger, expected versus actual behavior, and evidence. Keep these judgments distinct:
 
-- File and line range, or the closest relevant location.
-- The triggering condition, expected versus actual behavior, and supporting evidence.
-- Confidence, practical importance here, and the fix/defer/discuss recommendation.
-- A minimal remedy where useful, plus uncertainty that could change the recommendation.
+- **Confidence:** confirmed, likely with a stated gap, or an open question with a concrete basis. Do not invent scores.
+- **Impact:** how plausible the trigger is here and what it would cause. Certainty is not severity.
+- **Recommendation:** fix before proceeding, defer, or discuss. Reserve blockers for consequential failures or unmet requirements, and explain why they block this change.
 
-These are content expectations, not a rigid form to repeat mechanically. Separate confirmed findings from open concerns or questions so neither is mistaken for the other. Explain why a blocking recommendation is blocking here. Mention unrelated pre-existing concerns only when useful and label them as outside the change.
+Suggest the smallest useful correction and note uncertainty that could alter the recommendation. Separate requirements from optional design choices; generic best practices, future scale, and reviewer preferences do not justify broader changes. Respect repository practice without dismissing evidenced defects. The operator or parent decides what to adopt.
 
-Do not pad the report with generic hardening advice, praise, dismissed candidates, or speculative catastrophe. If there are no actionable findings, say so without claiming the code is proven correct. State material review limits and distinguish checks actually run from checks merely read or suggested. Stop when the scoped review is complete; do not create an automatic review/fix/review loop.
+Separate confirmed findings from questions. Label useful pre-existing concerns as outside the change. Skip praise, dismissed candidates, and speculative hardening. If there are no actionable findings, say so without claiming proof of correctness. State review limits and which checks actually ran. Stop without an automatic review/fix/review loop.

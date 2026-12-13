@@ -31,21 +31,11 @@ description: Generate weekly activity reports (WAR) from git commits. Analyzes c
    - Identify ongoing work threads that continued this week
    - Note any work that was started last week and completed/progressed this week
 
-5. **Generate summary**
-   - Synthesize commits into date-prefixed chronological entries
-   - Group related commits from the same day into a single entry
-   - Multiple entries per day are fine when the work is distinct
-   - Focus on WHAT was accomplished, not implementation details
-
-6. **Write report**
-   - Create `~/.claude/war/war-YYYY-MM-DD.md` (Friday date)
-   - Date-prefixed entries only, no header
+5. **Write the summary** to `~/.claude/war/war-YYYY-MM-DD.md` using Friday's date.
 
 ## Output Format
 
-Date-prefixed chronological entries in active voice with no trailing periods. Each entry is a self-contained summary of related work for that day. Group related commits from the same day into a single entry. Multiple entries per day are fine when the work is distinct. Every entry must be specific — name the feature, component, or system affected.
-
-**Format:** `DD Mon: Summary sentence(s)` (no trailing period, no zero-padded days)
+Use `D Mon: Summary` in chronological order, without headers, bullets, indentation, zero-padded days, or trailing periods. Combine related commits from the same day; use separate entries for distinct work. Each entry is one or two active-voice sentences in past tense naming the feature, component, or system and what was accomplished.
 
 **Good example:**
 ```
@@ -57,25 +47,7 @@ Date-prefixed chronological entries in active voice with no trailing periods. Ea
 11 Feb: Fixed a routing misconfiguration that caused the "Manage Apps" page to return a 404 by correcting the route mapping in the application config
 ```
 
-**Bad example (too generic — never write entries like these):**
-```
-9 Feb: Troubleshot and resolved a bug
-10 Feb: Made improvements to the codebase
-10 Feb: Fixed several issues
-11 Feb: Updated configuration files
-```
-These are useless because they don't say WHAT was fixed, WHERE, or WHY it mattered. Every entry must name the specific thing worked on and the specific outcome.
-
-**Formatting rules:**
-- No project grouping headers
-- No indentation or bullet characters
-- Each line starts with the date (e.g., "11 Feb:")
-- Each entry is 1-2 sentences describing what was accomplished
-- **No periods at the end of entries**
-- Entries are ordered chronologically by date
-- **Use active voice** with past tense action verbs (Developed, Implemented, Refactored, Fixed, Integrated, Resolved)
-- **Be specific, not generic** — name the feature, component, or system affected. "Fixed a bug" is never acceptable; "Fixed a null reference in the onboarding form validation" is
-- Focus on WHAT was accomplished, not implementation details
+Avoid generic entries like `9 Feb: Fixed a bug`. Name the outcome, for example `9 Feb: Fixed a null reference in the onboarding form validation`.
 
 **Write for managers, not engineers.** The audience is leadership reviewing weekly accomplishments. Keep language high-level and outcome-focused:
 - NO version numbers (e.g., "v1.2.0", "3.8.1")
@@ -99,11 +71,4 @@ These are internal development tools and should not appear in work accomplishmen
 
 **Continuity matters.** Always review last week's report first. If work continues from prior week, integrate it naturally with phrases like "completing prior week's [description] work" within the bullet point itself. Keep the section structure clean without "(continued)" markers in headers.
 
-**Keep it brief but specific.** Consolidate related commits from the same day into single entries. Each entry should be 1-2 sentences max. Every entry must name the specific feature, component, or system — never write generic statements like "fixed a bug" or "made improvements".
-
-## File Storage
-
-Reports stored in `~/.claude/war/` directory:
-- Filename: `war-YYYY-MM-DD.md` (Friday date)
-- One report per week
-- Directory is gitignored (working notes, not deliverables)
+Keep one report per week in the gitignored `~/.claude/war/` directory.

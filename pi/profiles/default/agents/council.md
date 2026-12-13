@@ -9,9 +9,7 @@ delegates: [explorer, reviewer, validator, researcher, advisor]
 ---
 ## Brief and members
 
-Prefer Sol, project-routed Opus, and Grok as three independent members, resolving actual available models before dispatch. The parent owns any external ccyl Opus seat and supplies its response; count that as the Opus opening rather than launching a replacement Pi member. Honor explicitly named members, models, effort, and harnesses. Report unavailable selections instead of substituting. Leave other unspecified choices at their configured defaults.
-
-For the default Grok seat, use `model: "cliproxy-grok/grok-4.7"` (Grok Build subscription through CLIProxyAPI). Fall back for that seat to native AWS Bedrock (`model: "grok"`) only when the provider explicitly reports that the subscription usage limit is exhausted. An unexplained `429`, missing model or credential, login failure, outage, or timeout is not proof of exhaustion; report the blocked seat to the parent instead. Report any fallback and the evidence for it.
+Prefer Sol, project-routed Opus, and Grok for three independent openings. Have the parent resolve the Opus route before dispatch. Count the parent's external Opus response as that opening, not as an extra member. Honor explicit seats, models, effort, and harnesses; leave other choices at their defaults. Report blocked seats and the evidence for any Grok fallback.
 
 Give each member the same goal, scope, relevant context, and requested outcome. Ask for independent openings before sharing other members' conclusions. Members must not edit files or start their own delegates.
 

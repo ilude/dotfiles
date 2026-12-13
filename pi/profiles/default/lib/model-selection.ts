@@ -6,6 +6,7 @@ import { selectLatestGrokModelIds } from "./bedrock/model-policy.ts";
 const AWS_PROVIDER_LADDER = [["bedrock-mantle"], ["amazon-bedrock"]] as const;
 const PROVIDER_LADDER = [["openai"], ...AWS_PROVIDER_LADDER] as const;
 const CODEX_PROXY_PROVIDER = "cliproxy-codex";
+const GROK_PROXY_PROVIDER = "cliproxy-grok";
 const GPT_PROVIDER_LADDER = [["openai"], [CODEX_PROXY_PROVIDER], ["openai-codex"], ...AWS_PROVIDER_LADDER] as const;
 
 const MODEL_ALIASES: Readonly<Record<string, string>> = {
@@ -30,6 +31,7 @@ function isGptId(value: string): boolean {
 function preferredProviders(requested: string): readonly (readonly string[])[] {
 	const name = requested.toLowerCase();
 	if (name === "grok") return [["amazon-bedrock"]];
+	if (name === "grok-build") return [[GROK_PROXY_PROVIDER]];
 	if (name === "opus" || modelFamilyVersion(name)?.family === "opus") return AWS_PROVIDER_LADDER;
 	return isGptFamily(name) || isGptId(name) ? GPT_PROVIDER_LADDER : PROVIDER_LADDER;
 }
@@ -54,12 +56,11 @@ function containsSequence(haystack: readonly string[], needle: readonly string[]
 
 function matchScore(model: Model<Api>, requested: string): number | undefined {
 	const request = requested.toLowerCase();
-	// An explicit GPT model ID is not a request for a dated variant or a
-	// similarly named model. AWS adds a namespace to the same logical ID.
-	if (isGptId(request)) {
+	// Explicit release IDs are exact, apart from the AWS namespace and profile revision.
+	if (isGptId(request) || /^claude-(?:fable|opus|sonnet|haiku)-\d/.test(request)) {
 		const id = model.id.toLowerCase();
-		const logicalId = model.provider === "bedrock-mantle" || model.provider === "amazon-bedrock"
-			? id.replace(/^(?:(?:us|eu|apac|global)\.)?openai\./, "")
+		const logicalId = AWS_PROVIDER_LADDER.some(([provider]) => provider === model.provider)
+			? id.replace(/^(?:(?:us|eu|apac|global)\.)?(?:openai|anthropic)\./, "").replace(/-v\d+:\d+$/, "")
 			: id;
 		return logicalId === request ? 0 : undefined;
 	}
@@ -109,12 +110,13 @@ export function resolvePreferredModel(
 	if (alias === "opus") return resolveLatestFamilyModel("opus", registry, AWS_PROVIDER_LADDER);
 	const target = trimmed;
 	const authenticated = registry.getAll().filter(model => registry.hasConfiguredAuth(model));
-	if (alias === "grok") {
-		const native = authenticated.filter(model => model.provider === "amazon-bedrock");
-		const [id] = selectLatestGrokModelIds(native.map(model => model.id));
-		const selected = native.find(model => model.id === id);
+	if (alias === "grok" || alias === "grok-build") {
+		const subscription = alias === "grok-build";
+		const candidates = authenticated.filter(model => model.provider === (subscription ? GROK_PROXY_PROVIDER : "amazon-bedrock"));
+		const [id] = selectLatestGrokModelIds(candidates.map(model => model.id), subscription ? "subscription" : "bedrock");
+		const selected = candidates.find(model => model.id === id);
 		if (selected) return selected;
-		throw new Error('No configured native AWS Bedrock model matches "grok"');
+		throw new Error(`No configured ${subscription ? "Grok Build" : "native AWS Bedrock"} model matches "${alias}"`);
 	}
 
 	const providerLadder = preferredProviders(trimmed);
@@ -183,7 +185,7 @@ export async function resolveAvailablePreferredModel(
 				continue;
 			}
 			// A listed model does not prove its OAuth grant or proxy key is available.
-			if ((provider === "openai" || provider === "openai-codex" || provider === CODEX_PROXY_PROVIDER) && !await hasRequestAuth(registry, provider, signal)) {
+			if ((provider === "openai" || provider === "openai-codex" || provider === CODEX_PROXY_PROVIDER || provider === GROK_PROXY_PROVIDER) && !await hasRequestAuth(registry, provider, signal)) {
 				authFailures.push(provider);
 				continue;
 			}
@@ -197,7 +199,8 @@ export async function resolveAvailablePreferredModel(
 function latestFamilyModel(family: OpenAIFamily | "fable" | "opus", models: readonly Model<Api>[]): Model<Api> | undefined {
 	return models.flatMap(model => {
 		const parsed = modelFamilyVersion(model.id);
-		return parsed?.family === family ? [{ model, version: parsed.version }] : [];
+		return parsed?.family === family && !/(?:^|[-.])(?:preview|beta|alpha|experimental)(?:[-.]|$)/i.test(model.id)
+			? [{ model, version: parsed.version }] : [];
 	}).sort((left, right) => compareModelVersions(right.version, left.version)
 		|| costScore(left.model) - costScore(right.model)
 		|| left.model.id.localeCompare(right.model.id))[0]?.model;

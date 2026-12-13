@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13: Share subscription-first subagent routing
+
+- Prefer Antigravity for Opus. Try personal Claude before Bedrock on personal projects, and Bedrock before personal Claude on work projects. Treat AWS Fable as a deliberate escalation. Skip unsupported clients without dropping Pi role permissions or changing the main chat model.
+- Resolve current stable family releases rather than pinning council Grok or Claude's Codex workers. Grok keeps its X subscription first and its confirmed-quota-only Bedrock fallback.
+- Consolidate overlapping Pi, Claude, OpenCode, and Antigravity instructions without changing their loaded scopes or role permissions.
+
 ## 2026-12-12: Pin Hatchery documentation overhaul
 
 - Update the `modules/hatchery` submodule pin to include the rewritten README, operator guides, consolidated design docs, split configuration references, and removal of obsolete handoff/spec files. No Hatchery runtime code or workstation setup changed.

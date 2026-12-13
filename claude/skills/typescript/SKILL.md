@@ -3,19 +3,9 @@ name: typescript
 description: TypeScript/JavaScript development with Bun, Biome, Zod, and modern tooling. Activate when working with .ts, .tsx, .js, .jsx files, package.json, or discussing TypeScript/JavaScript patterns.
 ---
 
-# TypeScript/JavaScript Projects Workflow
+# TypeScript and JavaScript
 
-Guidelines for working with TypeScript and JavaScript projects using Bun as the primary package manager with modern tooling and best practices.
-
-## Tool Grid
-
-| Task | Tool | Command |
-|------|------|---------|
-| Lint + Format | Biome | `bun run biome check --apply .` |
-| Type check | tsc | `bun run tsc --noEmit` |
-| Dead code | ts-prune | `bun run ts-prune` |
-| Test | Bun test | `bun test` |
-| Coverage | c8 | `bun run c8 bun test` |
+Use the project's checks. For Bun projects using this toolset, use Biome for lint and format, `tsc --noEmit` for type checks, `bun test` for tests, `ts-prune` for dead code, and `c8` for coverage.
 
 ## Extended Documentation
 
@@ -63,25 +53,7 @@ strictDepBuilds: true
 
 Review install scripts with `pnpm approve-builds` or explicit `allowBuilds` entries; do not bypass unreviewed build-script failures just to make an install pass.
 
-## Bun Project Commands
-
-**You MUST use Bun commands** for all package and runtime operations in Bun projects:
-
-```bash
-# Package management
-bun install        # Install dependencies from package.json
-bun add <package>  # Add production dependency
-bun add --dev <package>  # Add development dependency
-bun remove <package>  # Remove dependency
-
-# Running code and scripts
-bun run <script>   # Run script defined in package.json
-bun <file.ts>      # Run TypeScript/JavaScript directly
-bun run build      # Run build script
-
-# Testing
-bun test           # Run tests with Bun's native test runner
-```
+Use Bun for all package and runtime operations in Bun projects.
 
 ## Module Systems
 

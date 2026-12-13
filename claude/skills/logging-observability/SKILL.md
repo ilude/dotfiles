@@ -3,78 +3,11 @@ name: logging-observability
 description: "Structured logging, distributed tracing, and debugging patterns. Triggers: logging, observability, tracing, debugging, structured logging, log aggregation, performance metrics, monitoring, correlation ID, trace ID."
 ---
 
-# Logging & Observability Skill
+# Logging and Observability
 
-Activate when working with logging systems, distributed tracing, debugging, monitoring, or any observability-related tasks.
+Collect enough telemetry to diagnose failures. Use metrics to detect the problem, traces to locate it, and logs to explain it. Put `trace_id` in logs, attach trace exemplars to metrics, and propagate W3C Trace Context between services.
 
----
-
-## Core Principle: Inferring Internal State from External Signals
-
-**From control theory**: A system is *observable* if its internal state can be determined from external outputs. This explains WHY observability matters in software:
-
-> **You cannot debug what you cannot infer.**
-
-The goal is not maximum data collection but **minimum data required to diagnose any failure**. This is why logging everything is easy but logging what matters is hard.
-
----
-
-## The Three Pillars of Observability
-
-Each pillar serves a distinct purpose in the **Detection → Diagnosis → Optimization** workflow:
-
-| Pillar | Purpose | Question Answered | Cardinality |
-|--------|---------|-------------------|-------------|
-| **Metrics** | Detect anomalies | "Is something wrong?" | Low (aggregated) |
-| **Traces** | Locate problems | "Where is the bottleneck?" | Medium (per-request) |
-| **Logs** | Explain causes | "Why did it fail?" | High (detailed context) |
-
-**The Investigation Funnel:**
-1. **Metrics alert** → error rate spike detected
-2. **Traces isolate** → payment-service→inventory-service call slow
-3. **Logs explain** → database connection timeout, pool exhausted
-
-### Correlation Is Key
-
-The pillars' power comes from **correlation through context propagation**:
-- Embed `trace_id` in all logs → link logs to traces
-- Attach exemplars to metrics → link metrics to specific traces
-- Use W3C Trace Context headers → maintain correlation across services
-
----
-
-## Canonical Metric Frameworks
-
-### Four Golden Signals (Google SRE)
-
-Monitor these four signals for any user-facing service:
-
-| Signal | What to Measure | Example |
-|--------|-----------------|---------|
-| **Latency** | Request duration (separate success/failure) | p50, p95, p99 response times |
-| **Traffic** | Demand on the system | Requests/second, QPS |
-| **Errors** | Failed request rate | 5xx responses / total |
-| **Saturation** | Resource capacity used | CPU%, memory%, queue depth |
-
-### RED Method (Service-Level)
-
-For microservices, measure:
-- **R**ate: Requests per second
-- **E**rrors: Failed requests per second
-- **D**uration: Latency distribution
-
-*"RED metrics are a proxy for user happiness."*
-
-### USE Method (Resource-Level)
-
-For infrastructure resources:
-- **U**tilization: % of capacity in use
-- **S**aturation: Queued work waiting
-- **E**rrors: Resource-level faults
-
-**Combine both**: RED for services, USE for infrastructure.
-
----
+For user-facing services, track latency (separate success from failure), traffic, errors, and saturation. Use RED (rate, errors, duration) for service requests and USE (utilization, saturation, errors) for infrastructure resources.
 
 ## SLO-Driven Alerting
 

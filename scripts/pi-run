@@ -27,11 +27,29 @@ task="${1:-}"
 shift
 
 extra=()
+effort=""
 case "$mode" in
-    dig)    model="openai-codex/gpt-5.6-luna"; extra+=(--no-session) ;;
-    work)   model="openai-codex/gpt-6.1-sol" ;;
-    review) model="openai-codex/gpt-6.1-sol:high"; extra+=(--no-session) ;;
+    dig)    family=luna; extra+=(--no-session) ;;
+    work)   family=sol ;;
+    review) family=sol; effort=:high; extra+=(--no-session) ;;
     *)      usage ;;
 esac
 
-exec pi -p --model "$model" "${extra[@]}" "$@" "$task"
+# Same Codex provider order as Pi delegation. Compare versions within each route.
+model=$(pi --list-models "$family" | awk -v family="$family" '
+    BEGIN { rank["openai"] = 1; rank["cliproxy-codex"] = 2; rank["openai-codex"] = 3 }
+    $1 in rank && $2 ~ ("^gpt-[0-9]+([.][0-9]+)?-" family "$") {
+        split($2, id, "-"); split(id[2], version, ".")
+        major = version[1] + 0; minor = version[2] + 0; route = rank[$1]
+        if (!selected || route < best || (route == best && (major > high || (major == high && minor > low)))) {
+            best = route; high = major; low = minor; selected = $1 "/" $2
+        }
+    }
+    END { if (selected) print selected }
+')
+if [[ -z "$model" ]]; then
+    printf 'No available Codex subscription model for family %s\n' "$family" >&2
+    exit 1
+fi
+
+exec pi -p --model "${model}${effort}" "${extra[@]}" "$@" "$task"

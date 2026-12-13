@@ -53,11 +53,9 @@ describe("T3 full request guidance composition", () => {
     expect(full).toContain("Keep generic visual behavior");
     expect(full).not.toContain("use your native tool");
     expect(full).not.toContain("private role body");
-    expect(full).toContain("Prefer subscriptions, then AWS");
-    expect(full).toContain("any authorized task type");
-    expect(full).toContain("existing Git identity");
+    expect(full).toContain("newest stable release on the first eligible route");
+    expect(full).toContain("Use project context/Git identity; ask if unclear");
     expect(full).toContain("claude_usage");
-    expect(full).toContain("AWS Grok is permitted for either project category");
     expect(delegationContext({ audience: "caller", definitions: new Map([...catalog].reverse()), backend: "t3" })).toBe(delegationContext({ audience: "caller", definitions: catalog, backend: "t3" }));
   });
 
@@ -103,13 +101,11 @@ describe("T3 full request guidance composition", () => {
     expect(full).toContain(T3_EXTERNAL_CLIENT_GUIDANCE);
     expect(full).toContain('target.providerInstanceId: "ccyl"');
     expect(full).toContain('target.options.effort: "high"');
-    expect(full).toContain("read its effective Claude settings");
-    expect(full).toContain("subscription-first routing selects the task's configured Claude access");
-    expect(full).toContain("ccyl may handle any authorized task type");
-    expect(full).toContain("orchestrator owns the ccyl Opus seat");
-    expect(full).toContain("shared five-hour/weekly quota and resets");
-    expect(full).toContain("including after a failed Pi-role attempt");
-    expect(full).toContain("not an automatic fallback or a Pi-enforced role");
+    expect(full).toContain("instance's effective Claude model/effort settings");
+    expect(full).toContain("orchestrator selects Antigravity or ccyl before dispatch");
+    expect(full).toContain("own the external Opus seat");
+    expect(full).toContain("Do not bypass a failed Pi-role launch");
+    expect(full).toContain("does not inherit Pi role enforcement");
     expect(full).toContain("background:true");
     expect(full).toContain("blockingReason");
     expect(full).toContain("not a retained-thread message");

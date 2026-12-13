@@ -11,23 +11,29 @@ The default profile uses the existing native backend in standalone Pi and Herdr,
 | Child question / unfinished report | `subagent_parent` | `t3_role_parent` |
 | Lifecycle and delivery | Native profile runtime | Existing T3 tasks, threads, runs, questions and results |
 
-For Antigravity ACP, see the [external client and skill boundary](../skills/t3code/SKILL.md#antigravity-client-and-skills).
+### Subagent model routing
 
-### Opus and ccyl routing
+Apply this policy to delegation, including council seats, regardless of the parent model. Choose a family for the assignment, then its newest stable release on the first eligible route. Prefer family selectors over version pins; explicit versions and providers stay exact. The parent model is not a default for children.
 
-- **Work-project Opus tasks** use Pi/AWS Bedrock. **Personal-project Opus tasks** prefer ccyl with the personal Claude subscription, for implementation as well as advice or review. Explicit route requests take precedence. This is agent guidance, not a hardcoded project classifier: use the task's project context and existing Git identity; `git config --show-origin --get user.email` in its repository can identify the personal/professional include. Unknown, sentinel, or mixed-project context needs clarification, not a guessed account. Do not silently switch accounts on failure.
-- **Pi model resolution stays unchanged:** passing `model: "opus"` selects AWS Bedrock with the requested effort; the newest configured Mantle Opus wins, then native Bedrock if Mantle has no configured match. `/opus` still selects the active Pi model through this AWS family resolution; it does not migrate the conversation into Claude Code.
-- **ccyl Opus high** selects T3's configured `ccyl` Claude Code provider, its advertised subscription Opus model, and `target.options.effort: "high"`. **Use ccyl** without a model keeps its effective Claude subscription default, resolved from its settings and advertised catalog rather than inherited from Pi. Do not enable ccyl Bedrock mode unless separately requested.
-- The orchestrator chooses the external-client route before dispatch, using generic T3 `delegate_task`, not `t3_delegate_role`. A later explicit ccyl request after a failed Pi-role attempt also selects a new external-client task, not an automatic role fallback. Keep the bounded assignment and disclose that Pi's frozen role/tool enforcement does not carry over. ccyl may perform any authorized task type; if Pi-specific enforcement or capabilities are required, report the incompatibility. Pi-bound children return ccyl needs to the orchestrator rather than bypass their own authority. Native/Herdr ccyl launch mechanics remain unchanged.
-- **Council preference:** Sol, project-routed Opus, and `cliproxy-grok/grok-4.7` through the Grok Build subscription. Fall back for the default Grok seat to Pi's native AWS Bedrock route (`model: "grok"`) only after confirmed subscription exhaustion. Generic throttling, missing credentials and other availability failures do not trigger fallback. AWS Grok is permitted for personal and work projects; it is not the separate T3 `grok` provider. See [Bedrock routes](bedrock.md#routes-and-commands). The orchestrator owns any ccyl Opus seat and supplies its findings to the non-writing council.
+| Family | Personal project | Work project |
+| --- | --- | --- |
+| Opus | Antigravity → personal Claude (`ccyl`) → AWS Bedrock | Antigravity → AWS Bedrock → `ccyl` as a last resort |
+| GPT (Astra, Sol, Terra, Luna) | Codex subscription first | Codex subscription first |
+| Grok | X/Grok Build (`grok-build`); native US Bedrock (`grok`) only on confirmed subscription exhaustion | Same |
+
+Use the project context or Git identity to distinguish personal and work. Ask if unclear. Use AWS Fable on request or when complexity justifies escalation, not as an automatic Opus replacement. An unexplained Grok `429`, missing credentials, or provider outage is not quota exhaustion.
+
+- **Host boundaries:** Skip routes that the host cannot launch or that lack required role enforcement. Select an external route before dispatch; do not replay started work or bypass a failed named-role launch. Report blocked explicit selections rather than substituting. A default Opus route may advance before work starts if it cannot launch the requested family or has confirmed exhausted quota.
+- **Pi:** `model: "opus"` uses AWS Mantle, then native Bedrock. `/opus` switches the main Pi model on those same routes without changing clients. Native/Herdr ccyl launch mechanics are unchanged. An external Opus seat belongs to the orchestrator, which supplies its response to a non-writing council.
+- **T3 external clients:** Use the live `orchestrator_capabilities` catalog and generic `delegate_task` for advertised Antigravity or `ccyl` models, not a Pi named role. Disclose that these clients do not inherit Pi's frozen permissions. See [Antigravity's client boundary](../skills/t3code/SKILL.md#antigravity-client-and-skills). For `ccyl Opus high`, use the advertised Opus and `target.options.effort: "high"`. An explicit `use ccyl` without a family keeps its effective Claude subscription model and effort, not the parent's or Bedrock mode; ask if those settings cannot be resolved.
 
 #### Claude subscription quota
 
 Use the deferred `claude_usage` tool when planning ccyl work. It reads the existing Claude OAuth login in place and fetches account-reported five-hour, weekly, and available Opus-specific weekly percentages and reset times. Results include `fetched_at`, `config_dir`, and the usage-page link. These quotas are shared across sessions and clients, not a per-task allowance or something token costs can reconstruct.
 
-The default credential directory is `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`. When the selected ccyl client's directory differs from Pi's environment, pass its exact absolute directory as `config_dir`; do not treat another account's headroom as ccyl's. The currently checked T3 ccyl instance uses `~/.claude`. The tool does not copy, refresh, or persist credentials, initiate login, poll, or enable paid overage. Missing/invalid windows are null, not zero; failed requests are errors, not evidence of free capacity. File-based credentials are supported; OS-keychain-only logins are not implemented.
+The default credential directory is `CLAUDE_CONFIG_DIR`, otherwise `~/.claude`. Pass the selected ccyl client's exact absolute `config_dir` if it differs from Pi's environment. The tool reads file-based credentials, not OS-keychain-only logins; it does not copy, refresh, or persist credentials, sign in, poll, or enable overage. Unknown values or failed requests are not evidence of headroom.
 
-Reuse a recent observation; refresh after substantial ccyl work or a reported limit. Report exhaustion with the observed reset time and ask whether to wait or use another authorized route. No fixed warning thresholds, automatic fallback, or background monitor is introduced.
+Reuse a recent observation; refresh after substantial ccyl work or a reported limit. Report exhaustion with the observed reset time. For an explicit ccyl selection, ask whether to wait or use another route; for default Opus routing, follow the eligible order above. Unknown quota is unavailable. Do not monitor in the background.
 
 Pi launch tools describe bare-name selection and reject an explicit `anthropic/...` override unless the caller also supplies `providerOverride: "anthropic"` for a user-requested direct provider. An override must match a supplied `provider/model`; `ccyl` is rejected as a Pi model/provider. This makes the override deliberate, not proof of user intent: the agent still must follow the routing instructions. Explicit configured role defaults and other existing provider-qualified references remain unchanged. Route failures are reported without silent substitution or an unrelated login request.
 
@@ -200,7 +206,7 @@ The default is three independent openings, one focused rebuttal that reopens the
 
 The [council role](../agents/council.md) adapts review mechanics from [Theo's tstack council skill](https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md): a common brief and reviewed state, known-fix/check preparation for code audits, evidence-backed findings, explicit unavailable-member reporting, review-round accounting, and a summary the parent can use in a PR description. Members remain non-writing; the parent owns fixes and PR updates. A post-fix review is a fresh assignment, not the same-state rebuttal, and does not start an automatic review loop. Requested scores are optional reporting, not approval criteria. Explicitly non-blocking members do not delay synthesis; missing coverage remains visible.
 
-Role model/effort defaults, tools, and delegate authority remain unchanged. Project-aware Opus preferences apply before the orchestrator selects a harness, not by changing a Pi model alias. Named selections are honored only through supported routes, with no silent substitution. ccyl remains an orchestrator-owned external-client route, not a Pi council member's authority bypass.
+Default seats are Sol, Opus, and Grok. Use [subagent model routing](#subagent-model-routing) to select them; the parent owns any external Opus seat.
 
 ## Checks
 

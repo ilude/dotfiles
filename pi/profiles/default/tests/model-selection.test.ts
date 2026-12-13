@@ -25,6 +25,15 @@ describe("Opus AWS routing", () => {
 		expect(resolveLatestShortcutModel("opus", registry)).toBe(latest);
 	});
 
+	it("keeps an explicitly requested Opus release instead of taking a similar ID", async () => {
+		const upgrade = modelFixture("bedrock-mantle", "anthropic.claude-opus-5-6");
+		const pinned = modelFixture("amazon-bedrock", "us.anthropic.claude-opus-5-5-v1:0");
+		const registry = registryFixture([upgrade, pinned], ["bedrock-mantle", "amazon-bedrock"]);
+		await expect(resolveAvailablePreferredModel("opus", registry)).resolves.toBe(upgrade);
+		await expect(resolveAvailablePreferredModel("claude-opus-5-5", registry)).resolves.toBe(pinned);
+		await expect(resolveAvailablePreferredModel("claude-opus-5", registry)).rejects.toThrow(/No available/);
+	});
+
 	it("uses native Bedrock only when Mantle is not configured", () => {
 		const registry = registryFixture([mantle, native, direct], ["amazon-bedrock", "anthropic"]);
 		expect(resolvePreferredModel("opus", registry)).toBe(native);
@@ -37,7 +46,20 @@ describe("Opus AWS routing", () => {
 	});
 });
 
-describe("Grok AWS routing", () => {
+describe("Grok routing", () => {
+	it("uses the newest stable subscription release without falling back to Bedrock", async () => {
+		const latest = modelFixture("cliproxy-grok", "grok-4.10");
+		const registry = registryFixture([
+			modelFixture("cliproxy-grok", "grok-4.9"), latest,
+			modelFixture("cliproxy-grok", "grok-5-preview"),
+			modelFixture("amazon-bedrock", "us.xai.grok-5"),
+		], ["cliproxy-grok", "amazon-bedrock"]);
+		await expect(resolveAvailablePreferredModel("grok-build", registry)).resolves.toBe(latest);
+		vi.mocked(registry.getApiKeyForProvider).mockResolvedValueOnce(undefined);
+		await expect(resolveAvailablePreferredModel("grok-build", registry)).rejects.toThrow(/Request authentication unavailable for cliproxy-grok/);
+		expect(registry.getAvailableOfType).not.toHaveBeenCalledWith("chat", "amazon-bedrock", expect.anything());
+	});
+
 	it("resolves the council's bare Grok selection to the newest authenticated native US model", () => {
 		const grok = modelFixture("amazon-bedrock", "us.xai.grok-4.7");
 		const others = [
@@ -54,6 +76,17 @@ describe("Grok AWS routing", () => {
 });
 
 describe("fresh subscription-first delegation resolution", () => {
+	it("uses stable Astra releases without a version pin and keeps explicit versions exact", async () => {
+		const astra = modelFixture("openai", "gpt-6.3-astra");
+		const preview = modelFixture("openai", "gpt-6.4-astra-preview");
+		const next = modelFixture("openai", "gpt-6.4-astra");
+		const registry = registryFixture([astra, preview], ["openai"]);
+		await expect(resolveAvailablePreferredModel("astra", registry)).resolves.toBe(astra);
+		const updated = registryFixture([astra, preview, next], ["openai"]);
+		await expect(resolveAvailablePreferredModel("astra", updated)).resolves.toBe(next);
+		await expect(resolveAvailablePreferredModel(astra.id, updated)).resolves.toBe(astra);
+	});
+
 	it("uses working OpenAI availability even when the cached auth snapshot is false", async () => {
 		const sol = modelFixture("openai", "gpt-6.1-sol");
 		const registry = registryFixture([sol, modelFixture("openai-codex", sol.id)], ["openai", "openai-codex"]);

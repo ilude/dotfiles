@@ -18,25 +18,23 @@ const STEWARD_GUIDANCE = `Consult \`subagent\` with \`agent: "steward"\` when a 
 
 Do not consult Steward before starting requested implementation, including user-authorized fixes from a code review. Do not send it implementation plans, task decomposition, or the orchestrator's own investigation. Handle corrections directly when the evidence proves the correction. Reuse its assessment for the same finding.`;
 
-const WRITING_GUIDANCE = `Reviewer and validator are read-only: use them for evidence-based findings returned through their normal results, never filesystem output. You correlate and integrate results unless synthesis is explicitly assigned. Use writer when the delegated outcome is a prose artifact; give a natural-language brief and applicable skills as useful suggestions, not required fields. Do not repeat established synthesis just to write it. Preserve disjoint write ownership.`;
+const WRITING_GUIDANCE = `Reviewer and validator are read-only; they return evidence in results, not files. Own synthesis unless explicitly delegated. Use writer for prose artifacts; give a brief and suggest relevant skills without restating settled synthesis. Keep write scopes disjoint.`;
 
-const MODEL_ROUTING_GUIDANCE = `## Model routing
+const MODEL_ROUTING_GUIDANCE = `## Subagent model routing
 
-Prefer subscriptions, then AWS. Honor project/account identity. Claude subscriptions use ccyl; Pi Opus uses AWS. Return role-bound ccyl to the orchestrator.`;
+Use the family's newest stable release on the first eligible route. Honor explicit pins. Prefer Codex for GPT. Use Fable on request or justified complexity, not as an Opus fallback.`;
 
-const GROK_ROUTING_GUIDANCE = `Use \`model: "grok"\` for native AWS US Grok (\`amazon-bedrock/us.xai.grok-4.7\` currently), not Mantle, direct xAI or T3's separate \`grok\` provider.`;
+const OPUS_ROUTING_GUIDANCE = `Opus: personal = Antigravity → personal Claude (ccyl) → AWS Bedrock; work = Antigravity → AWS Bedrock → ccyl as a last resort. Use project context/Git identity; ask if unclear. Skip unsupported routes without dropping role permissions. No automatic replay. Pi \`opus\` uses AWS. Check \`claude_usage\` for ccyl's config directory; refresh after substantial use. Unknown quota is unavailable.`;
+
+const GROK_ROUTING_GUIDANCE = `Grok: \`model: "grok-build"\` (X subscription); \`model: "grok"\` (US Bedrock) only on confirmed subscription exhaustion, not generic errors.`;
 
 const CALLER_GUIDANCE = `## Delegation guidance
 
-Consult \`subagent\` with \`agent: "strategist"\` for implementation-plan execution or user-authorized work suited to parallel subagents or Team Leads. Delegate a standalone job to a single subagent or Team Lead only when the user explicitly requests it or delegation conserves context; explain the context-conservation reason when applicable, and skip the Strategist consultation in either case. Otherwise work directly, including when Strategist recommends one worker without an exception. An explicit single-agent handoff also bypasses consultation when handing off plan work. When the user requests delegation while you continue another discussion, launch the requested agent in the background and continue the discussion.
+Consult \`subagent\` with \`agent: "strategist"\` for implementation-plan execution or authorized parallel/Team Lead work. Skip consultation for explicit single-agent handoffs, including plan work, or standalone delegation that conserves context (explain why). Otherwise work directly when only one worker is needed. When asked to delegate while discussing something else, launch in the background and continue the discussion.
 
 ${STEWARD_GUIDANCE}
 
 ${WRITING_GUIDANCE}
-
-ccyl may handle any authorized task type. Use project context/existing Git identity; ask if unclear. Explicit routes win; "high" sets effort. AWS Grok is permitted for either project category.
-
-For ccyl, check claude_usage using its Claude config directory for shared five-hour/weekly quota and resets. Reuse recent readings; refresh after substantial work. Unknown quota is unavailable.
 
 Assign at most one named plan task per subagent; split larger tasks further. Run ready independent assignments concurrently. Integrate prerequisites before dependent work.`;
 
@@ -62,7 +60,7 @@ Use Luna high or xhigh for Steward.
 
 ## Unsuccessful assignments
 
-Inspect the subagent's evidence and prerequisites before retrying. Retry the same bounded assignment once with the next model family only when the subagent had the required inputs and functioning tools but could not solve it: Luna to Sol, or Sol to Astra. Carry the evidence into the retry and report the escalation to the parent. For crashes, timeouts, missing prerequisites, environment or tool failures, and unresolved user decisions, address the cause or ask the parent instead of changing models.`;
+Inspect the evidence. Retry the same bounded assignment once (Luna to Sol, or Sol to Astra) only if inputs and tools worked but the worker could not solve it. Carry forward evidence and report the escalation. For crashes, timeouts, missing prerequisites, tool/environment failures, or unresolved decisions, fix the cause or ask the parent.`;
 
 const COUNCIL_GUIDANCE = `## Council guidance
 
@@ -94,9 +92,11 @@ export function delegationContext(options: DelegationContextOptions): string {
         : options.audience === "council"
           ? COUNCIL_GUIDANCE
           : CALLER_GUIDANCE;
-  const routing = options.audience === "strategist" ? "" : `\n\n${MODEL_ROUTING_GUIDANCE}`;
-  const grokRouting = options.audience === "caller" || options.audience === "council" ? `\n\n${GROK_ROUTING_GUIDANCE}` : "";
-  const text = `${guidance}${routing}${grokRouting}\n\n${catalog}\n${entries || "- none"}`;
+  const routing = options.audience === "strategist" ? "" : `\n\n${MODEL_ROUTING_GUIDANCE}\n\n${GROK_ROUTING_GUIDANCE}`;
+  const opusRouting = options.audience === "caller"
+    ? `\n\n${OPUS_ROUTING_GUIDANCE}`
+    : options.audience === "strategist" ? "" : '\n\nUse `model: "opus"` for Pi/AWS only; route external-client work through the orchestrator.';
+  const text = `${guidance}${routing}${opusRouting}\n\n${catalog}\n${entries || "- none"}`;
   return options.backend === "t3" ? t3ToolReferences(text) : text;
 }
 

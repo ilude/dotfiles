@@ -57,12 +57,21 @@ describe("delegation prompt composition", () => {
     expect([...definitions.entries()]).toEqual(before);
   });
 
-  it.each(["native", "t3"] as const)("shares native Grok routing with the %s caller and council", backend => {
-    for (const audience of ["caller", "council"] as const) {
+  it.each(["native", "t3"] as const)("shares the routing policy without granting external dispatch to %s coordinators", backend => {
+    for (const audience of ["caller", "teamlead", "council"] as const) {
       const prompt = delegationContext({ audience, definitions, backend });
+      expect(prompt).toContain("newest stable release");
+      expect(prompt).toContain('model: "grok-build"');
       expect(prompt).toContain('model: "grok"');
-      expect(prompt).toContain("amazon-bedrock/us.xai.grok-4.7");
-      expect(prompt).toContain("not Mantle, direct xAI or T3's separate");
+      expect(prompt).toContain("only on confirmed subscription exhaustion");
+      if (audience === "caller") {
+        expect(prompt).toContain("personal = Antigravity → personal Claude (ccyl) → AWS Bedrock");
+        expect(prompt).toContain("work = Antigravity → AWS Bedrock → ccyl as a last resort");
+        expect(prompt).toContain("not as an Opus fallback");
+      } else {
+        expect(prompt).toContain("route external-client work through the orchestrator");
+        expect(prompt).not.toContain("Antigravity");
+      }
     }
   });
 

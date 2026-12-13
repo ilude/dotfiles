@@ -34,15 +34,13 @@ duplicated, not linked.
 
 ## Delegation
 
-When delegation is warranted, prefer headless Pi on the Codex subscription over
-Agent-tool subagents (which burn Claude plan limits):
-`~/.dotfiles/scripts/pi-run <mode> "<task>"` via Bash, backgrounded for
-parallel fan-out. Modes: `dig` (Luna: search/read/verify), `work` (Sol:
-implementation), `review` (Sol high: careful analysis). Prompts must be
-self-contained (file paths, expected output format); Pi starts cold. Reserve
-the Claude main thread for orchestration, planning, and synthesis. Agent-tool
-subagents remain valid for Claude-side tools (WebFetch/WebSearch,
-claude-code-guide) or on explicit request.
+Follow **Subagent model routing** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`.
+For GPT work, prefer `~/.dotfiles/scripts/pi-run <mode> "<task>"` via Bash:
+`dig` uses Luna, `work` uses Sol, and `review` uses Sol high. It selects the
+latest release on the first available Codex subscription route. Give Pi a
+self-contained brief; background independent tasks. Keep orchestration and
+synthesis in Claude. Use native Agent subagents for Claude-only tools or when
+requested; don't substitute them silently for an unavailable route.
 
 ## Environment Facts
 

@@ -62,9 +62,10 @@ export function selectLatestClaudeModelIds(
 	});
 }
 
-export function selectLatestGrokModelIds(modelIds: readonly string[]): string[] {
+export function selectLatestGrokModelIds(modelIds: readonly string[], route: "bedrock" | "subscription" = "bedrock"): string[] {
+	const pattern = route === "subscription" ? /^grok-(\d+(?:[.]\d+)*)$/ : /^us[.]xai[.]grok-(\d+(?:[.]\d+)*)$/;
 	const candidates = modelIds.flatMap((id) => {
-		const match = /^us[.]xai[.]grok-(\d+(?:[.]\d+)*)$/.exec(id);
+		const match = pattern.exec(id);
 		return match?.[1]
 			? [{ id, version: match[1].split(".").map(Number) }]
 			: [];

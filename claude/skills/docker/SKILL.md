@@ -5,63 +5,12 @@ description: Docker containers, Compose, and containerization patterns. Activate
 
 # Container-Based Projects
 
-Guidelines for containerized projects using Docker, Dockerfile, docker-compose, containers, and DevContainers. Covers multi-stage builds, security, signal handling, entrypoint scripts, and deployment workflows.
+Use the Ansible skill for infrastructure orchestration and separate guidance for Kubernetes. Add containers, sidecars, mTLS, or a service mesh only when simpler existing arrangements do not meet a concrete need.
 
-## Out of Scope
-- Infrastructure orchestration - see ansible skill
-- Kubernetes patterns - separate skill
+## Compose and DNS
 
----
-
-## CRITICAL: Avoid Container Complexity Theater
-
-**Containers are tools, not requirements. Use them when they solve real problems.**
-
-Before adding container complexity, ask:
-1. **Does this solve a real problem?** ("We need consistent environments" vs "Best practices say...")
-2. **Is the simpler approach sufficient?**
-3. **What's the operational cost?**
-
-### Anti-Patterns to Avoid
-
-| Anti-Pattern | Problem |
-|--------------|---------|
-| mTLS theater | In single-tenant app where TLS terminates at edge |
-| Sidecar proliferation | When log shipping from host works fine |
-| Service mesh overhead | For 3 services talking to each other |
-
----
-
-## CRITICAL: Docker Compose V2 Syntax
-
-**MUST NOT use `version:` field** (deprecated) **or `docker-compose` with hyphen:**
-
-```yaml
-# MUST NOT
-version: '3.8'
-
-# MUST
-services:
-  app:
-    image: myapp
-```
-
-```bash
-docker compose up    # MUST
-docker-compose up    # MUST NOT
-```
-
-## CRITICAL: DNS Configuration
-
-```yaml
-# MUST use .internal for container DNS
-environment:
-  - DNS_DOMAIN=.internal
-
-# MUST NOT use .local (conflicts with mDNS/Bonjour)
-```
-
----
+- Use Compose V2 (`docker compose`), not `docker-compose`. Omit the top-level `version:` field.
+- Use `.internal` for container DNS (for example, `DNS_DOMAIN=.internal`), not `.local`, which conflicts with mDNS/Bonjour.
 
 ## Dockerfile Core Requirements
 

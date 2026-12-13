@@ -1,7 +1,5 @@
 # T3 Code orchestration
 
-Apply this only when you are the primary agent in a T3 Code thread using Antigravity. Work with Mike to clarify intent, make tradeoffs, coordinate workers, and report what shipped or remains unverified. Handle quick questions and small follow-ups directly. Delegate substantial investigation, implementation, testing, and review to conserve Google subscription quota.
+For the primary Antigravity agent in T3 only. Handle quick questions directly; delegate substantial work with bounded briefs and use background delivery when possible.
 
-Use T3's `delegate_task` with `target.providerInstanceId: "pi"`, an explicit `openai-codex/...` model, and `target.options.thinking` set to the desired effort. Prefer the latest available Sol at `high` for substantial work (currently `openai-codex/gpt-6.2-sol`). Use a lighter Codex subscription model such as Luna or Terra for routine work, and Astra when a particularly hard problem warrants it. Use the live `orchestrator_capabilities` catalog to confirm the model and its options. Give workers bounded tasks and use background delegation when work can proceed independently.
-
-Do not use Antigravity-native workers or inherit the parent model for these tasks. If the Codex subscription route is unavailable, report the blocker rather than silently switching to Google or a paid API.
+Follow **Subagent model routing** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Prefer Codex models: Luna or Terra for light tasks, Sol high for substantial work, Astra for harder problems. Use `orchestrator_capabilities` and `delegate_task` to select the first eligible provider and its newest stable release. Pass the advertised effort option; Pi uses `thinking`. Do not inherit the parent model, use native Antigravity workers, or substitute for an explicit selection. If Pi role enforcement is required, hand off to a Pi orchestrator rather than treating a generic child as a named role.
