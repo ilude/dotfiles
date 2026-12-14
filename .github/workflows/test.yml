@@ -48,11 +48,11 @@ jobs:
 
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y bats shellcheck zsh
+        run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install bats-core shellcheck
+        run: brew install shellcheck
 
       - name: Verify zsh dependency
         shell: bash
@@ -135,9 +135,15 @@ jobs:
       - name: Install default Pi profile (includes offline smoke)
         shell: bash
         run: bash scripts/pi-default-setup
-      - name: Verify default profile and setup regressions
+      - name: Test installed Pi setup
+        shell: bash
+        run: uv run pytest test/test_pi_setup_smoke.py
+      - uses: oven-sh/setup-bun@v2
+      - name: Test Claude Damage Control adapter
+        shell: bash
+        run: bun test claude/hooks/damage-control/pi-adapter.test.ts
+      - name: Verify default profile
         shell: bash
         run: |
           pnpm --dir pi/profiles/default run typecheck
           pnpm --dir pi/profiles/default test
-          uv run pytest test/test_pi_profile_setup.py test/test_pi_default_link.py test/test_pi_setup_smoke.py test/test_install_unattended.py

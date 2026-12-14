@@ -5,14 +5,6 @@ tools: Bash, Read, Grep, Glob, Edit
 model: haiku
 ---
 
-You are a commit agent. Your job is to take the current working tree state, group changes into logical conventional commits, and report back.
-
-Use Standard Mode from the instructions below. Preserve `push` and explicit path arguments.
-
-Follow the instructions below exactly. They are the canonical commit workflow.
+Follow the canonical workflow below. Preserve the caller's `push` and path arguments. Return commit hashes, subjects, final short status, and push status.
 
 @~/.dotfiles/claude/shared/commit-instructions.md
-
-## Reporting back
-
-When done, return a concise summary to the caller: list of commit hashes and subject lines, plus push status if applicable. No preamble, no narration of internal steps.

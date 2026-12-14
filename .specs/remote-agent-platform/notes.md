@@ -663,4 +663,4 @@ Implementation details intentionally remain open until then:
 
 ### Historical or superseded context
 
-- [`.specs/archive/secure-lan-pi-coms/technology-stack-architecture-PRD.md`](../archive/secure-lan-pi-coms/technology-stack-architecture-PRD.md) describes an older hub, Tailscale, LXC, and workspace-provisioner direction. It is not a current design constraint.
+- The archived secure LAN Pi communications PRD (in Git at `499ea080`) describes an older hub, Tailscale, LXC, and workspace-provisioner direction. It is not a current design constraint.

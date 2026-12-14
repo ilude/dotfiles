@@ -1,91 +1,13 @@
-# Optimize Prompt
+# Optimize a prompt
 
-Transform a basic prompt into an enhanced prompt using advanced prompting techniques.
+Parse `$ARGUMENTS` as optional technique names followed by the prompt. `help` lists the techniques without running them. If no technique is named, choose one that addresses the prompt's actual weakness.
 
-For techniques, templates, and philosophy, see the `structured-analysis` skill.
+- `meta-prompting`: clarify deliverable, constraints, and unknowns.
+- `recursive-review`: draft, critique against the request, revise.
+- `deep-analyze`: identify assumptions, evidence, and failure cases.
+- `multi-perspective`: compare relevant stakeholder views before recommending.
+- `deliberate-detail`: specify depth, audience, and examples.
+- `reasoning-scaffold`: organize the task into ordered checks with an explicit result.
+- `temperature-simulation`: request conservative and creative variants; do not claim to change runtime settings.
 
-This command leverages a tiered framework of 12 prompting techniques organized into 3 tiers based on complexity and use case.
-
-## Process
-Parse → Select → Apply → Output
-
-## Help Mode
-
-If ARG starts with "help": display available techniques from this command and exit without optimization.
-
-## Normal Optimization Mode
-
-### Step 1: Invoke Skill
-```
-Use Skill tool: structured-analysis
-```
-
-### Step 2: Parse Input
-**Input format**: `{ARG}`
-
-Extract:
-- Techniques (if specified before prompt)
-- Base prompt (the actual prompt to enhance)
-
-### Step 3: Select Techniques
-
-| Prompt Type | Technique |
-|--|--|
-| Analysis/evaluation | deep-analyze |
-| Decision/choice | multi-perspective |
-| Vague/unclear | meta-prompting |
-| Explanation | deliberate-detail, reasoning-scaffold |
-| Improvement | recursive-review |
-| Design/create | meta-prompting, reasoning-scaffold |
-| Risk/security | deep-analyze |
-| Default | meta-prompting |
-
-### Step 4: Apply Template(s)
-1. Get template(s) from skill
-2. Replace `{BASE_PROMPT}` placeholder with user's prompt
-3. If multiple techniques, apply in logical order
-
-### Step 5: Output Format
-
-```markdown
-## Enhanced Prompt
-
-**Original**: {base_prompt}
-**Techniques Applied**: {technique_list}
-**Why These Techniques**: {brief_explanation}
-
----
-
-### Ready-to-Use Enhanced Prompt
-
-```
-{complete_enhanced_prompt_with_template_applied}
-```
-
----
-
-**Usage Notes**:
-- Estimated token cost: ~{multiplier}x original
-- Best for: {use_case}
-- Would you like me to execute this enhanced prompt now?
-```
-
-## Technique Combinations
-
-If multiple techniques specified, apply in order:
-1. meta-prompting
-2. recursive-review
-3. deep-analyze
-4. multi-perspective
-
-## Token Multipliers
-
-| Technique | Cost |
-|--|--|
-| meta-prompting | 1.5-2x |
-| recursive-review | 1.5-2x |
-| deep-analyze | 2-3x |
-| multi-perspective | 3-4x |
-| deliberate-detail | 2-3x |
-| reasoning-scaffold | 1.5-2x |
-| temperature-simulation | 2x |
+Return the technique and why it helps, then one ready-to-use prompt. Do not execute it unless asked.

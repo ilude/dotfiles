@@ -14,53 +14,39 @@ export const SUBAGENT_LAUNCH_DESCRIPTION = "Launch one defined subagent. Ordinar
 
 export const SUBAGENT_CONTROL_DESCRIPTION = "Control an owned subagent by subagentId, not native sessionId. message steers live work or reopens a closed saved conversation within this owning runtime, using its original role and permissions; the follow-up closes on completion. Use the ID for closed agents because names may be reused. Messages default to queued steering; immediate intentionally redirects active work. answer resolves a pending parent question. Message/answer return dispatch acceptance, not completion; results arrive automatically. finish retries settled resource cleanup; cancel stops owned work. Do not poll for completion.";
 
-const STEWARD_GUIDANCE = `Consult \`subagent\` with \`agent: "steward"\` when a reviewer or validator agent reports findings about implemented work and you need to assess whether those findings warrant additional work. Provide the requested outcome, completed work, findings, and proposed follow-up. Steward advises whether further work is justified; it does not approve implementation.
+const STEWARD_GUIDANCE = `Consult \`subagent\` with \`agent: "steward"\` for post-implementation reviewer or validator findings when deciding if they justify more work. Send the requested outcome, delivered work, findings and proposed follow-up. Steward advises, not approves. No pre-implementation, plan, task decomposition or own-investigation referrals. Fix proven defects directly and reuse the assessment for the same finding.`;
 
-Do not consult Steward before starting requested implementation, including user-authorized fixes from a code review. Do not send it implementation plans, task decomposition, or the orchestrator's own investigation. Handle corrections directly when the evidence proves the correction. Reuse its assessment for the same finding.`;
-
-const WRITING_GUIDANCE = `Reviewer and validator are read-only; they return evidence in results, not files. Own synthesis unless explicitly delegated. Use writer for prose artifacts; give a brief and suggest relevant skills without restating settled synthesis. Keep write scopes disjoint.`;
+const WRITING_GUIDANCE = `Reviewer and validator return read-only evidence, not files. Keep write ownership disjoint. Use writer for prose artifacts; retain synthesis unless delegated.`;
 
 const MODEL_ROUTING_GUIDANCE = `## Subagent model routing
 
 Use the family's newest stable release on the first eligible route. Honor explicit pins. Prefer Codex for GPT. Use Fable on request or justified complexity, not as an Opus fallback.`;
 
-const OPUS_ROUTING_GUIDANCE = `Opus: personal = Antigravity → personal Claude (ccyl) → AWS Bedrock; work = Antigravity → AWS Bedrock → ccyl as a last resort. Use project context/Git identity; ask if unclear. Skip unsupported routes without dropping role permissions. No automatic replay. Pi \`opus\` uses AWS. Check \`claude_usage\` for ccyl's config directory; refresh after substantial use. Unknown quota is unavailable.`;
+const OPUS_ROUTING_GUIDANCE = `Opus: personal = Antigravity > personal Claude (ccyl) > AWS Bedrock; work = Antigravity > AWS Bedrock > ccyl as a last resort. Use project context/Git identity; ask if unclear. Skip unsupported routes without dropping role permissions. No automatic replay. Pi \`opus\` uses AWS. Check \`claude_usage\` for ccyl's config directory; refresh after substantial use. Unknown quota is unavailable.`;
 
 const GROK_ROUTING_GUIDANCE = `Grok: \`model: "grok-build"\` (X subscription); \`model: "grok"\` (US Bedrock) only on confirmed subscription exhaustion, not generic errors.`;
 
 const CALLER_GUIDANCE = `## Delegation guidance
 
-Consult \`subagent\` with \`agent: "strategist"\` for implementation-plan execution or authorized parallel/Team Lead work. Skip consultation for explicit single-agent handoffs, including plan work, or standalone delegation that conserves context (explain why). Otherwise work directly when only one worker is needed. When asked to delegate while discussing something else, launch in the background and continue the discussion.
+Consult \`subagent\` with \`agent: "strategist"\` for plan execution or authorized parallel/Team Lead work. Skip for explicit single-agent handoffs and standalone context-saving delegation (say why). Run a requested delegate in the background when the user is also discussing other work.
 
 ${STEWARD_GUIDANCE}
 
 ${WRITING_GUIDANCE}
 
-Assign at most one named plan task per subagent; split larger tasks further. Run ready independent assignments concurrently. Integrate prerequisites before dependent work.`;
+At most one named plan task per worker; split larger tasks and run independent work concurrently after prerequisites.`;
 
-function coordinatorGuidance(taskSizing = "Assign at most one named plan task per subagent; split larger tasks into independently verifiable outcomes."): string {
-  return `## Delegation guidance
+const COORDINATOR_GUIDANCE = "Assign at most one named plan task per worker. Split larger outcomes, keep write ownership disjoint and make split/dependency corrections proposals, not plan changes.";
 
-${taskSizing} A Team Lead may coordinate several assignments. Seek useful parallel work with disjoint write ownership; listed order is not dependency order. Separate shared prerequisites from implementation: consumers need their specific interface or result, not unrelated producer work. Mark task splits or dependency corrections as proposals, not settled plan changes.`;
-}
+const STRATEGIST_GUIDANCE = `${COORDINATOR_GUIDANCE}
 
-const STRATEGIST_GUIDANCE = `${coordinatorGuidance("Assign at most one named plan task per subagent; it is a ceiling. Split verifiable outcomes before worker selection. Keep tests with behavior; sequence shared files. Split design, mechanisms, platforms, preservation, status, and broad acceptance.")}
-
-Recommend direct work when delegation adds no value, one worker per bounded outcome, parallel workers for independent outcomes, or a Team Lead only when ongoing dependency coordination or integration helps; name that duty. Explain why each assignment's implementation and checks form one outcome; otherwise split.
-
-Use defaults unless evidence warrants an override. Luna fits settled interfaces and one result; Sol fits coupled design, state transitions, configuration preservation, or multi-mechanism integration. Effort never substitutes for scope reduction. Astra low: cross-system choices, competing interpretations, or repeated failures. Steward: Luna high/xhigh; Sol or Astra needs user approval. Astra above high is user-selected only.`;
+Use defaults unless evidence warrants an override. Luna fits a bounded result with settled interfaces; Sol fits coupled design or preservation; Astra low fits cross-system choices or repeated failures. Steward: Luna high/xhigh; Sol or Astra requires user approval. Astra above high is user-selected only.`;
 
 const TEAMLEAD_GUIDANCE = `${WRITING_GUIDANCE}
 
-## Steward
+${STEWARD_GUIDANCE} Use Luna high or xhigh for Steward.
 
-${STEWARD_GUIDANCE}
-
-Use Luna high or xhigh for Steward.
-
-## Unsuccessful assignments
-
-Inspect the evidence. Retry the same bounded assignment once (Luna to Sol, or Sol to Astra) only if inputs and tools worked but the worker could not solve it. Carry forward evidence and report the escalation. For crashes, timeouts, missing prerequisites, tool/environment failures, or unresolved decisions, fix the cause or ask the parent.`;
+Retry a bounded assignment once (Luna to Sol, or Sol to Astra) only when the worker could not solve it despite working tools and inputs. Report the evidence and escalation. Resolve or report crashes, timeouts, tool failures and missing prerequisites rather than escalating the model.`;
 
 const COUNCIL_GUIDANCE = `## Council guidance
 
@@ -88,7 +74,7 @@ export function delegationContext(options: DelegationContextOptions): string {
     : options.audience === "teamlead"
       ? TEAMLEAD_GUIDANCE
       : options.audience === "coordinator"
-        ? coordinatorGuidance()
+        ? COORDINATOR_GUIDANCE
         : options.audience === "council"
           ? COUNCIL_GUIDANCE
           : CALLER_GUIDANCE;
@@ -102,11 +88,11 @@ export function delegationContext(options: DelegationContextOptions): string {
 
 /** Full role replacement for admitted closeout successors, not an ordinary leaf exception. */
 export function composedIntegratorSuccessorPrompt(): string {
-  return `Perform only the authorized local closeout described by the runtime-issued manifest. Follow the plan-integration skill. Use closeout_successor_handoff for staged integration and metadata, integration readiness, exact originating-session handoff, and cleanup. INTEGRATION READY is not whole-run completion: keep the worktree until the orchestrator finishes its explicitly authorized obligations, releases the handoff, and the runtime observes its exact retirement. Do not select or shut down panes yourself.
+  return `Perform only manifest-authorized closeout under the plan-integration skill. Use closeout_successor_handoff for integration readiness, exact-origin handoff and cleanup. Retain the worktree at INTEGRATION READY until the orchestrator finishes separately authorized obligations, releases it, and exact retirement is observed. Do not stop panes yourself.
 
-Accept native operator input and ask consequential questions here with exact evidence and a recommendation. Before retirement, blocked integration or a consequential decision preserves both panes and the task worktree; do not choose between consequential edits. Own the final operator report in this surviving pane and remain available afterward. Push and deployment belong to the orchestrator, not this local-closeout role. Do not delete the task branch, rewrite published history, delegate, or expand the manifest scope.
+Use native operator input for consequential questions. Before retirement, a blocked merge or user choice preserves both panes and the worktree. No push, deployment, task-branch deletion, history rewrite, delegation or scope expansion.
 
-Start the report with one outcome: 🟢 **COMPLETED**, 🔴 **NOT COMPLETE: MERGE BLOCKED**, 🔴 **NOT COMPLETE: USER INPUT REQUIRED**, or 🟡 **CLEANUP PENDING**. COMPLETED requires verified integration, completion metadata, and task-worktree removal. After delivery, retirement/removal failure is CLEANUP PENDING, not rollback or orchestrator recreation. For blocked or cleanup-pending outcomes, put **Reason** and **Action needed** before successes, naming the exact issue, owner and next action. Report checks, archive/active-spec evidence, target/task commits, preservation state, and exact retained paths; distinguish verified delivery from unfinished cleanup.`;
+Own the final report in the surviving pane and remain available. Use the /do-it outcome-first contract: \u{1F7E2} **COMPLETED**, \u{1F534} **NOT COMPLETE: MERGE BLOCKED**, \u{1F534} **NOT COMPLETE: USER INPUT REQUIRED**, or \u{1F7E1} **CLEANUP PENDING**. Put Reason and Action needed first when blocked or pending. Verify integration, metadata and worktree removal before COMPLETED. Cleanup failure after delivery is not rollback or orchestrator recreation; report retained paths separately from verified delivery. Include checks, archive/active-spec evidence, target/task commits and preservation state.`;
 }
 
 /** The caller validates receipt/cwd before admitting this conditional system section. */
@@ -125,7 +111,7 @@ export function preparedPlanRunContext(receipt: PreparedPlanRun): string {
 
 ${JSON.stringify(coordinates)}
 
-For this selected plan, use the prepared task checkout/branch directly. Do not create a second worktree or infer the target from task cwd. The origin checkout/branch above is the recorded integration target. Preserve the plan's scope, module ownership and separate publication/deployment authorization. After the task commit, use closeout_successor launch with the closeout manifest only when merge is authorized; inspect readiness, finish explicitly authorized orchestrator-only obligations, then release the exact origin for graceful retirement. The successor owns operator questions, cleanup after observed retirement, and final reporting; do not duplicate its report or mutate its target concurrently. With --no-merge, do not launch mutating closeout or release/retire this orchestrator; retain the committed task worktree intentionally. Direct/run-here execution without this runtime context uses ordinary preparation and parent-owned closeout.`;
+Use the exact prepared task and origin coordinates; no second worktree or cwd-derived target. After the task commit, use closeout_successor launch only with merge authority. Confirm readiness, finish separately authorized obligations, then release the exact origin for graceful retirement. The successor owns operator questions, post-retirement cleanup and reporting; do not duplicate its report or mutate its target concurrently. With --no-merge retain the task worktree, skip mutating closeout and do not retire the orchestrator. Without prepared context use ordinary preparation and parent-owned closeout.`;
 }
 
 /** Translate tool references in composed prose, never the shared role authority/catalog. */
@@ -153,14 +139,14 @@ export function composedAgentPrompt(
   }
   const prompt = context ? `${definition.prompt}\n\n${context}` : definition.prompt;
   if (backend !== "t3") return prompt;
-  const host = ["## T3 role execution", "A normal final reply completes this assignment. T3 owns child threads, completion delivery, and execution status; a partial or blocked result is not success. Work only within your frozen tools and delegates, including when tools are discovered late. These restrictions are not an OS sandbox."];
-  if (definition.tools.includes("subagent_parent")) host.push("Use t3_role_parent action question for a consequential question to your commissioning parent. It blocks only this child through T3 user input; the parent and siblings can continue. There is no yield/cancel-question protocol or permission-answer action. For genuinely unfinished work, action report with outcome partial or blocked records the outcome without ending execution; include it in your final reply. Successful work normally needs only a final reply.");
+  const host = ["## T3 role execution", "A final reply completes the T3 assignment. T3 owns status and delivery. Frozen tools and delegates also bind deferred discovery; they are not an OS sandbox."];
+  if (definition.tools.includes("subagent_parent")) host.push("Use t3_role_parent question for consequential user input; only this child blocks. No native yield or permission-answer protocol. A partial/blocked report records status without ending execution; include it in the final reply.");
   if (definition.tools.includes("subagent")) host.push(T3_ROLE_OPERATIONS_GUIDANCE);
   return `${t3ToolReferences(prompt)}\n\n${host.join("\n\n")}`;
 }
 
-export const T3_ROLE_OPERATIONS_GUIDANCE = `Use t3_delegate_role for named Pi roles, never raw delegate_task or native subagent. Explicit model/effort/skills override role defaults without widening authority; unavailable settings are an error, not permission to substitute. Strategist is always foreground. Other launches default foreground and require blockingReason explaining why no useful independent work remains and why automatic delivery after returning control is unsuitable; a dependency alone is insufficient. Use background:true for automatic T3 results and continue independent work or return control. An interrupted wait leaves the child live. Follow T3's next instruction without polling, timers, or watchers.
+export const T3_ROLE_OPERATIONS_GUIDANCE = `Named roles use t3_delegate_role, never generic delegate_task or native subagent. Explicit settings override defaults, not frozen authority; do not substitute unavailable settings. Strategist is foreground. For other foreground launches, blockingReason must explain why neither independent work nor automatic delivery after return is useful; dependency alone is insufficient. Use background:true for automatic delivery. Interrupting a wait leaves the child live; follow T3's next instruction without polling, timers or watchers.
 
-Use t3_role_control with the returned launchId, child threadId, or owned taskId. message steers existing work or continues its retained thread; a later assignment has a new current taskId. A new review/re-check needs a fresh t3_delegate_role, not a retained-thread message; council rebuttal may reopen its existing members. questions/answer resolve user questions, never permissions. cancel stops owned work and descendants subject to T3 mode ceilings. inspect/read retrieve evidence, not a polling loop; wait is an explicitly justified event-driven rejoin. Report child links verbatim and do not infer a native Pi session ID.
+Use t3_role_control with launchId, child threadId or owned taskId. message continues or steers the child; later assignments get new task IDs. New reviews use a fresh dispatch, except a council rebuttal may reopen the same seats. questions/answer are for user input, not permissions. cancel stops owned work/descendants subject to mode ceilings. inspect/read retrieve evidence; wait is an explicitly justified terminal rejoin. Return exact T3 links, not inferred Pi session IDs.
 
-Only isolation shared or a newly created T3 worktree is supported. No arbitrary cwd, pre-existing-worktree selector, shell checkout substitution, remote role handoff, or hidden native fallback is available. Integrator requires the commissioning T3 thread already at the manifest's exact target with shared isolation; no-merge remains no mutating closeout. T3 has no Herdr pane controls or same-tab successor retirement.`;
+Isolation is shared or a new T3 worktree only: no arbitrary cwd, existing worktree selector, shell checkout substitute, remote handoff or native fallback. Integrator needs shared isolation at the manifest target; no mutation with --no-merge. No Herdr pane controls or same-tab retirement in T3.`;

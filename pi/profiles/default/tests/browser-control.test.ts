@@ -209,7 +209,7 @@ describe("page form interaction", () => {
 		}
 		const element = tag === "input" ? new Input() : new Textarea();
 		const native = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value")!;
-		let tracked = "", application = "";
+		let tracked = "", application = "", committed = "";
 		Object.defineProperty(element, "value", {
 			get() { return native.get!.call(element); },
 			set(value: string) { tracked = value; native.set!.call(element, value); },
@@ -217,6 +217,7 @@ describe("page form interaction", () => {
 		element.addEventListener("input", () => {
 			if (element.value !== tracked) application = tracked = element.value;
 		});
+		element.addEventListener("change", () => { committed = element.value; });
 		const context = {
 			document: { title: "Public form", body: { innerText: "Message" }, querySelectorAll: (selector: string) => selector === "#message" ? [element] : [] },
 			HTMLInputElement: Input, HTMLTextAreaElement: Textarea, Event, InputEvent: Event, getComputedStyle: () => ({ display: "block", visibility: "visible" }),
@@ -225,6 +226,7 @@ describe("page form interaction", () => {
 		expect(vm.runInNewContext(browserControl.browserFillExpression("#message", value), context)).toEqual({ ok: true, visible: true });
 		expect(element.value).toBe(value);
 		expect(application).toBe(value);
+		expect(committed).toBe(value);
 	});
 });
 

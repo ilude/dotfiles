@@ -107,6 +107,28 @@ it("stages before review, includes staged new files, and executes whole-file gro
 	expect(provider.stream).toHaveBeenCalledTimes(2);
 });
 
+it("commits a large directory selection without listing each file and honors exact exceptions", async () => {
+	const dir = "archive[old]";
+	mkdirSync(join(root, dir));
+	const paths = Array.from({ length: 940 }, (_, i) => `${dir}/archived-plan-with-a-long-descriptive-name-${i}.md`);
+	for (const path of paths) writeFileSync(join(root, path), "old\n");
+	git(root, "add", "-A"); git(root, "commit", "--quiet", "-m", "archive baseline");
+	rmSync(join(root, dir), { recursive: true });
+	mkdirSync(join(root, dir));
+	writeFileSync(join(root, dir, "separate.md"), "separate\n");
+	writeFileSync(join(root, dir, "local.json"), "local\n");
+	steps.push({ name: "submit_commit_plan", arguments: {
+		repo: ".", commits: [{ subject: "Remove archived plans", paths: [`${dir}/`] }, { subject: "Keep replacement note", paths: [`${dir}/separate.md`] }],
+		exclusions: [{ path: `${dir}/local.json`, reason: "Operator exclusion" }],
+	} });
+	const report = await run();
+	expect(report.text).toContain("Remove archived plans");
+	expect(git(root, "diff-tree", "--no-commit-id", "--diff-filter=D", "--name-only", "-r", "HEAD~1").trimEnd().split("\n").sort()).toEqual(paths.sort());
+	expect(git(root, "show", "HEAD", "--format=", "--name-only").trim()).toBe(`${dir}/separate.md`);
+	expect(git(root, "status", "--porcelain").trimEnd()).toBe(`?? ${dir}/local.json`);
+	expect(readFileSync(join(root, dir, "local.json"), "utf8")).toBe("local\n");
+}, 45_000);
+
 it.each(["Include in commit", "Add to .gitignore", "Leave untracked"])("applies post-stage decision: %s without deleting contents", async answer => {
 	writeFileSync(join(root, "cache.txt"), "cache data\n"); answers.push(answer);
 	steps.push(inspect("git diff --cached"), ask("cache.txt"));

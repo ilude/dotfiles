@@ -16,6 +16,16 @@ it("validates strict identity-free local bindings and computes the active-profil
   expect(() => parseBrowserCredentialConfig({ version: 1, bindings: { test: { ...binding, origins: ["https://user:pass@login.example"] } } })).toThrow();
 });
 
+it("allows a separately bound sign-in frame and form destination", async () => {
+  vi.stubEnv("BITWARDEN_ACCESS_KEY", "synthetic-access-key");
+  const frameOrigin = "https://idp.example";
+  const resolver = createBrowserCredentialResolver({
+    version: 1, bindings: { login: { ...binding, frame_origins: [frameOrigin] } },
+  }, vi.fn(async () => record()), new AbortController().signal);
+  await expect(resolver.resolve("login", { ...target, frameOrigin }, new AbortController().signal)).resolves.toBe("fixture-secret");
+  await expect(resolver.resolve("login", { ...target, frameOrigin, formOrigin: frameOrigin }, new AbortController().signal)).rejects.toThrow("not bound");
+});
+
 it("allows a no-form login after binding its actual frame and field", async () => {
   vi.stubEnv("BITWARDEN_ACCESS_KEY", "synthetic-access-key");
   const noFormTarget = { origin: target.origin, frameOrigin: target.frameOrigin, field: target.field };

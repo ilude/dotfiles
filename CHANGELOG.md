@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-13: Retire stale tests and harness guidance
+
+- Remove the unused Python Claude Damage Control implementation and its dependencies. CI tests the live Claude adapter against the default Pi profile instead.
+- Retire the unimplemented Menos memory compiler draft. Remove obsolete spec archives, unused fixtures, and duplicate or text-only checks while keeping checks for active runtime, security, and cross-platform behavior.
+- Shorten Pi, Claude, and OpenCode guidance to retain local policy and operational details rather than generic tutorials.
+- Run the Pi Markdown patch once through `install.d`. Stop auto-deleting old Git configuration; older checkouts can migrate it manually.
+
+## 2026-12-13: Let Pi commit large directory groups
+
+- `/commit` expands literal directory groups into exact paths from the staged-review inventory instead of requiring the reviewer to list every file. Exact file assignments and exclusions still apply, and Git still runs normal hooks. Large groups no longer put every path on the Git command line.
+
 ## 2026-12-13: Share subscription-first subagent routing
 
 - Prefer Antigravity for Opus. Try personal Claude before Bedrock on personal projects, and Bedrock before personal Claude on work projects. Treat AWS Fable as a deliberate escalation. Skip unsupported clients without dropping Pi role permissions or changing the main chat model.

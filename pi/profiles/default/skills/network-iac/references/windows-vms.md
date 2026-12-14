@@ -5,9 +5,7 @@
 Known local checkout candidates are `C:/Projects/Work/Github/network-iac` and
 `C:/Projects/Work/Github/network-iac-windows-sandbox`. Select the checkout that
 actually contains `scripts/windows_sandbox.py`, the Windows runbook, and the
-matching ignored `.data/windows-sandbox/` state. At skill creation the feature
-lived in the second checkout and was not committed or merged. Do not assume it
-is available in main, move it between checkouts, or publish it without authorization.
+matching ignored `.data/windows-sandbox/` state; do not assume main contains it.
 
 Read current repo instructions and the runbook rather than treating this reference
 as live inventory. The documented boundary is r740pve, sandbox VM20500, stopped
@@ -33,13 +31,9 @@ ignored. Do not create a second controller identity to get past an occupied slot
 
 ## Normal CLI workflow
 
-1. Inspect `list` and the image's status. Reuse an appropriate existing instance.
-2. If the approved slot is empty and the template is ready, create and save
-   `result.instance_id`. Do not prepare another image just because the slot is empty.
-3. Advance pending operations with `resume` and follow returned phases/task IDs.
-   For genuine external waits, schedule follow-up checks instead of long shell sleeps.
-4. Run test jobs, collect final results and download required evidence.
-5. Reset/delete only when requested, preserving wanted results first.
+Reuse an appropriate instance from `list`. Create only in the approved empty slot
+with a ready template. Advance pending phases with `resume`; schedule external
+waits. Preserve results before a requested reset/delete.
 
 ```bash
 just windows-sandbox image status
@@ -99,12 +93,10 @@ just windows-sandbox image resume
 Read the runbook's phase details and current media provenance first. Use official
 Microsoft evaluation media and its published checksum. Leave the template stopped
 before a clone uses its address. The clean baseline excludes Git, Node, pnpm,
-PowerShell 7, AI clients, employee credentials, AWS credentials and model settings;
-Windows, drivers, management support and native Winget are expected. No model call
-or AI-client installation is required to accept the VM platform. The first image
-needed console locale choices and targeted repairs; the corrected unattended
-source was not rebuilt end to end. Do not promise a fully verified unattended
-factory build. Template expiry requires explicit image maintenance, never rearm.
+PowerShell 7, coding clients, employee credentials, AWS credentials and model settings;
+Windows, drivers, management support and native Winget are expected. Image prep
+may need console locale selection; unattended build was not verified end to end.
+Expired templates need explicit image maintenance, not rearm.
 
 For scoped linked-clone/snapshot API operations and measured performance limits,
 read [VM spawning methods](spawning-methods.md).

@@ -8,7 +8,7 @@ vi.mock("../lib/subagents/herdr-layout-api.ts", async importOriginal => ({
 import type { HerdrCli } from "../lib/herdr-cli.ts";
 import * as herdrCli from "../lib/herdr-cli.ts";
 import { SubagentRuntime } from "../lib/subagents/runtime.ts";
-import { CHILDREN_PER_ROW, CHILDREN_PER_TAB, LayoutReconciliationError, SubagentLayout, layoutSlot } from "../lib/subagents/layout.ts";
+import { LayoutReconciliationError, SubagentLayout, layoutSlot } from "../lib/subagents/layout.ts";
 
 class LayoutFixture {
   calls: string[][] = [];
@@ -349,7 +349,6 @@ describe("subagent layout contract", () => {
       { tabIndex: 0, row: 0, column: 0 },
       { tabIndex: 1, row: 0, column: 0 },
     ])).toEqual({ tabIndex: 0, row: 0, column: 1 });
-    expect(CHILDREN_PER_TAB).toBe(CHILDREN_PER_ROW);
   });
 
   it("distinguishes successful pane closure from a subsequent reconciliation failure", async () => {

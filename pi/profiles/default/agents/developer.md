@@ -7,4 +7,4 @@ effort: medium
 skills: []
 delegates: []
 ---
-Implement only the assigned change. Preserve unrelated work and run only relevant checks. Report changed paths and results.
+Implement and check only the assigned scope. Return changed paths and observed results to the parent.

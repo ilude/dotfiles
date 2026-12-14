@@ -60,19 +60,6 @@ if is_windows; then
     echo ""
 fi
 
-current_step="XDG migration"
-# Migrate from ~/.gitconfig to XDG path (~/.config/git/config)
-# Remove old symlink/file so git uses the XDG location instead
-if [[ -e "$HOME/.gitconfig" || -L "$HOME/.gitconfig" ]]; then
-    echo "Migrating ~/.gitconfig -> ~/.config/git/config (XDG)"
-    rm -f "$HOME/.gitconfig"
-fi
-if [[ -e "$HOME/.gitignore_global" || -L "$HOME/.gitignore_global" ]]; then
-    echo "Migrating ~/.gitignore_global -> ~/.config/git/ignore (XDG)"
-    rm -f "$HOME/.gitignore_global"
-fi
-completed_steps+=("XDG migration")
-
 current_step=".env migration"
 if [[ -f "$BASEDIR/.secrets" && ! -f "$BASEDIR/.env" ]]; then
     echo "Migrating .secrets -> .env"
@@ -252,7 +239,7 @@ current_step="Claude Code hook dependencies"
 # Hooks use bare python (not uv) to avoid console window flashing on Windows.
 # Since settings.json is shared cross-platform, Linux also needs these in system Python.
 # Map: pip package name -> Python import name
-hook_deps=("pyyaml:yaml" "tree-sitter:tree_sitter" "tree-sitter-bash:tree_sitter_bash")
+hook_deps=("pyyaml:yaml")
 # Use the shimmed python, fall back to python3
 _py="$(command -v python 2>/dev/null || command -v python3 2>/dev/null || true)"
 if [[ -z "$_py" ]]; then
@@ -543,17 +530,6 @@ if command -v pnpm &>/dev/null; then
     else
         echo "Warning: pi-coding-agent install failed; keeping existing install ($(pi --version 2>/dev/null || echo none))"
     fi
-
-    pi_markdown_patch="${BASEDIR}/install.d/50-pi-markdown-code-fence-fix.py"
-    if [[ -f "$pi_markdown_patch" ]]; then
-        if command -v python3 >/dev/null 2>&1; then
-            python3 "$pi_markdown_patch" || echo "Warning: Pi markdown code fence patch failed"
-        elif command -v python >/dev/null 2>&1; then
-            python "$pi_markdown_patch" || echo "Warning: Pi markdown code fence patch failed"
-        else
-            echo "Warning: python unavailable; skipping Pi markdown code fence patch"
-        fi
-    fi
 else
     echo "Warning: pnpm unavailable; skipping pi-coding-agent install"
 fi
@@ -748,16 +724,7 @@ if [[ -d "$INSTALL_D" ]]; then
             echo "Running install.d/$hook_name"
             case "$hook" in
                 *.sh) runner=(bash "$hook") ;;
-                *.py)
-                    if command -v python3 >/dev/null 2>&1; then
-                        runner=(python3 "$hook")
-                    elif command -v python >/dev/null 2>&1; then
-                        runner=(python "$hook")
-                    else
-                        echo "Warning: python unavailable; skipping install.d/$hook_name" >&2
-                        continue
-                    fi
-                    ;;
+                *.py) runner=("$PYTHON_BIN" "$hook") ;;
                 *) continue ;;
             esac
             if ! "${runner[@]}"; then

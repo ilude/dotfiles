@@ -35,7 +35,7 @@ it("keeps the shared command invocation as the only visible /plans start row", (
   plansCommand({ registerCommand: vi.fn(), registerEntryRenderer: (type: string, renderer: (entry: any) => any) => renderers.set(type, renderer) } as any);
   const renderer = renderers.get("plan-action-event")!;
   expect(renderer({ data: { action: "plans", phase: "invocation", outcome: "started" } }).render(80)).toEqual([]);
-  expect(renderer({ data: { action: "open", phase: "outcome", outcome: "success", plan: { stub: "demo" } } }).render(80).join("\n")).toContain("Open · demo · outcome · success");
+  expect(renderer({ data: { action: "open", phase: "outcome", outcome: "success", plan: { stub: "demo" } } }).render(80).join("\n")).toContain("Open \u00b7 demo \u00b7 outcome \u00b7 success");
 });
 
 it("discovers direct active plans, parses summaries and sorts by stub", () => {
@@ -79,7 +79,7 @@ it("aligns the list columns and opens the selected plan without entering details
   const planRows = rows.filter(row => /(?:alpha|beta)\s+completed/.test(row));
   expect(planRows).toHaveLength(2);
   expect(planRows[0]!.indexOf("completed")).toBe(planRows[1]!.indexOf("completed"));
-  expect(bg).toHaveBeenCalledWith("selectedBg", expect.stringContaining("▶ beta"));
+  expect(bg).toHaveBeenCalledWith("selectedBg", expect.stringContaining("\u25b6 beta"));
   expect(visibleWidth(bg.mock.calls.find(([color]) => color === "selectedBg")![1])).toBe(78);
   component.handleInput("o");
   expect(done).toHaveBeenCalledWith({ action: "open", index: 1 });
@@ -104,7 +104,7 @@ it.each([40, 100])("maps duplicate titles to their directory stubs in a %i-colum
   const done = vi.fn();
   const component = planSelector(plans, 0, done)({ requestRender() {}, terminal: { rows: 35 } }, testTheme());
   const first = component.render(width).join("\n");
-  expect(first).toContain("▶ alpha-fix");
+  expect(first).toContain("\u25b6 alpha-fix");
   expect(first).toContain("beta-fix");
   expect(first).toContain("Zebra");
   expect(first).toContain(".specs/alpha-fix/");
@@ -112,7 +112,7 @@ it.each([40, 100])("maps duplicate titles to their directory stubs in a %i-colum
   expect(first).not.toContain(".specs/beta-fix/");
   component.handleInput("\x1b[B");
   const second = component.render(width).join("\n");
-  expect(second).toContain("▶ beta-fix");
+  expect(second).toContain("\u25b6 beta-fix");
   expect(second).toContain(".specs/beta-fix/");
   expect(second).not.toContain(".specs/alpha-fix/");
   component.handleInput("\r"); component.handleInput("o");
@@ -131,7 +131,7 @@ it("enters details, preserves selection on Esc, and exposes detail actions", () 
   expect(details).toContain("Beta"); expect(details).not.toContain("Alpha");
   component.handleInput("\x1b");
   expect(done).not.toHaveBeenCalled();
-  expect(component.render(64).join("\n")).toContain("▶ beta");
+  expect(component.render(64).join("\n")).toContain("\u25b6 beta");
   component.handleInput("d");
   expect(done).toHaveBeenCalledWith({ action: "do-it", index: 1 });
 });
@@ -160,9 +160,9 @@ it.each([[24, 18], [40, 18], [100, 35]])("keeps a readable shortcut legend visib
   const component = planSelector(plans, 29, done)({ requestRender() {}, terminal: { rows } }, theme);
   const rendered = component.render(width);
   const text = rendered.map(line => stripTerminalSequences(line).slice(2, -2).trim()).join(" ");
-  expect(text).toContain("▶ spec-29");
-  expect(text).toContain("↑↓ Select · Enter Details · Esc/q Close");
-  expect(text).toContain("Actions: o VS Code · c Copy command · r Run here · d Run in new tab · a Archive");
+  expect(text).toContain("\u25b6 spec-29");
+  expect(text).toContain("\u2191\u2193 Select \u00b7 Enter Details \u00b7 Esc/q Close");
+  expect(text).toContain("Actions: o VS Code \u00b7 c Copy command \u00b7 r Run here \u00b7 d Run in new tab \u00b7 a Archive");
   expect(rendered.length).toBeLessThanOrEqual(Math.floor(rows * 0.8));
   expect(rendered.every(line => visibleWidth(line) <= width)).toBe(true);
   expect(theme.fg).toHaveBeenCalledWith("text", expect.stringContaining("Actions:"));
@@ -178,16 +178,16 @@ it("keeps the selected plan visible in a short list viewport", () => {
   const component = planSelector(plans, 0, vi.fn())(tui, testTheme());
   for (let index = 0; index < 11; index++) { component.handleInput("\x1b[B"); component.render(40); }
   const rendered = component.render(40).map(stripTerminalSequences).join("\n");
-  expect(rendered).toContain("▶ p11"); expect(rendered).not.toContain("Plan 00");
+  expect(rendered).toContain("\u25b6 p11"); expect(rendered).not.toContain("Plan 00");
   expect(rendered).toContain("Enter Details");
   expect(component.render(40).length).toBeLessThanOrEqual(14);
   tui.terminal.rows = 30;
-  expect(component.render(80).join("\n")).toContain("▶ p11");
+  expect(component.render(80).join("\n")).toContain("\u25b6 p11");
 });
 
 it.each([[24, 18], [32, 24], [80, 35], [20, 10]])("fits a %i-column, %i-row terminal", (width, rows) => {
   const base = root(); const stub = "long-spec-".repeat(8);
-  const plan = parsePlan(add(base, stub, complete.replace("Zebra", "界面 ".repeat(40))), stub, base);
+  const plan = parsePlan(add(base, stub, complete.replace("Zebra", "\u754c\u9762 ".repeat(40))), stub, base);
   const done = vi.fn();
   const component = planSelector([plan], 0, done)({ requestRender() {}, terminal: { rows } }, testTheme());
   for (let view = 0; view < 2; view++) {
@@ -210,7 +210,7 @@ it("uses supported selection and current-workspace follow-up in T3", async () =>
   vi.stubEnv("T3_PI_MCP_EXTENSION_PATH", "fixture");
   vi.stubEnv("PI_SUBAGENT_AUTHORITY", "");
   const base = root(); add(base, "selected", complete);
-  const select = vi.fn().mockResolvedValueOnce("selected · completed · 2/2 tasks · Zebra").mockResolvedValueOnce("Run here");
+  const select = vi.fn().mockResolvedValueOnce("selected \u00b7 completed \u00b7 2/2 tasks \u00b7 Zebra").mockResolvedValueOnce("Run here");
   const sendUserMessage = vi.fn(); const custom = vi.fn();
   await executePlans({ mode: "rpc", cwd: base, ui: { select, notify: vi.fn() } } as any, { sendUserMessage });
   expect(select).toHaveBeenCalledTimes(2);
@@ -222,7 +222,7 @@ it("uses supported selection and current-workspace follow-up in T3", async () =>
 it.each(["Current T3 workspace", "T3 root workspace"])("requests a new T3 thread in %s without claiming a launch", async workspace => {
   vi.stubEnv("T3_PI_MCP_EXTENSION_PATH", "fixture");
   const base = root(); add(base, "selected", complete);
-  const select = vi.fn().mockResolvedValueOnce("selected · completed · 2/2 tasks · Zebra").mockResolvedValueOnce("Run in new T3 thread").mockResolvedValueOnce(workspace);
+  const select = vi.fn().mockResolvedValueOnce("selected \u00b7 completed \u00b7 2/2 tasks \u00b7 Zebra").mockResolvedValueOnce("Run in new T3 thread").mockResolvedValueOnce(workspace);
   const sendUserMessage = vi.fn(); const custom = vi.fn(); const notify = vi.fn();
   await executePlans({ mode: "rpc", cwd: base, ui: { select, custom, notify } } as any, { sendUserMessage });
   expect(custom).not.toHaveBeenCalled();
@@ -285,7 +285,7 @@ it.each([false, true])("copies without executing and preserves the originating v
     let value: any;
     const component = factory({ requestRender() {}, terminal: { rows: 35 } }, testTheme(), {}, (result: any) => { value = result; });
     if (calls++ === 0) { if (details) component.handleInput("\r"); component.handleInput("c"); }
-    else { expect(component.render(100).join("\n")).toContain(`Plans · ${details ? "Details" : "Browse"}`); component.handleInput("q"); }
+    else { expect(component.render(100).join("\n")).toContain(`Plans \u00b7 ${details ? "Details" : "Browse"}`); component.handleInput("q"); }
     return value;
   });
   await executePlans({ mode: "tui", cwd: base, ui: { custom, notify } } as any, { sendUserMessage });
@@ -325,97 +325,56 @@ it("runs here through the registered command with template expansion and closes 
   expect(copyToClipboard).not.toHaveBeenCalled(); expect(spawnSync).not.toHaveBeenCalled();
 });
 
-it("claims explicit ownership before renaming the inherited Herdr tab", async () => {
-  vi.stubEnv("HERDR_ENV", "1"); vi.stubEnv("HERDR_TAB_ID", "origin-tab");
-  const base = root(); add(base, "stub-name", complete);
-  const appendEntry = vi.fn(); const sendUserMessage = vi.fn(); const notify = vi.fn();
-  const titleEvents = { on: vi.fn(), emit: vi.fn() };
-  vi.mocked(renameHerdrPiTab).mockImplementation(async () => {
-    expect(titleEvents.emit).toHaveBeenCalledWith(HERDR_TAB_TITLE_OWNED, { title: "stub-name", explicit: true });
-  });
-  let value: any;
-  const custom = vi.fn(async (factory: any) => {
-    const component = factory({ requestRender() {} }, testTheme(), {}, (result: any) => { value = result; });
-    component.handleInput("r"); return value;
-  });
-  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify }, sessionManager: { getSessionId: () => "session" } } as any, { sendUserMessage, appendEntry, events: titleEvents });
-  expect(renameHerdrPiTab).toHaveBeenCalledExactlyOnceWith("origin-tab", "stub-name", base);
-  expect(sendUserMessage).toHaveBeenCalledExactlyOnceWith("/do-it .specs/stub-name/plan.md", { expandPromptTemplates: true, deliverAs: "followUp" });
-  const events = appendEntry.mock.calls.filter(([type]) => type === "plan-action-event").map(([, data]) => data);
-  expect(events).toEqual(expect.arrayContaining([
-    expect.objectContaining({ action: "plans", phase: "invocation", outcome: "started" }),
-    expect.objectContaining({ action: "run-here", phase: "naming", outcome: "success", target: { tabId: "origin-tab" } }),
-    expect.objectContaining({ action: "run-here", phase: "submission", outcome: "requested" }),
-    expect.objectContaining({ action: "run-here", phase: "outcome", outcome: "success", plan: expect.objectContaining({ stub: "stub-name" }) }),
-  ]));
-  expect(notify).not.toHaveBeenCalledWith(expect.stringContaining("rename"), "warning");
-});
-
-it("records missing Herdr tab identity as a naming failure and still submits once", async () => {
-  vi.stubEnv("HERDR_ENV", "1"); vi.stubEnv("HERDR_TAB_ID", "");
-  const base = root(); add(base, "missing-tab", complete);
-  const sendUserMessage = vi.fn(); const notify = vi.fn(); const appendEntry = vi.fn();
-  const custom = vi.fn(async (factory: any) => {
+function pickerInputs(...keys: string[]) {
+  return vi.fn(async (factory: any) => {
     let value: any;
     const component = factory({ requestRender() {} }, testTheme(), {}, (result: any) => { value = result; });
-    component.handleInput("r"); return value;
-  });
-  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify }, sessionManager: { getSessionId: () => "session" } } as any, { sendUserMessage, appendEntry });
-  expect(sendUserMessage).toHaveBeenCalledOnce();
-  expect(appendEntry.mock.calls.map(([, data]) => data)).toEqual(expect.arrayContaining([
-    expect.objectContaining({ action: "run-here", phase: "naming", outcome: "failed", error: expect.objectContaining({ stage: "identity" }) }),
-    expect.objectContaining({ action: "run-here", phase: "outcome", outcome: "success" }),
-  ]));
-});
-
-it("records one terminal failure when Run here submission throws", async () => {
-  vi.stubEnv("HERDR_ENV", "0");
-  const base = root(); add(base, "send-failure", complete);
-  const sendUserMessage = vi.fn(() => { throw new Error("send unavailable"); }); const notify = vi.fn(); const appendEntry = vi.fn();
-  let calls = 0;
-  const custom = vi.fn(async (factory: any) => {
-    let value: any;
-    const component = factory({ requestRender() {} }, testTheme(), {}, (result: any) => { value = result; });
-    if (calls++ === 0) component.handleInput("r"); else component.handleInput("q");
+    component.handleInput(keys.shift() ?? "q");
     return value;
   });
-  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify }, sessionManager: { getSessionId: () => "session" } } as any, { sendUserMessage, appendEntry });
-  const failures = appendEntry.mock.calls.map(([, data]) => data).filter((data: any) => data.action === "run-here" && data.outcome === "failed");
-  expect(sendUserMessage).toHaveBeenCalledOnce();
-  expect(failures).toHaveLength(1);
-  expect(failures[0]).toMatchObject({ phase: "outcome", error: { stage: "submission", message: "send unavailable" } });
-});
+}
 
-it("records discovery and UI boundary failures", async () => {
-  const base = root(); writeFileSync(join(base, ".specs"), "not a directory");
-  const appendEntry = vi.fn(); const notify = vi.fn();
-  const custom = vi.fn(async () => { throw new Error("overlay unavailable"); });
-  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify } } as any, { sendUserMessage: vi.fn(), appendEntry });
-  const events = appendEntry.mock.calls.map(([, data]) => data);
-  expect(events).toEqual(expect.arrayContaining([
-    expect.objectContaining({ action: "plans", phase: "outcome", outcome: "failed", error: expect.objectContaining({ stage: "discovery" }) }),
-    expect.objectContaining({ action: "plans", phase: "outcome", outcome: "failed", error: expect.objectContaining({ stage: "ui" }) }),
-  ]));
-  expect(notify).toHaveBeenCalledWith("overlay unavailable", "error");
-});
-
-it("submits Run here once when Herdr tab naming fails", async () => {
-  vi.stubEnv("HERDR_ENV", "1"); vi.stubEnv("HERDR_TAB_ID", "origin-tab");
-  const base = root(); add(base, "rename-failure", complete);
-  const sendUserMessage = vi.fn(); const notify = vi.fn(); const appendEntry = vi.fn();
-  vi.mocked(renameHerdrPiTab).mockRejectedValue(new Error("rename unavailable"));
-  const custom = vi.fn(async (factory: any) => {
-    let value: any;
-    const component = factory({ requestRender() {} }, testTheme(), {}, (result: any) => { value = result; });
-    component.handleInput("r"); return value;
+it.each([
+  { tabId: "origin-tab", failure: undefined },
+  { tabId: "", failure: undefined },
+  { tabId: "origin-tab", failure: "rename unavailable" },
+])("submits Run here once with Herdr tab $tabId and naming error $failure", async ({ tabId, failure }) => {
+  vi.stubEnv("HERDR_ENV", "1"); vi.stubEnv("HERDR_TAB_ID", tabId);
+  const base = root(); add(base, "stub-name", complete);
+  const sendUserMessage = vi.fn(); const notify = vi.fn();
+  const events = { on: vi.fn(), emit: vi.fn() };
+  const rename = vi.mocked(renameHerdrPiTab).mockImplementation(async () => {
+    expect(events.emit).toHaveBeenCalledWith(HERDR_TAB_TITLE_OWNED, { title: "stub-name", explicit: true });
+    if (failure) throw new Error(failure);
   });
-  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify }, sessionManager: { getSessionId: () => "session" } } as any, { sendUserMessage, appendEntry });
+  await executePlans({ mode: "tui", cwd: base, ui: { custom: pickerInputs("r"), notify } } as any, { sendUserMessage, events });
+  if (tabId) expect(rename).toHaveBeenCalledExactlyOnceWith(tabId, "stub-name", base);
+  else {
+    expect(rename).not.toHaveBeenCalled();
+    expect(events.emit).not.toHaveBeenCalled();
+  }
+  if (failure) expect(notify).toHaveBeenCalledWith(expect.stringContaining(failure), "warning");
+  expect(sendUserMessage).toHaveBeenCalledExactlyOnceWith("/do-it .specs/stub-name/plan.md", { expandPromptTemplates: true, deliverAs: "followUp" });
+});
+
+it("reports a Run here submission error without submitting again", async () => {
+  vi.stubEnv("HERDR_ENV", "0");
+  const base = root(); add(base, "send-failure", complete);
+  const sendUserMessage = vi.fn(() => { throw new Error("send unavailable"); });
+  const notify = vi.fn();
+  await executePlans({ mode: "tui", cwd: base, ui: { custom: pickerInputs("r", "q"), notify } } as any, { sendUserMessage });
   expect(sendUserMessage).toHaveBeenCalledOnce();
-  expect(notify).toHaveBeenCalledWith(expect.stringContaining("rename unavailable"), "warning");
-  expect(appendEntry.mock.calls.map(([, data]) => data)).toEqual(expect.arrayContaining([
-    expect.objectContaining({ action: "run-here", phase: "naming", outcome: "failed" }),
-    expect.objectContaining({ action: "run-here", phase: "outcome", outcome: "success" }),
-  ]));
+  expect(notify).toHaveBeenCalledWith("send unavailable", "error");
+});
+
+it("reports discovery and UI errors without submitting a plan", async () => {
+  const base = root(); writeFileSync(join(base, ".specs"), "not a directory");
+  const notify = vi.fn(); const sendUserMessage = vi.fn();
+  const custom = vi.fn(async () => { throw new Error("overlay unavailable"); });
+  await executePlans({ mode: "tui", cwd: base, ui: { custom, notify } } as any, { sendUserMessage });
+  expect(notify).toHaveBeenCalledWith(expect.stringContaining(".specs"), "warning");
+  expect(notify).toHaveBeenCalledWith("overlay unavailable", "error");
+  expect(sendUserMessage).not.toHaveBeenCalled();
 });
 
 it.each([false, true])( "acknowledges a delayed launch, ignores repeats, and dismisses without reopening (details=%s)", async details => {
@@ -431,7 +390,7 @@ it.each([false, true])( "acknowledges a delayed launch, ignores repeats, and dis
   }));
   const execution = executePlans({ mode: "tui", cwd: base, ui: { custom, notify } } as any, { sendUserMessage, appendEntry: vi.fn() });
   expect(component.render(100).join("\n")).toContain("Launching new tab...");
-  expect(component.render(100).join("\n")).toContain(`Plans · ${details ? "Details" : "Browse"}`);
+  expect(component.render(100).join("\n")).toContain(`Plans \u00b7 ${details ? "Details" : "Browse"}`);
   expect(requestRender).toHaveBeenCalledWith(true);
   expect(launchPreparedHerdrPlan).not.toHaveBeenCalled();
   for (const key of ["d", "d", "\r", "r", "c", "o", "a", "q", "\x1b"]) component.handleInput(key);
@@ -452,7 +411,7 @@ it.each([false, true])("preserves view and selection on a safe launch failure an
   const component = planSelector([plan, { ...plan, stub: "second" }], 1, done, { details, launch })({ requestRender() {} }, testTheme());
   component.handleInput("d"); await nextTurn();
   const failure = component.render(100).join("\n");
-  expect(failure).toContain(`Plans · ${details ? "Details" : "Browse"} · 2/2`);
+  expect(failure).toContain(`Plans \u00b7 ${details ? "Details" : "Browse"} \u00b7 2/2`);
   expect(failure).toContain("d Retry"); expect(failure).toContain("Launcher unavailable");
   expect(done).not.toHaveBeenCalled();
   component.handleInput("d"); component.handleInput("d"); await nextTurn();

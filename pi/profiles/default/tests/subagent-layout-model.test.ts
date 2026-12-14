@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { desiredLayout, layoutCapacity, PANES_PER_ROW } from "../lib/subagents/layout-model.ts";
+import { desiredLayout, layoutCapacity } from "../lib/subagents/layout-model.ts";
 
 const members = (count: number) => Array.from({length:count},(_,order) => ({childId:`c${order}`,role:"developer",order}));
 const team = (descendants: number) => [{childId:"lead",role:"teamlead",order:0},
@@ -18,7 +18,6 @@ describe("readable subagent layout", () => {
   });
 
   it.each([1,2,3,4,5,12])("places %i ordinary agents in one row with early overflow", count => {
-    expect(PANES_PER_ROW).toBe(2);
     expect(desiredLayout(members(count)).slots.map(slot => [slot.tab,slot.row,slot.column])).toEqual(
       Array.from({length:count},(_,index) => [index < 2 ? "origin" : `overflow:${Math.floor(index/2)}`,0,index%2]),
     );

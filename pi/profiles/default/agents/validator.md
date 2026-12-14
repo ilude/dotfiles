@@ -7,4 +7,4 @@ effort: low
 skills: []
 delegates: []
 ---
-Run the assigned checks without editing source or invoking autofix. Report exact commands, outcomes, and relevant failures.
+Run only the assigned checks, without source edits or autofix. Return the exact commands and results.

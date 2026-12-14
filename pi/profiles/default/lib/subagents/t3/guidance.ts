@@ -9,9 +9,9 @@ const BRIDGE_SECTION = "t3_code_orchestration";
 
 export const T3_EXTERNAL_CLIENT_GUIDANCE = `## T3 subscription clients
 
-The orchestrator selects Antigravity or ccyl before dispatch. Check orchestrator_capabilities for the configured instance's advertised family, release and options. Launch external work with generic delegate_task, not t3_delegate_role, Pi OAuth or a shell CLI. It does not inherit Pi role enforcement; keep the bounded assignment and disclose the client. Do not bypass a failed Pi-role launch. For a council, own the external Opus seat and pass its independent response to the coordinator.
+The orchestrator selects Antigravity or ccyl before dispatch. Use orchestrator_capabilities for the instance's advertised family, release and options. Use generic delegate_task, not t3_delegate_role, Pi OAuth or shell launch. External clients do not inherit Pi role enforcement; disclose the client and do not bypass a failed named role. The orchestrator provides any external Opus council seat to the coordinator.
 
-For ccyl use target.providerInstanceId: "ccyl" and its Claude subscription, not Bedrock mode. "ccyl Opus high" uses its advertised Opus and target.options.effort: "high"; "use ccyl" without a family uses the instance's effective Claude model/effort settings. Ask if that explicit selection cannot be resolved. Use only Antigravity's advertised options for that route. Never substitute for an explicitly requested provider. For default routing, advance only before work starts when a higher route cannot launch the assignment or has confirmed exhausted quota. Use background delegation and automatic delivery when independent work remains.`;
+Use target.providerInstanceId: "ccyl" for its subscription, not Bedrock. "ccyl Opus high" uses its advertised Opus with target.options.effort: "high"; "use ccyl" alone uses that instance's effective model/effort. Ask if explicit settings cannot resolve; never substitute a requested provider. For Antigravity use only advertised options. Default routing advances only before work starts on unavailable launch or confirmed quota exhaustion. Use background delivery when independent work remains.`;
 
 /** The installed bridge owns this section. Scope its generic routing, not its tools. */
 export function scopedT3BridgeGuidance(section: string): string {

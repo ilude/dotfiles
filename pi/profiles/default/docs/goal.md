@@ -42,7 +42,7 @@ Completion, a replacement goal, disarming or a new session ends this authorizati
 
 The original goal and explicit user decisions remain authoritative. Durable goal context is supplied separately from operational notes, findings, and conversation summaries, so continuation and compaction do not turn discoveries into acceptance criteria. Only direct user instructions can revise acceptance.
 
-The agent investigates facts before asking. If a consequential decision remains unresolved, it asks one focused question with a recommendation and stops for the answer. It reports concrete blockers rather than repeatedly retrying or polling. Optional discoveries are reported separately, not implemented as extra requirements. Defects necessary to meet the stated goal remain in scope; completion means meeting that goal, not inventing more work.
+Investigate before asking; stop for a focused question on a consequential decision or report a concrete blocker. Do not turn optional discoveries into work.
 
 The loop re-presents the same goal at healthy completion boundaries. Progress checkpoints preserve current work without adding requirements. Questions, blockers, budget pauses, errors, interruption, and completion stop automatic continuation. `/goal status` shows the recorded outcome and reason; use `/goal resume [instruction]` when ready. A direct answer to a waiting question or blocker can also resume work. Scheduled prompts and delegated findings are not user answers.
 
@@ -59,12 +59,10 @@ For a bounded fresh-context check against the original request, explicitly reque
 
 ## Optional budgets
 
-With no flags, `/goal` imposes no budget counter. A configured counter applies across the run, including continuation and resume, rather than granting a new allowance per turn or agent.
+Each flag covers only its named counter across the whole run, including resumes. No flags means no budget counter; omitting a counter does not prohibit its provider or cover any other service.
 
-- **`--bedrock-usd N`** sets the normal dollar allowance for attributed Bedrock work in this run, not the monthly personal total shown in the footer. Whole-run accounting must include the orchestrator and participating descendants and helpers; incomplete coverage or unavailable prices must pause budgeted work, not silently count as zero.
-- **`--codex-percent N`** sets an **absolute weekly subscription-used threshold**, not an additional percentage allowance. Starting at 6% with a threshold of 15% leaves 9 percentage points for normal work. This is shared account quota: other sessions can consume it too. Current weekly usage and reset data are required; unavailable or invalid data pauses work. Quota reporting uses the existing `/usage` authentication, separate from native OpenAI model login.
-
-Each flag covers only its named counter. Omitting Bedrock or Codex does not prohibit that provider. Other billable providers and services are not implicitly covered by either counter. Specify both flags if both counters matter.
+- **`--bedrock-usd N`** sets the run's dollar allowance, not the footer's monthly total. Include all participating descendants and helpers; pause on incomplete coverage or unknown prices.
+- **`--codex-percent N`** sets an **absolute weekly subscription-used threshold**. Quota is shared with other sessions. Current usage and reset data are required; invalid/unavailable data pauses work. Uses `/usage` authentication, not native OpenAI login.
 
 Normal implementation and agreed checks must fit within the normal allowance. A fixed **10% emergency reserve is only for bounded restoration of a broken build**, not optional work, ordinary testing, or finishing features:
 
@@ -77,4 +75,4 @@ Budget checkpoints use observed usage, headroom, and pace to reduce workload and
 
 ## Current verification limits
 
-Focused automated checks cover goal state, budget arithmetic and observations, runtime/extension lifecycle, descendant transport, and helper accounting. Bedrock compaction, internal permission judges, and commit review use the same finalized-response accounting path; aggregate returned usage is not counted twice. Live autonomous goal runs, quota-boundary stopping, and attached-terminal behavior have not been verified. Uninstrumented external services or helpers with no returned usage are not a measured spend guarantee.
+Bedrock compaction, permission judges and commit review share finalized-response accounting; aggregate usage is not counted twice. Offline checks do not verify live quota-boundary stopping or attached-terminal behavior. External services or helpers that return no usage are not measured.

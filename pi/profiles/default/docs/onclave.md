@@ -10,7 +10,7 @@ subagents or other instances. These rules travel with the tools, not global
 Bare `pi` loads `extensions/onclave-pi.ts`, a thin loader for
 `modules/onclave/extensions/onclave-pi/src/onclave-pi.ts` in the owning dotfiles
 checkout. Initialize that module and install its pnpm workspace dependencies.
-The adapter requires Pi 0.85.x, including `agent_settled` lifecycle support.
+See the adapter's package manifest for peer versions; it uses Pi's `agent_settled` lifecycle event.
 
 Registration starts automatically after session startup. Transient transport
 failures reconnect automatically. The authenticated message-delivery long poll
@@ -50,8 +50,7 @@ delivered messages, reconnect backoff, and delivery disposition are unchanged.
 
 ## Communication
 
-For a scheduled routine, private Telegram alerts, or a one-shot request to
-Hermes rather than a specific Pi session, see [Hermes routing](../skills/hermes/SKILL.md#choose-the-route).
+For scheduled routines, Telegram alerts or a one-shot Hermes request, see [Hermes routing](../skills/hermes/SKILL.md).
 
 For explicitly user-directed communication with independent sessions on the same
 connected Herdr server, use native `herdr_agent`, including supported non-Pi CLI
@@ -87,11 +86,7 @@ or proof of completion. Replies are explicit `onclave_message` calls, not an
 automatic settlement callback. Pending correlation is local to the runtime and
 is not restored across restart, reload, or session replacement.
 
-Audit events stay in the active profile's `onclave/v2-audit.jsonl`. Old
-`onclave/v2-policy.json` files are no longer read. No legacy metrics, transcript,
-Herdr, or session-hook systems are required. Reload the default profile while no
-subagents are active or retained, or restart Pi, to load guidance changes.
-Registration, service/vault tools, and terminal callbacks are unchanged.
+Audit events use the active profile's `onclave/v2-audit.jsonl`; `onclave/v2-policy.json` is not read. Load changes with a settled-only `/reload` or restart Pi.
 
 ## Offline implementation checks
 
@@ -105,13 +100,7 @@ pnpm test onclave-pi.test.ts
 node scripts/onclave-smoke.mjs
 ```
 
-The smoke test uses the actual installed Pi loader with an isolated temporary
-profile and no session/network calls. Focused adapter/core tests cover presence
-renewal, peer-count responses, empty-response pacing, normal held polls,
-delivery, disconnection, and shutdown without live credentials. Offline checks
-do not prove broker-backed or deployed live service compatibility. Live
-verification is operator-owned after implementation, not an implementation
-completion gate.
+The smoke uses the installed loader with a temporary profile and no session/network calls. These checks do not verify the deployed service.
 
 ## YouTube vault and backfill
 
@@ -144,7 +133,7 @@ untimed filtering is reported explicitly as a limitation, not as proof of no ads
 Legacy analysis artifacts can be prepared on access, but this does not regenerate
 historical summaries or embeddings; reprocess and reindex remain explicit.
 Bare ingestion does not trigger repository research or repository changes. See
-the Onclave [YouTube context contract](../../../modules/onclave/docs/guides/youtube-context.md)
+the Onclave [YouTube context contract](../../../../modules/onclave/docs/guides/youtube-context.md)
 for the service/client shapes and SponsorBlock attribution.
 
 The optional `tools/onclave-backfill` worker is registered by the installer as a
@@ -152,7 +141,4 @@ native per-user daily and login-triggered job. It scans complete local caches
 before making any request, fails fast for the run, catches up at login, and
 removes a cache only after verified upload. Configuration is written to
 `~/.dotfiles/yt/onclave-backfill.json`; it stores an endpoint and key path, not
-key contents. Unsupported schedulers produce a warning and are not replaced by
-cron. `--disable` stops future runs; `--uninstall` removes only definitions
-owned by this repository. Claude's former API command, circuit hooks, and
-Python backfill are retired.
+key contents. Unsupported schedulers warn without a cron fallback. `--disable` stops future runs; `--uninstall` removes only repository-owned definitions.

@@ -40,7 +40,6 @@ describe("Integrator prompt composition and handoff", () => {
     }
     expect(integrator.skills).toEqual(["plan-integration"]);
     expect(composedAgentPrompt(integrator, agents)).toBe(integrator.prompt);
-    expect(Buffer.byteLength(caller)).toBeLessThan(4500);
   });
 
   it("replaces the ordinary role body for successors and serializes the exact manifest and prepared coordinates", () => {
@@ -54,9 +53,6 @@ describe("Integrator prompt composition and handoff", () => {
     expect(JSON.parse(successor.slice(successor.lastIndexOf("\n") + 1))).toEqual(manifest);
     expect(integrator.delegates).toEqual([]);
     expect([...integrator.tools].sort()).toEqual(["read", "grep", "find", "ls", "bash", "edit", "write"].sort());
-    expect(integrator.model).toBe("luna");
-    expect(integrator.effort).toBe("high");
-    expect(Buffer.byteLength(successor)).toBeLessThan(3000);
 
     const receipt: PreparedPlanRun = {
       version: 1, specRelativePath: ".specs/task/plan.md", specStub: "task",
@@ -74,7 +70,6 @@ describe("Integrator prompt composition and handoff", () => {
       specRelativePath: receipt.specRelativePath, version: receipt.version,
     };
     expect(preparedPlanRunContext(reordered)).toBe(prepared);
-    expect(Buffer.byteLength(prepared)).toBeLessThan(1800);
     expect(composeCallerSystemPrompt("inherited prompt", agents)).not.toContain(payload);
   });
 

@@ -16,25 +16,23 @@ mkdir -p "$LOGS_DIR"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 LOG_FILE="$LOGS_DIR/validation_${TIMESTAMP}.log"
 
-# Source common validation utilities
-source "$SCRIPT_DIR/validate-common.sh"
-
-# Function to run validation
 run_validation() {
-    # Print header
+    local validator failed=0
     echo "Shell Environment Validation"
     echo "============================="
 
-    # Run all validators in sequence
-    "$SCRIPT_DIR/validate-environment.sh"
-    "$SCRIPT_DIR/validate-tools.sh"
-    "$SCRIPT_DIR/validate-config.sh"
-    "$SCRIPT_DIR/../wsl/validate.sh"
-    "$SCRIPT_DIR/validate-msys2.sh"
-    "$SCRIPT_DIR/validate-linux.sh"
+    for validator in "$SCRIPT_DIR/validate-environment.sh" \
+        "$SCRIPT_DIR/validate-tools.sh" "$SCRIPT_DIR/validate-config.sh" \
+        "$SCRIPT_DIR/../wsl/validate.sh" "$SCRIPT_DIR/validate-msys2.sh" \
+        "$SCRIPT_DIR/validate-linux.sh"; do
+        if ! bash "$validator"; then
+            failed=$((failed + 1))
+        fi
+    done
 
-    # Print summary and return exit code
-    summary
+    echo
+    echo "Validator scripts failed: $failed"
+    ((failed == 0))
 }
 
 # Run validation with tee to both display and log

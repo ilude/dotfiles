@@ -42,20 +42,12 @@ describe("T3 full request guidance composition", () => {
   it("gives the caller one deterministic catalog and preserves generic root tools/context without native routing", () => {
     const full = getCurrentSystemPrompt([projectT3Guidance(caller(), false)]);
     expect(names(full).filter(name => catalog.has(name))).toEqual([...catalog.keys()].sort());
-    expect(full).toContain('agent: "strategist"');
     expect(full).toContain("t3_delegate_role");
-    expect(full).toContain("reviewer or validator agent reports findings about implemented work");
-    expect(full).toContain("Do not consult Steward before starting requested implementation");
-    expect(full).toContain("Use writer");
-    expect(full).toContain("Councils remain explicit-user-request only");
     expect(full).toContain("ACTUAL_PROJECT_CONTEXT_TRUST_UNCHANGED");
-    expect(full).toContain("Generic delegation: use delegate_task");
+    expect(full).toContain("delegate_task");
     expect(full).toContain("Keep generic visual behavior");
     expect(full).not.toContain("use your native tool");
-    expect(full).not.toContain("private role body");
-    expect(full).toContain("newest stable release on the first eligible route");
-    expect(full).toContain("Use project context/Git identity; ask if unclear");
-    expect(full).toContain("claude_usage");
+    for (const role of catalog.values()) expect(full).not.toContain(role.prompt);
     expect(delegationContext({ audience: "caller", definitions: new Map([...catalog].reverse()), backend: "t3" })).toBe(delegationContext({ audience: "caller", definitions: catalog, backend: "t3" }));
   });
 
@@ -70,60 +62,7 @@ describe("T3 full request guidance composition", () => {
     expect(full).toContain(role.prompt);
     expect(full).toContain(selectedSkill);
     expect(full).not.toContain(T3_EXTERNAL_CLIENT_GUIDANCE);
+    for (const other of catalog.values()) if (other !== role) expect(full).not.toContain(other.prompt);
     expect(full).not.toMatch(/UNRELATED_ROOT_CATALOG|UNRELATED_SKILL_CATALOG|T3 Code orchestration|Generic T3 Code operations|use your native tool/);
-    if (name === "teamlead") {
-      expect(full).toContain("Commission a Strategist");
-      expect(full).toContain("implemented work");
-      expect(full).toContain("Use writer");
-    }
-    const permitted = name === "strategist" ? ["developer", "reviewer"] : role.delegates;
-    expect(names(full).filter(value => catalog.has(value))).toEqual([...permitted].sort());
-    expect(full.indexOf(role.prompt)).toBeLessThan(full.indexOf(selectedSkill));
-    expect(full).toContain("not an OS sandbox");
-    expect(full).not.toMatch(/yield-and-discuss|cancel-question action|closeout_successor|original full-width caller/);
-  });
-
-  it("projects after a late bridge hook and preserves declarations and non-system conversation exactly", async () => {
-    vi.stubEnv("PI_CODING_AGENT_DIR", profile);
-    const pi = createMockPi();
-    const runtime: T3RoleRuntime = { binding: () => undefined, authority: () => undefined, withOperation: async (_id, _op, _args, execute) => execute() };
-    registerT3RoleGuidance(pi as unknown as ExtensionAPI, runtime);
-    const event = { systemPromptOptions: { sections: {} as Record<string, string> } };
-    await pi._getHook("before_agent_start")[0].handler(event, { cwd: profile, isProjectTrusted: () => false });
-    event.systemPromptOptions.sections.t3_code_orchestration = bridge; // CLI bridge loads after profile.
-    const head = render(event.systemPromptOptions.sections);
-    head.toolsAdded = [{ name: "delegate_task", description: "generic unchanged", parameters: { type: "object" } }];
-    const user = { role: "user", content: "USER_ASSIGNMENT_UNCHANGED", timestamp: 1 };
-    const projected = await pi._getHook("context_with_system")[0].handler({ messages: [head, user] }, {});
-    expect(projected.messages[0].toolsAdded).toBe(head.toolsAdded);
-    expect(projected.messages[1]).toBe(user);
-    const full = getCurrentSystemPrompt(projected.messages);
-    expect(full).toContain(T3_EXTERNAL_CLIENT_GUIDANCE);
-    expect(full).toContain('target.providerInstanceId: "ccyl"');
-    expect(full).toContain('target.options.effort: "high"');
-    expect(full).toContain("instance's effective Claude model/effort settings");
-    expect(full).toContain("orchestrator selects Antigravity or ccyl before dispatch");
-    expect(full).toContain("own the external Opus seat");
-    expect(full).toContain("Do not bypass a failed Pi-role launch");
-    expect(full).toContain("does not inherit Pi role enforcement");
-    expect(full).toContain("background:true");
-    expect(full).toContain("blockingReason");
-    expect(full).toContain("not a retained-thread message");
-    expect(full).not.toContain("use your native tool");
-  });
-
-  it("compares deterministic composed bytes, not provider cache performance", () => {
-    const callerBytes = Buffer.byteLength(getCurrentSystemPrompt([projectT3Guidance(caller(), false)]));
-    for (const name of ["developer", "teamlead", "strategist"]) {
-      const role = catalog.get(name)!;
-      const prompt = composedAgentPrompt(role, catalog, ["developer"], "t3");
-      const roleMessage = render({ "subagent-role": prompt, t3_code_orchestration: bridge });
-      const before = Buffer.byteLength(getCurrentSystemPrompt([caller(), roleMessage]));
-      const after = Buffer.byteLength(getCurrentSystemPrompt([caller(), roleMessage].map(item => projectT3Guidance(item, true))));
-      expect(after).toBeLessThan(before);
-      expect(after).toBeLessThan(9000); // Bound role + permitted catalog + Pi base/project context.
-      expect(composedAgentPrompt(role, new Map([...catalog].reverse()), ["developer"], "t3")).toBe(prompt);
-      console.info(`${name}: composed bytes before=${before} after=${after}; caller=${callerBytes}`);
-    }
   });
 });

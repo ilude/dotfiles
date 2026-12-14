@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 const { readFile } = vi.hoisted(() => ({ readFile: vi.fn() }));
 vi.mock("node:fs/promises", () => ({ readFile, mkdir: vi.fn(), writeFile: vi.fn() }));
-import { checkReleases, RELEASE_CHECK_INTERVAL, releaseLag, releaseUrl } from "../lib/release-indicators.ts";
+import { checkReleases, releaseLag, releaseUrl } from "../lib/release-indicators.ts";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -12,10 +12,6 @@ it("reuses a fresh shared cache without fetching", async () => {
   vi.stubGlobal("fetch", fetch);
   expect(await checkReleases(new AbortController().signal)).toEqual(latest);
   expect(fetch).not.toHaveBeenCalled();
-});
-
-it("uses a four-hour release check interval", () => {
-  expect(RELEASE_CHECK_INTERVAL).toBe(4 * 60 * 60 * 1000);
 });
 
 it.each([

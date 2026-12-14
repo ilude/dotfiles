@@ -1255,9 +1255,7 @@ function Install-PackageTooling {
     # Hooks use bare python (not uv) to avoid console window flashing on Windows
     Write-Host "`n--- Claude Code Hook Dependencies ---" -ForegroundColor Cyan
     $hookDeps = [ordered]@{
-        'pyyaml'           = 'yaml'
-        'tree-sitter'      = 'tree_sitter'
-        'tree-sitter-bash' = 'tree_sitter_bash'
+        'pyyaml' = 'yaml'
     }
     foreach ($dep in $hookDeps.Keys) {
         $null = Invoke-InstallCommand -Name "Python hook dependency $dep" -FilePath uv -ArgumentList @(
@@ -1924,19 +1922,6 @@ try {
 
             Add-InstallResult Pi UpdatedOrCurrent
             Update-InstallPath
-
-            $piMarkdownPatch = Join-Path $BASEDIR 'install.d\50-pi-markdown-code-fence-fix.py'
-            if (Test-Path $piMarkdownPatch) {
-                $python = Get-Command python -ErrorAction SilentlyContinue
-                if ($python) {
-                    & $python.Source $piMarkdownPatch
-                    if ($LASTEXITCODE -ne 0) {
-                        Write-Warning "Pi markdown code fence patch failed; continuing"
-                    }
-                } else {
-                    Write-Warning "python unavailable; skipping Pi markdown code fence patch"
-                }
-            }
         } else {
             Add-InstallResult Pi Failed "pnpm exited $piInstallExitCode"
         }

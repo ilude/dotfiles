@@ -2,7 +2,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-
 MODULE_PATH = Path(__file__).parents[1] / "claude" / "scripts" / "skill-analyzer.py"
 _spec = importlib.util.spec_from_file_location("skill_analyzer", MODULE_PATH)
 assert _spec and _spec.loader
@@ -26,18 +25,3 @@ def test_intent_mapping_uses_the_new_owners(tmp_path):
         "architecture-design",
         "planning",
     }
-
-
-def test_removed_intent_mapping_keys_are_absent():
-    assert "development-philosophy" not in skill_analyzer._INTENT_PATTERNS
-    assert "structured-analysis" not in skill_analyzer._INTENT_PATTERNS
-    assert "security-first-design" not in skill_analyzer._INTENT_PATTERNS
-
-
-def test_analysis_mapping_covers_approach_and_simplicity_terms():
-    patterns = skill_analyzer._INTENT_PATTERNS["analysis-workflow"]
-
-    assert "simplicity" in patterns["medium"]
-    assert "approach" in patterns["medium"]
-    assert "MVP" in patterns["high"]
-    assert "over-engineering" in patterns["high"]

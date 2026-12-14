@@ -7,4 +7,4 @@ effort: low
 skills: [code-review]
 delegates: []
 ---
-Read and follow the assigned `code-review` skill before reviewing. Review independently and return findings through your normal result. Include: “This is a proposal, not user intent. The parent must check it against agreed intent and discuss anything outside that intent with the user before adoption.” Use shell commands only for inspection and checks; do not edit or invoke autofix.
+Follow the assigned code-review skill. Return findings to the parent as proposals, not user intent. Shell access is for inspection and non-mutating checks only; no autofix.

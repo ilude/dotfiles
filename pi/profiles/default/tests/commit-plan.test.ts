@@ -54,6 +54,18 @@ it("keeps directory replacement paths in one commit or one exclusion", () => {
 	expect(excluded.ok).toBe(false);
 	expect(validateCommitPlan({ repo: ".", commits: [], exclusions: ["vault", "vault/note.md", "vault/nested/index.md"].map(path => ({ path, reason: "operator" })) }, replacement).ok).toBe(true);
 });
+it("rejects stale, overlapping, or unmatched directory selections before execution", () => {
+	const reviewed = "D  archive/old.md\0D  archive/sub/older.md\0";
+	for (const [paths, current, error] of [
+		[["archive/"], reviewed + "A  archive/new.md\0", 'Missing path: "archive/new.md"'],
+		[["archive/", "archive/sub/"], reviewed, 'Duplicate path: "archive/sub/older.md"'],
+		[["archive/", "other/"], reviewed, 'Directory "other/" has no staged paths'],
+	] as const) {
+		const result = validateCommitPlan(proposal([...paths]), current, ".", reviewed);
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.errors.join("\n")).toContain(error);
+	}
+});
 it("normalizes repository IDs only according to the host platform", () => {
 	const result = validateCommitPlan({ ...proposal(), repo: "modules\\child" }, status, "modules/child");
 	expect(result.ok).toBe(process.platform === "win32");

@@ -85,7 +85,7 @@ def workflow_referenced_paths() -> set[str]:
 
 def package_lock_guard_roots() -> set[Path]:
     proc = subprocess.run(
-        ["git", "ls-files", "--", "*pnpm-lock.yaml"],
+        ["git", "ls-files", "--", "*pnpm-lock.yaml", ":(exclude)pi/profiles/legacy/**"],
         cwd=ROOT,
         check=True,
         text=True,
@@ -122,6 +122,7 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
         'if [ "$INSTALL_STATUS" != 0 ]; then exit "$INSTALL_STATUS"; fi\n'
         'touch "$RUNTIME_INSTALLED"\n',
         "pi": 'printf "pi %s\\n" "$*" >> "$EVENTS"\n',
+        "bun": 'printf "bun %s\\n" "$*" >> "$EVENTS"\n',
     }
     for name, body in fakes.items():
         executable = bin_dir / name
@@ -161,6 +162,9 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
     assert bash is not None, "CI runtime bootstrap contract requires bash"
     results = []
     for step in job["steps"]:
+        if step.get("uses", "").partition("@")[0] == "oven-sh/setup-bun":
+            with events.open("a", encoding="utf-8") as log_file:
+                log_file.write("setup-bun\n")
         if step.get("shell") != "bash" or "run" not in step:
             continue
         proc = subprocess.run(
@@ -185,25 +189,42 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
                 env[key] = value
     assert home.is_dir()
     assert env["HOME"] == env["USERPROFILE"] == home.as_posix()
-    log = events.read_text(encoding="utf-8").splitlines() if events.exists() else []
-    assert log[:2] == [
-        "resolver run python scripts/get_latest_agent_version.py pi",
-        "pnpm --config.minimumReleaseAge=720 add -g --allow-build=koffi "
-        f"--allow-build=protobufjs @earendil-works/pi-coding-agent@{expected_version}",
-    ], [(proc.stdout, proc.stderr) for proc in results]
+    output = events.read_text(encoding="utf-8") if events.exists() else ""
+    log = [line.split() for line in output.splitlines()]
+    assert len(log) >= 2, [(proc.stdout, proc.stderr) for proc in results]
+    resolver, install = log[:2]
+    assert resolver[0] == "resolver"
+    assert install[0] == "pnpm"
+    assert "add" in install and {"-g", "--global"}.intersection(install)
+    assert f"@earendil-works/pi-coding-agent@{expected_version}" in install
+    assert "--config.minimumReleaseAge=720" in install
+    assert {arg for arg in install if arg.startswith("--allow-build")} == {
+        "--allow-build=koffi", "--allow-build=protobufjs",
+    }
+    setup_smoke = ["verify", "run", "pytest", "test/test_pi_setup_smoke.py"]
     if install_status:
         assert results[-1].returncode != 0
-        assert "stage" not in log
+        assert ["stage"] not in log
+        assert setup_smoke not in log
+        assert not any(command[0] == "bun" for command in log)
     else:
         assert all(proc.returncode == 0 for proc in results), [proc.stderr for proc in results]
-        assert log[2:] == [
-            "pi --version",
-            "stage",
-            "pnpm --dir pi/profiles/default run typecheck",
-            "pnpm --dir pi/profiles/default test",
-            "verify run pytest test/test_pi_profile_setup.py test/test_pi_default_link.py "
-            "test/test_pi_setup_smoke.py test/test_install_unattended.py",
+        stage = log.index(["stage"])
+        assert any(command[0] == "pi" for command in log[2:stage])
+        checks = log[stage + 1 :]
+        assert setup_smoke in checks
+        profile_checks = [
+            command for command in checks
+            if command[0] == "pnpm" and "pi/profiles/default" in command
         ]
+        for check in ("typecheck", "test"):
+            assert any(check in command for command in profile_checks)
+        bun_setup = checks.index(["setup-bun"])
+        assert any(
+            command[:2] == ["bun", "test"]
+            and "claude/hooks/damage-control/pi-adapter.test.ts" in command[2:]
+            for command in checks[bun_setup + 1 :]
+        )
         assert path_file.read_text(encoding="utf-8").splitlines() == [f"{home.as_posix()}/pnpm"]
     # Offline smoke belongs to the bounded stage, not a second CI invocation.
     assert not any("pi-setup-smoke.mjs" in step.get("run", "") for step in job["steps"])

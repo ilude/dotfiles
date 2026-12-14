@@ -1,6 +1,6 @@
 # Default Damage Control
 
-Damage Control loads with the default profile. Its [design purpose](damage-control-port.md#design-purpose) is to prevent meaningful unrecoverable harm while leaving routine recoverable work quiet. Policy now uses deterministic allowances for established routine cases and contextual Luna review where recoverability or consequences need judgment. The [risk review](../../../../.specs/archive/damage-control-risk-alignment-and-preapproval/damage-control-risk-review.md) records the reasons for the alignment.
+Damage Control loads with the default profile. Its [design purpose](damage-control-port.md#design-purpose) is to prevent meaningful unrecoverable harm while leaving routine recoverable work quiet. Policy now uses deterministic allowances for established routine cases and contextual Luna review where recoverability or consequences need judgment.
 
 ## Explorer inspection
 

@@ -5,39 +5,10 @@ description: Implement or review Pi extensions, tools, hooks, commands, session 
 
 # Pi extension development
 
-## Sources and profile ownership
-
-The active Pi profile is the configuration directory used by the running Pi process, resolved by Pi's `getAgentDir()`. `PI_CODING_AGENT_DIR` overrides that directory. Do not infer the active profile from the working directory.
-
-- Read the installed Pi documentation and examples for the affected API. Resolve uncertainty against installed source/types, not assumptions from other extension systems.
-- Follow comparable active-profile extensions, matching purpose and operating environment. Reuse their helpers where applicable.
-- Keep tool descriptions, schemas, and model guidance with the owning tool. Enforce required behavior in code, not prompt instructions alone.
-- Registered tool inputs must use an object root without top-level `anyOf`, `oneOf`, or `allOf` for Bedrock compatibility. Keep operation-specific validation internal, and preserve `tests/tool-schemas.test.ts` when rewriting tools or profiles; it checks all default extension tools, including deferred tools, at startup and reload.
-- For native `tool_search` and `codemode`, treat discovery as availability, not authority: deferred tools are searchable, direct tools are not, and the active role's registered callable set still limits scripts. Scripted calls pass through normal validation and `tool_call`/`tool_result` hooks. Do not infer that a structured error value means success or that a completed external side effect is rolled back when a script fails.
-- Use typed `outputSchema` plus matching `structuredContent` for composable data, while keeping model-facing content and rendered details compatible. Screen and project results before returning structured data; native codemode does not validate tool outputs against their schemas.
-
-## Conditional references
-
-- When changing host detection, host-dependent behavior, or host-specific UI/launch integration, read [host adapters and incremental inversion of control](references/host-adapters.md).
-- When implementing or reviewing tool call/result rendering, read [tool presentation](references/tool-presentation.md).
-- Before adding or changing subprocesses, path conversion/comparison, or a test harness that launches Pi, read [subprocesses and path boundaries](references/subprocesses-and-paths.md).
-- When editing model-visible instructions, load [prompting](../prompting/SKILL.md) for composition and wording. For reviews that must reconstruct a Pi model call, read the [instruction-composition reference](references/instruction-composition.md).
-
-## Runtime lessons
-
-- In UI render callbacks, read already-computed state. Perform filesystem scans, network requests, and subprocess work outside those callbacks.
-- Before a command starts slow work such as Git, network, or model calls, show that the command was received. Clear temporary progress indicators when the work finishes, fails, or is cancelled.
-- Separate command presentation from model input. Record interface-only command invocations with `appendEntry()` and an entry renderer. For prompt-backed commands, keep the expanded prompt model-visible but render only the exact `/command` invocation and localized start date/time.
-- For state that belongs to one session, initialize it from that session and stop using it after switching sessions. Clean up timers and subscriptions created for that session when it ends.
-
-## Prompt context and caching
-
-- Keep unchanged system instructions and tool definitions byte-stable, with deterministic ordering and no incidental timestamps or counters.
-- Replace stale extension-owned state rather than accumulating snapshots; preserve conversation history. Correctness and tool availability take precedence over cache reuse, including when restoring context after compaction or session reconstruction.
-- For changes to always-visible prompt composition, compare composed byte counts by audience and test required inclusion, unrelated exclusion, deterministic output, and a justified size ceiling.
-- Inspect the affected provider's request construction when diagnosing cache behavior. Similar extension context does not guarantee identical provider payloads or cache hits.
-- Use reported provider usage to assess caching. Missing values are not zero, and cache-read counts alone do not establish cost or quota savings.
-
-## Validation
-
-Run checks for the changed behavior using the active profile's existing test setup. The default profile's bounded native-composition smoke is `node scripts/native-composition-smoke.mjs` from `pi/profiles/default/`; it exercises installed Pi's actual native search and QuickJS codemode with offline nested-tool fixtures, not a model or live service. Tests that need a resource loader may use the package's self-contained bundle rather than traversing unrelated unbundled exports. Distinguish automated coverage from live lifecycle/UI checks; do not require a full runtime audit for every extension change.
+- The installed Pi docs/examples own the API. `getAgentDir()` (overridden by `PI_CODING_AGENT_DIR`) identifies the active profile, not cwd.
+- Bedrock tools require an object input root without top-level `anyOf`, `oneOf`, or `allOf`. Keep `tests/tool-schemas.test.ts` covering startup, reload and deferred tools.
+- Native search finds deferred tools, not direct tools. Codemode calls still pass hooks and role authority; a script failure does not undo completed external effects. Pair typed `outputSchema` with screened `structuredContent`; codemode does not validate output against schema.
+- UI render callbacks must use already-computed state. Render interface-only commands via `appendEntry()`; for prompt commands render the exact invocation and localized start time but send the expanded prompt to the model.
+- Use [host adapters](references/host-adapters.md), [tool presentation](references/tool-presentation.md), or [subprocess/path boundaries](references/subprocesses-and-paths.md) when changing those surfaces. For instruction edits load [prompting](../prompting/SKILL.md); for call reconstruction use [instruction composition](references/instruction-composition.md).
+- Keep unchanged system sections and tool definitions byte-stable. Replace stale extension-owned state without discarding conversation history; tool availability on restore takes precedence over cache reuse.
+- From the default profile run `node scripts/native-composition-smoke.mjs` for the installed native search/QuickJS smoke. It uses offline nested fixtures, not a live provider. Use the self-contained Pi package bundle when a test requires a resource loader.

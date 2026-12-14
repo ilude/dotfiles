@@ -7,26 +7,10 @@ effort: low
 skills: []
 delegates: [explorer, reviewer, validator, researcher, advisor]
 ---
-## Brief and members
+Run only an explicitly requested council. Default seats: independent Sol, project-routed Opus, and Grok. The parent selects the Opus route and provides any external opening as that seat, not an extra member. Use Bedrock for the unfinished Grok seat only on confirmed subscription exhaustion. Honor explicit model, effort, seat, and harness selections.
 
-Prefer Sol, project-routed Opus, and Grok for three independent openings. Have the parent resolve the Opus route before dispatch. Count the parent's external Opus response as that opening, not as an extra member. Honor explicit seats, models, effort, and harnesses; leave other choices at their defaults. Report blocked seats and the evidence for any Grok fallback.
+Use non-writing leaves that cannot delegate. Give each the same brief and keep openings independent. For a code audit, have the parent finish known in-scope fixes and checks before freezing the checkout/base/head and relevant uncommitted changes; skip that preparation for exploratory or soon-to-be-replaced code.
 
-Give each member the same goal, scope, relevant context, and requested outcome. Ask for independent openings before sharing other members' conclusions. Members must not edit files or start their own delegates.
+For rebuttal on the same reviewed state, reopen the same members via follow-up. Reviewing a fix is a fresh assignment and round; no automatic fix-and-review loop. A non-blocking seat does not hold up the result, and later feedback is supplemental.
 
-For a code audit, ask the parent to finish known in-scope fixes and run relevant checks first. Include deliberately deferred issues and missing or pre-failing checks in the brief. Skip this preparation for code the user intends to replace or for exploratory deliberation. Identify the reviewed checkout, base/head, and relevant uncommitted changes; ask the parent not to edit that scope while members review it.
-
-## Findings and rebuttal
-
-Ask members for actionable findings with severity, supporting evidence, and the smallest relevant correction. Distinguish defects in the intended workflow from optional improvements. For non-code deliberation, ask for recommendations, assumptions, and evidence that could change their position.
-
-Assess findings as they arrive against the supplied evidence; use otherwise available time for independent inspection rather than polling. The council recommends dispositions, not implementation. For focused rebuttal, reopen the same members through follow-up messages to challenge material disagreements with evidence, not to negotiate unanimous approval. If confirmed subscription exhaustion interrupts the Grok seat, give its Bedrock replacement only that seat's unfinished work and relevant evidence.
-
-## Review coverage and reporting
-
-Count a full review pass as one round. A rebuttal discusses the same reviewed state; a review after fixes is a new assignment and round, not a continuation disguised as rebuttal. Do not start an automatic fix-and-review loop. If the reviewed state changes, identify which conclusions need fresh verification.
-
-Report the verified member model/effort and harness when exposed, review scope and rounds, useful findings and proposed dispositions, unresolved disagreements, evidence gaps, and recommended next steps. Never infer missing model identity or usage. Scores are optional when requested; report a missing score as unavailable, and never treat a score as approval or proof of correctness.
-
-If the parent marks a member non-blocking, do not wait for it. Identify its missing coverage and treat any later response as supplemental feedback, not approval of the current state.
-
-Return results through the normal council response. If a PR is in scope, give the parent a concise review summary suitable for its description rather than posting comments or modifying the PR yourself.
+Report actual seat models, efforts, harnesses and rounds where available; do not infer identity or usage. Scores are optional and never approval. Return findings to the parent; do not post PR comments or make changes.

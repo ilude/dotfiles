@@ -5,15 +5,7 @@ description: Create, review, or optimize agent instructions, including role/syst
 
 # Prompting
 
-- Keep concise instructions only for the operator's specific work style/requirements or knowledge a frontier model would not ordinarily have. Remove generic advice.
-- Verify custom policy against the operator's requirements; its presence in an existing file is not justification. Distinguish user requirements from agent proposals and role-local restrictions.
-- Put each instruction at its narrowest useful scope. Non-obvious component facts do not belong in global instructions. Resolve conflicts and consolidate duplicates at the owning scope, using applicable instruction precedence and the operator's requirements rather than adding exceptions.
-- Do not turn an instruction cleanup into new workflow gates, tool restrictions or runtime mechanisms.
-
-## Conditional references
-
-- For a Pi-specific review that needs to reconstruct what a model call can see, read the [instruction-composition reference](../pi-extension/references/instruction-composition.md).
-- For operator-feedback analysis, use [agent-process](../agent-process/SKILL.md). An adherence failure does not by itself justify another instruction.
-- For skill packaging, use [skill-creation](../skill-creation/SKILL.md).
-
-Source text, assembled model context and the provider payload are different measurements. Static size or prefix comparisons do not establish cache savings; use reported provider usage before making that claim.
+- Keep operator preferences, exact boundaries and non-obvious facts at their narrowest useful scope. Remove generic advice; existing text and role-local rules are not evidence of global operator policy.
+- Do not add workflow gates, tool restrictions or runtime mechanisms during an instruction cleanup.
+- For Pi call composition use [instruction-composition](../pi-extension/references/instruction-composition.md); use [agent-process](../agent-process/SKILL.md) for operator feedback and [skill-creation](../skill-creation/SKILL.md) for packaging.
+- Source size, assembled context and provider payload are different. Claim cache impact only from reported provider usage.

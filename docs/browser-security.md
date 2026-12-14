@@ -1,6 +1,6 @@
 # Default Pi Brave operation
 
-The default Pi profile provides `browser_session`, `browser_page`, and `/browser-setup`. The current implementation prioritizes working browser control. Custom Damage Control authorization, AI intent/review decisions, network-request interception, private-transfer tracking, and screenshot masking are not part of browser execution. This is not a browser or network sandbox. General shell tools retain their separate configuration.
+The default Pi profile provides `browser_session`, `browser_page`, and `/browser-setup`. The current implementation prioritizes working browser control. Custom Damage Control authorization, automated intent review, network-request interception, private-transfer tracking, and screenshot masking are not part of browser execution. This is not a browser or network sandbox. General shell tools retain their separate configuration.
 
 ## Setup and session ownership
 
@@ -48,7 +48,7 @@ The model-callable tools do not expose arbitrary JavaScript, cookies, or browser
 
 Direct `value` fills work with normal text inputs. Existing BWS references remain available through the active profile's ignored `browser-credentials.json`. Use the tracked `browser-credentials.example.json` and `browser-credentials.schema.json` for its shape. Bind the exact BWS record/key, page origins, frame origins, fields, and available form origins. Do not put live credentials or record IDs into tracked examples.
 
-The resolver uses Pi's inherited `BITWARDEN_ACCESS_KEY` and the existing Bitwarden SDK helper. It fetches the configured record on demand and passes the value to the chosen field. Record/key/origin/field matching remains part of credential resolution, but does not depend on a Damage Control policy owner or AI approval. Credentials are disclosed to the destination site's scripts as with ordinary login. Values supplied directly in tool arguments remain in the transcript; screenshots are not masked.
+The resolver uses Pi's inherited `BITWARDEN_ACCESS_KEY` and the existing Bitwarden SDK helper. It fetches the configured record on demand and passes the value to the chosen field. Record/key/origin/field matching remains part of credential resolution, but does not depend on Damage Control authorization. Credentials are disclosed to the destination site's scripts as with ordinary login. Values supplied directly in tool arguments remain in the transcript; screenshots are not masked.
 
 ## Timeouts and browser warnings
 
@@ -60,4 +60,4 @@ Native certificate and Safe Browsing warnings remain browser/operator concerns a
 
 Focused default-profile tests exercise registration, dispatch, identity, CDP commands, and DOM input semantics with synthetic fixtures. Live Brave checks establish actual browser behavior separately; neither proves every website's event handling. The functionality-first changes do not claim security hardening, credential isolation, network confinement, or universal spreadsheet compatibility.
 
-The archived [browser-task-security plan](../.specs/archive/browser-task-security/plan.md) documents the previous policy architecture. It is historical, not the current browser execution contract. Use the [browser skill](../pi/profiles/default/skills/browser-tools/SKILL.md) for the active operating workflow. Reload a settled Pi session or start a fresh process after changing the tools.
+Use the [browser skill](../pi/profiles/default/skills/browser-tools/SKILL.md) for the active operating workflow. Reload a settled Pi session or start a fresh process after changing the tools.

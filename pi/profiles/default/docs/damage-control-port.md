@@ -8,7 +8,7 @@ Intervene when there is a credible risk of losing meaningful data or uncommitted
 
 Prefer the least intrusive effective response: allow established low-risk work, use contextual judgment where consequences need interpretation, and require operator approval or block when consequential risk or an explicit retained prohibition justifies it. Known recovery matters; merely being Git-tracked or named `temp` does not prove current contents disposable. Independent user/project authorization requirements still apply.
 
-This is the operator's governing design requirement, clarified on 2026-09-08. Legacy parity is historical compatibility evidence, not the philosophical goal. The [risk and proportionality review](../../../../.specs/archive/damage-control-risk-alignment-and-preapproval/damage-control-risk-review.md) records the findings that drove the implemented alignment. Historical decisions remain recorded rather than rewritten.
+This is the operator's governing design requirement, clarified on 2026-09-08. Legacy parity is historical compatibility evidence, not the goal.
 
 ## Explorer inspection policy
 
@@ -48,4 +48,4 @@ The historical migration fixture remains evidence, not active policy authority. 
 - `/dc on`, `/dc off`, `/dc scan`, `/dc mode default`, and `/dc mode noshell` are supported. There is no `/dc status`; `pi --dc-recovery` remains available.
 - There is no mandatory project scan, environment inventory, sandbox, dependency resolver, persistent telemetry, or change to legacy.
 
-The earlier parity audit is historical: [restoration plan](../../../../.specs/archive/damage-control-provenance-audit/plan.md) and [audit report](../../../../.specs/archive/damage-control-provenance-audit/full-audit.md). The approved environmental changes above supersede its exact-parity decisions only for the named behavior.
+The behavior above supersedes the earlier parity audit only for the cases listed.

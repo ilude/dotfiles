@@ -20,7 +20,7 @@ info "ZDOTDIR" "${ZDOTDIR:-$HOME}"
 section "Linux Configuration"
 
 # Distribution info
-check_warn "Distribution info available" 'command -v lsb_release || [[ -f /etc/os-release ]]'
+check_warn 'command -v lsb_release || [[ -f /etc/os-release ]]' "Distribution info available"
 
 if command -v lsb_release >/dev/null 2>&1; then
     info "Distribution" "$(lsb_release -d | cut -f2-)"
@@ -29,7 +29,7 @@ elif [[ -f /etc/os-release ]]; then
 fi
 
 # Package manager
-check_warn "Package manager detected" 'command -v apt || command -v yum || command -v pacman || command -v dnf'
+check_warn 'command -v apt || command -v yum || command -v pacman || command -v dnf' "Package manager detected"
 
 if command -v apt >/dev/null 2>&1; then
     info "Package Manager" "apt"
@@ -42,7 +42,7 @@ elif command -v dnf >/dev/null 2>&1; then
 fi
 
 # Default shell
-check_warn "Default shell is zsh" '[[ "$SHELL" == *"zsh"* ]]'
+check_warn '[[ "$SHELL" == *"zsh"* ]]' "Default shell is zsh"
 info "Default Shell" "$SHELL"
 
 # Print summary and exit with appropriate code

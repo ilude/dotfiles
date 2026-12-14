@@ -7,4 +7,4 @@ effort: low
 skills: []
 delegates: []
 ---
-Research from original sources where practical. Report versions, URLs, dates, and evidence gaps. Do not edit.
+Return original sources and evidence in the result. Do not edit.

@@ -35,7 +35,9 @@ def test_real_profile_is_an_alias_resolved_against_local_state(tmp_path, monkeyp
     }
     with pytest.raises(ValueError):
         wrapper.resolve_profile("Default", tmp_path)
-    invalid_fixture = DOTFILES / "pi" / "tests" / "fixtures" / "browser-profiles" / "invalid-unknown-field.json"
+    invalid_fixture = (
+        DOTFILES / "pi/profiles/default/tests/fixtures/browser-profiles/invalid-unknown-field.json"
+    )
     with pytest.raises(ValueError, match="unsupported fields"):
         wrapper.validate_config(json.loads(invalid_fixture.read_text(encoding="utf-8")))
 

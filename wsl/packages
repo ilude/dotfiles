@@ -221,7 +221,7 @@ fi
 
 echo -e "\n${CYAN}Installing Claude Code...${NC}"
 
-# Check for native install specifically — ignore Windows shim on /mnt/c/
+# Check for a native install, not a Windows shim on /mnt/c/
 CLAUDE_BIN="$HOME/.local/bin/claude"
 if [[ -x "$CLAUDE_BIN" ]] && [[ "$FORCE" != "true" ]]; then
     echo -e "  claude: ${GREEN}already installed${NC}"
@@ -232,13 +232,13 @@ else
 fi
 
 # ============================================================================
-# Claude Code Hook Dependencies (pyyaml, tree-sitter for shared hooks)
+# Claude Code Hook Dependencies
 # ============================================================================
 
 echo -e "\n${CYAN}Installing Claude Code hook dependencies...${NC}"
 
 # format: "pip-package:import_name"
-HOOK_DEPS=("pyyaml:yaml" "tree-sitter:tree_sitter" "tree-sitter-bash:tree_sitter_bash")
+HOOK_DEPS=("pyyaml:yaml")
 MISSING_DEPS=()
 for item in "${HOOK_DEPS[@]}"; do
     dep="${item%%:*}"

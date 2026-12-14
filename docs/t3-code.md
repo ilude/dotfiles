@@ -1,23 +1,20 @@
 # T3 Code alongside Herdr
 
-T3 Code is a desktop/web interface for Antigravity and the existing default Pi
-profile. It does not replace Herdr, modify its configuration, move running
-sessions, or configure the historical legacy Pi profile.
+T3 Code provides a desktop or local web interface for Antigravity and default Pi.
+Setup leaves Herdr, its sessions, and the historical Pi profile unchanged.
 
 ## Installation and configuration
 
-Normal installation adds:
+- **Windows:** latest published desktop nightly from `pingdotgg/t3code`, not
+  WinGet stable, plus the official T3 CLI installer. Setup does not uninstall
+  existing stable desktop builds.
+- **macOS:** Homebrew `t3-code` cask and the official CLI installer. Use the
+  desktop app on Intel Macs; the researched CLI release has no Intel Mac binary.
+- **Linux:** official CLI installer for the local web interface. Install an
+  upstream desktop package separately if needed.
 
-- **Windows:** the `T3Tools.T3Code` desktop package through the core WinGet
-  configuration, plus the official T3 CLI installer.
-- **macOS:** the `t3-code` Homebrew cask, plus the official T3 CLI installer.
-- **Linux:** the official T3 CLI installer, providing the local web interface.
-  Desktop Linux packages remain an upstream/manual choice.
-
-The upstream CLI installers use stable releases by default and honor their
-`T3CODE_VERSION`, `T3CODE_CHANNEL`, `T3CODE_HOME`, and install-directory overrides.
-The standalone CLI has no Intel Mac binary in the researched release. Use the
-upstream desktop app on Intel Macs instead.
+The CLI installers default to stable and honor `T3CODE_VERSION`, `T3CODE_CHANNEL`,
+`T3CODE_HOME`, and their install-directory overrides.
 
 After default Pi setup, both repository installers run:
 
@@ -25,30 +22,23 @@ After default Pi setup, both repository installers run:
 node scripts/t3-code-setup.mjs
 ```
 
-PowerShell `-SkipPackages` skips T3 downloads and updates but still applies its
-portable preferences and Pi configuration, just like the other configuration
-stages. No Dotbot link is created for T3's mutable settings or databases.
+PowerShell `-SkipPackages` skips downloads and updates, not T3 configuration.
+Dotbot does not link mutable T3 settings or databases.
 
-The helper merges `~/.t3/userdata/settings.json` (or the home selected by
-`T3CODE_HOME`). It:
+The helper merges `~/.t3/userdata/settings.json` (under `T3CODE_HOME` if set):
 
-- Enables the standard `pi` provider instance through a repository-owned adapter
-  at `<T3 home>/bin/t3-pi.cmd` on Windows, or `t3-pi` elsewhere. The adapter
-  reads Pi's declared CLI entrypoint through the default profile's runtime link.
-  It does not run pnpm on startup or pin a package version or pnpm hash directory.
-- Sets that instance's `PI_CODING_AGENT_DIR` to this checkout's
-  `pi/profiles/default`, sharing its existing authentication, settings, models,
-  extensions, skills, tools, and native session storage. It copies no credentials.
-- Sets `HERDR_ENV=0` only in the T3 Pi instance, so a T3 process launched from a
-  Herdr shell does not manage the originating shell's panes.
-- Reads the five Bitwarden/Onclave variables listed below from Dolos-managed
-  `private/secrets.env` into the local Pi provider, marking their values sensitive.
-  Only the wiring is tracked in the public repository.
-- Applies the tracked portable preferences described below, including
-  **Pi default** for new threads. Pi chooses the model from its own profile.
-- Preserves provider definitions, permission choices, Pi launch arguments,
-  unrelated environment entries, secret references, and untracked T3 settings.
-  Invalid or conflicting local settings are reported without overwriting them.
+- Enables `pi` via `<T3 home>/bin/t3-pi.cmd` on Windows or `t3-pi` elsewhere.
+  The adapter reads Pi's declared entrypoint through the default profile's
+  runtime link, without running pnpm at startup or pinning a package path.
+- Sets `PI_CODING_AGENT_DIR` to this checkout's `pi/profiles/default`, sharing the
+  profile and native session storage without copying credentials. `HERDR_ENV=0`
+  applies only to T3 Pi, so it does not manage the originating Herdr panes.
+- Applies the [private environment](#pi-private-environment-through-dolos) and
+  [portable preferences](#portable-preferences). New threads use **Pi default**;
+  Pi chooses the model from its profile.
+- Preserves existing provider definitions, permissions, Pi arguments, unrelated
+  environment entries, secret references, and untracked settings. It reports
+  invalid or conflicting settings without overwriting them.
 
 Rerun the helper after moving the checkout or Node executable. Ordinary Pi and
 T3 application upgrades need no adapter rebuild. To explicitly bypass the
@@ -72,31 +62,26 @@ including configuration-only runs. To apply just this setup on the T3 host:
 python3 scripts/antigravity-setup.py
 ```
 
-It merges the [curated Pi skills](../config/antigravity/pi-skills.json) into
-`~/.gemini/config/skills.json` using the checkout's native absolute path, adds the
-[orchestrator rules](../config/t3-code/antigravity-orchestrator.md) include to
-`~/.gemini/GEMINI.md`, and links the Onclave `yt` skill under
-`~/.gemini/config/skills/` when Onclave is initialized. Existing user rules,
-unrelated skill entries, and local `yt` content are preserved. Rerun the helper
-after moving the checkout. It does not change credentials, MCP settings, or
-T3-managed profiles; T3 forwards the user rules and skills at launch.
+The helper adds the [curated Pi skills](../config/antigravity/pi-skills.json) to
+`~/.gemini/config/skills.json` using native absolute paths, includes the
+[orchestrator rules](../config/t3-code/antigravity-orchestrator.md) in
+`~/.gemini/GEMINI.md`, and links `yt` in `~/.gemini/config/skills/` if Onclave is
+initialized. It preserves local rules, unrelated skills, `yt` content, credentials,
+MCP settings, and T3-managed profiles. T3 forwards user rules and skills at
+launch. Rerun the helper after moving the checkout.
 
 ### Pi provider updates
 
-Use Pi's update action in T3's provider settings. The adapter handles T3's native
-`update --self` command with the same global `pnpm add` and default-profile
-runtime-link refresh as terminal `/update`. Both share the installation lock.
-Failure in either step is reported as update failure. New T3 sessions follow the
-refreshed link without changing the launcher. If you upgrade Pi directly with
-pnpm, run `bash scripts/pi-deps-link-setup --profile default` before launching T3
-Pi again. Existing T3 sessions are not restarted by the adapter; T3 owns their
-lifetimes. Chat `/update` remains unsupported in T3.
+Use Pi's update action in **Settings > Providers**, not chat `/update`. The
+adapter handles `update --self` with the terminal update's lock, global `pnpm add`,
+and default-profile runtime-link refresh. Either step can fail the update. New
+sessions use the refreshed link; running sessions keep their process. After a
+direct pnpm upgrade, run `bash scripts/pi-deps-link-setup --profile default` before
+launching T3 Pi again.
 
-Normal RPC argv, streams, cwd and T3-injected environment pass through to Pi.
-No T3 application files are patched, and the adapter has no Electron dependency.
-The integration relies on T3's configurable binary path and native Pi update
-argv; a future change to that upstream contract may need an adapter adjustment,
-not a T3 rebuild. T3 desktop/CLI application updates remain separate operations.
+The adapter passes through RPC arguments, streams, working directory, and T3
+environment. It relies on T3's configurable binary and native update arguments,
+not Electron or patched application files. T3 desktop and CLI updates are separate.
 
 ### Other provider executables
 
@@ -119,21 +104,16 @@ The setup helper reads only these entries from this checkout's
 - `BITWARDEN_ORG_ID`
 - `ONCLAVE_BWS_PROJECT_ID`
 
-Dolos owns their encrypted transport in `.dolos/artifacts/private.tar.gz.age`;
-`private/secrets.env` stays Git-ignored. Normal installation restores that private
-configuration before T3 setup. For an existing checkout, use the existing Dolos
-private restore workflow if needed, then rerun `node scripts/t3-code-setup.mjs`.
-There is no separate T3 credential export or new encrypted archive.
+Dolos transports these values in `.dolos/artifacts/private.tar.gz.age` and restores
+Git-ignored `private/secrets.env` before T3 setup. For an existing checkout, use the
+Dolos private restore workflow if needed, then rerun `node scripts/t3-code-setup.mjs`.
+There is no separate T3 export or archive.
 
-Nonempty source values replace same-named local Pi environment entries and are
-marked `sensitive: true`. The helper parses dotenv assignments without executing
-shell code, does not import other private variables, and never logs their values.
-If the file or individual values are missing, setup warns and preserves existing
-entries instead of installing empty placeholders. Local T3 settings receive the
-values; the installed T3 server moves inline sensitive values into its native
-local secret storage when loading settings. Do not commit or copy that runtime
-storage. Refresh/restart T3 when idle and use a new Pi runtime to load these
-variables; existing Pi processes keep their inherited environment.
+Nonempty values replace same-named Pi environment entries with `sensitive: true`.
+Setup parses the file without executing shell code or logging values. Missing
+entries warn and preserve existing values. The T3 server moves inline sensitive
+values into local secret storage on load; do not commit or copy it. Refresh or
+restart idle T3 and start a new Pi runtime. Existing processes keep their environment.
 
 ## Portable preferences
 
@@ -156,39 +136,25 @@ Run the same helper from the repository root after pulling on another machine:
 node scripts/t3-code-setup.mjs
 ```
 
-Normal installation runs it too. Tracked top-level preference keys replace the
-local values for those keys, including model favorites, hidden models and the
-new-thread default. Other local keys remain unchanged. Keybindings merge by
-`key` plus `when` context: tracked bindings replace matching slots; unrelated
-local bindings survive. Repeated application does not rewrite unchanged files.
-Existing threads and their running provider processes are not reconfigured.
+Setup replaces only tracked top-level preference keys. Keybindings merge by
+`key` plus `when`; unrelated bindings survive. Reapplying does not rewrite
+unchanged files or reconfigure existing threads or their processes.
 
-The snapshot deliberately excludes credentials/tokens and secret references,
-provider definitions/enabled states/launch configuration (including custom
-`ccyl` binary paths), workspace/project overrides, environment identity and
-linked-environment controls, browser profiles/connections and profile IDs,
-onboarding state, microphone device IDs, window bounds, update/network settings,
-and all databases, sessions, caches and account state. These remain local; the
-helper still resolves the default Pi binary/profile on each target machine and
-wires the selected Pi private variables from Dolos as described above.
-The client file's obsolete model-preference migration fields are omitted; the
-environment settings contain the active model preferences.
+Credentials and secret references, provider definitions and launch settings
+(including `ccyl` paths), workspace/project overrides, environment identity and
+linking, browser profiles and connections, onboarding, device IDs, window bounds,
+update/network settings, databases, sessions, caches, and account state stay local.
+General appearance preferences are shared, but theme selection stays in browser
+storage. Active model preferences live in `settings.json`, not the client file's
+obsolete migration keys.
 
-The work machine has no custom theme files. Theme selection is browser-local
-storage, not one of these JSON settings, and is not captured or changed. General
-appearance preferences such as contrast, fonts, opacity and animation are captured.
-Do not copy Electron/browser storage or link the entire T3 userdata directory.
+To change the baseline, edit and review `config/t3-code/`. Setup only imports
+these files; it does not export live state. Do not copy Electron/browser storage
+or link the entire T3 userdata directory.
 
-To change the shared baseline later, edit the selected files under
-`config/t3-code/` and review their diff. Setup applies them in one direction; it
-does not export live state or copy later local edits back into Git. Keep new
-fields portable rather than copying a complete runtime settings file.
-
-After applying, restart T3 when the app and its threads are idle to load desktop
-client preferences. Refresh Pi in **Settings > Providers**, then start a new
-thread for the configured launch/model defaults. Setup itself does not restart
-T3 or Pi, reload a conversation, authenticate providers, or verify loaded UI
-behavior. General browser preferences do not enable remote access.
+Restart idle T3 to apply desktop preferences, refresh Pi in **Settings > Providers**,
+and start a new thread. Setup does not restart processes, authenticate providers,
+verify the UI, or enable remote access.
 
 ## Machine-local scheduled prompts
 
@@ -213,8 +179,8 @@ not a separate nightly branch. The local checkout also has an `upstream` remote
 for the original repository; that remote is local Git configuration, not part of
 the submodule declaration.
 
-Follow the module's `AGENTS.md` and
-[development guide](../modules/t3code/docs/operations/development.md).
+Follow the module's [AGENTS.md](../modules/t3code/AGENTS.md) and
+[development guide](../modules/t3code/docs/operations/00_development.md).
 With Vite+ installed, the release workflow's JS bundle build is:
 
 ```sh
@@ -223,25 +189,17 @@ vp install --frozen-lockfile --filter=t3... --filter=@t3tools/web... --filter=@t
 vp run build:desktop:bundle
 ```
 
-On 2026-11-07, commit `e455200077ce60806a01c8f28435b58860dcfc74` passed
-all four bundle tasks in a local Linux x64 Docker container using
-`node:26.12.1-bookworm`, Vite+ `1.4.0`, and the pinned pnpm `12.14.0`.
-The build emitted large-chunk, optional `x11`, and CommonJS `import.meta`
-warnings. This verifies the web, server, and Electron JavaScript bundles, not a
-packaged installer, native desktop helpers, GUI startup, or the full test suite.
-The bundle-only build retains development branding/versioning rather than
-impersonating a published nightly.
+On 2026-11-07, commit `e455200077ce60806a01c8f28435b58860dcfc74` passed all four
+bundle tasks in Linux x64 Docker (`node:26.12.1-bookworm`, Vite+ `1.4.0`, pnpm
+`12.14.0`). Warnings covered large chunks, optional `x11`, and CommonJS
+`import.meta`. This verifies JS bundles with development branding, not packaging,
+native helpers, GUI startup, or the full test suite.
 
-The stopped build container is `t3code-main-build-20261107`; its `/workspace`
-contains a source snapshot and installed dependencies, not a live bind mount.
-Ignored local outputs are under `.tmp/t3code-build/artifacts/{server,desktop}`,
-with the build log at `.tmp/t3code-build/build.log` and the build runner at
-`.tmp/t3code-build/run-build.sh`. These are workstation-local artifacts, not
-files delivered by cloning this repository.
-
-The module and build do not replace the installed T3 app, change installer
-channels, or access its live data. Use an isolated T3 home for any later runtime
-checks, never the live `~/.t3/userdata` directory.
+The stopped `t3code-main-build-20261107` container retains a source snapshot and
+dependencies in `/workspace`, not a live mount. Local output is in
+`.tmp/t3code-build/artifacts/{server,desktop}`, next to `build.log` and
+`run-build.sh`. The build leaves the installed app and channel unchanged. Use an
+isolated T3 home for runtime checks, never the live `~/.t3/userdata` directory.
 
 ### Windows x64 installer from Linux Docker
 
@@ -403,10 +361,9 @@ affected **Pi sessions**, not the current working thread or T3 desktop app. A
 root reload does not upgrade another already running child process. Native
 Pi/Herdr retain their existing settled-only reload boundary.
 
-Focused offline composition tests establish prompt contents, deterministic
-catalog order and static size, not cache-performance or live UI acceptance.
-The main installed-T3 smoke has not yet passed at this documentation update;
-installation, tool discovery and isolated unit tests are not its acceptance.
+Offline composition tests cover prompt content, catalog order, and static size,
+not cache performance or live UI. The full installed-T3 role smoke had not passed
+at this documentation update.
 
 ## Windows Defender spike capture
 

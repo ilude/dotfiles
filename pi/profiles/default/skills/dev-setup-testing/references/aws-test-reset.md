@@ -9,7 +9,7 @@ Read its ancestor/project instructions, `variables.tf`, `iam.tf` and
 preserve existing work. Use the existing account and Bedrock developer workflow,
 not a new AWS Organizations account or a new administrative permission set.
 
-Choose the authentication case, rather than making email a universal prerequisite:
+Choose the authentication case:
 
 - **Automated Bedrock/client tests:** an IAM-only user such as `dev-setup-test`
   needs no email, console password or Identity Center account. Use
@@ -22,18 +22,9 @@ Choose the authentication case, rather than making email a universal prerequisit
   derives its IAM username from the SSO session, so the usernames must match.
   A made-up, undeliverable address does not prove this workflow works.
 
-When the user leaves incidental naming to the agent, choose a clear test name and
-continue with the suitable supported auth path. Do not block programmatic testing
-on an email that only the SSO scenario requires. Verify actual provisioning;
-a suggested name is not evidence that the user already exists.
-From the gitlab-helm root, use scoped `just plan bedrock` and, when authorized,
-`just deploy bedrock`, not an aggregate infrastructure deployment. Inspect the plan
-for the intended identity changes; writing a skill does not authorize an apply.
-
-Do not pre-create a permanent access key when the selected case is fresh SSO
-bootstrap: that case must let the installer create it after real SSO login.
-A programmatically provisioned test key is appropriate for automated client,
-configuration and model-access testing, but does not prove browser SSO bootstrap.
+From the gitlab-helm root, run scoped `just plan bedrock` and, when authorized,
+`just deploy bedrock`. Verify the intended identity in the plan and live account.
+Do not pre-create a key for fresh SSO: the installer creates it after real login.
 
 ## Two independent kinds of state
 
@@ -84,7 +75,5 @@ use unambiguous test-user/run metadata to resolve it; do not guess or delete an
 unknown key to unblock onboarding. Unexpected ownership needs clarification, not
 another approval for a previously authorized and clearly identified cleanup.
 
-Once that key is absent, reset the VM through network-iac and repeat the selected
-case. No automatic key-rotation feature, new cleanup service, global SSO reset or
-per-run Terraform user deletion is needed. Keep the dedicated identity for later
-tests unless its deletion is separately requested.
+Once that key is absent, reset the VM through network-iac. Keep the dedicated
+identity unless its deletion was separately requested.

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { normalizeRepositoryId } from "../../lib/path-identity.ts";
 
@@ -52,8 +55,10 @@ function validPath(value: unknown): value is string {
 	return !parts.some(part => part === ".." || part === "." || part === "");
 }
 
-/** Validate the entire proposal before touching the index. Paths must match Git, not shell spelling. */
-export function validateCommitPlan(input: unknown, status: string, expectedRepo = "."): PlanValidation {
+const entryPaths = (entry: StatusEntry) => entry.source ? [entry.path, entry.source] : [entry.path];
+
+/** Expand reviewer directory selectors against its staged inventory, then validate exact coverage of current status. */
+export function validateCommitPlan(input: unknown, status: string, expectedRepo = ".", reviewStatus?: string): PlanValidation {
 	const errors: string[] = [];
 	let entries: StatusEntry[];
 	try { entries = parseCommitStatus(status); }
@@ -61,8 +66,9 @@ export function validateCommitPlan(input: unknown, status: string, expectedRepo 
 	if (!object(input)) return { ok: false, errors: ["Commit plan must be an object."] };
 	if (typeof input.repo !== "string" || normalizeRepositoryId(input.repo) !== normalizeRepositoryId(expectedRepo))
 		errors.push(`Repository must be ${JSON.stringify(expectedRepo)}.`);
-	const known = new Set(entries.flatMap(entry => entry.source ? [entry.path, entry.source] : [entry.path]));
+	const known = new Set(entries.flatMap(entryPaths));
 	const assigned = new Map<string, string>();
+	const directories: Array<{ prefix: string; group: string; paths: string[] }> = [];
 	const assign = (value: unknown, group: string): value is string => {
 		if (!validPath(value)) { errors.push(`Invalid repository-relative path: ${JSON.stringify(value)}.`); return false; }
 		if (!known.has(value)) errors.push(`Unknown path: ${JSON.stringify(value)}.`);
@@ -79,7 +85,12 @@ export function validateCommitPlan(input: unknown, status: string, expectedRepo 
 			errors.push(`Commit ${i + 1} subject must be non-empty, trimmed, and single-line.`);
 		const paths: string[] = [];
 		if (!Array.isArray(commit.paths) || !commit.paths.length) errors.push(`Commit ${i + 1} must have non-empty paths.`);
-		else for (const value of commit.paths) if (assign(value, `commit ${i + 1}`)) paths.push(value);
+		else for (const value of commit.paths) {
+			const group = `commit ${i + 1}`;
+			if (reviewStatus !== undefined && typeof value === "string" && value.endsWith("/") && validPath(value.slice(0, -1)))
+				directories.push({ prefix: value, group, paths });
+			else if (assign(value, group)) paths.push(value);
+		}
 		if (typeof subject === "string") plan.commits.push({ subject, paths });
 	});
 	if (!Array.isArray(input.exclusions)) errors.push("exclusions must be an array.");
@@ -88,6 +99,19 @@ export function validateCommitPlan(input: unknown, status: string, expectedRepo 
 		const reason = exclusion.reason;
 		if (typeof reason !== "string" || !reason.trim()) errors.push(`Exclusion ${JSON.stringify(exclusion.path)} needs a non-empty reason.`);
 		if (assign(exclusion.path, "excluded") && typeof reason === "string") plan.exclusions.push({ path: exclusion.path, reason: reason.trim() });
+	}
+	if (directories.length && reviewStatus !== undefined) {
+		const explicit = new Set(assigned.keys());
+		const staged = new Set(parseCommitStatus(reviewStatus).filter(entry => entry.xy !== "??" && entry.xy[0] !== " ").flatMap(entryPaths));
+		for (const { prefix, group, paths } of directories) {
+			let matched = false;
+			for (const path of staged) {
+				if (explicit.has(path) || !path.startsWith(prefix)) continue;
+				matched = true;
+				if (assign(path, group)) paths.push(path);
+			}
+			if (!matched) errors.push(`Directory ${JSON.stringify(prefix)} has no staged paths left after explicit assignments.`);
+		}
 	}
 	for (const path of known) if (!assigned.has(path)) errors.push(`Missing path: ${JSON.stringify(path)}.`);
 	for (const entry of entries) {
@@ -141,11 +165,17 @@ export async function executeCommitPlan(exec: ExtensionAPI["exec"], repository: 
 		const resetIndex = async () => { await git(before ? ["read-tree", "-m", before] : ["read-tree", "--empty"]); };
 		if (!plan.commits.length) await resetIndex();
 		for (const group of plan.commits) {
-			await resetIndex();
 			// Restoring a directory replacement through its root also removes its old
 			// descendants. Those deleted paths cannot be resolved beneath a gitlink.
 			const roots = group.paths.filter(path => !group.paths.some(parent => path.startsWith(`${parent}/`)));
-			await git(["--literal-pathspecs", "restore", "--source", tree, "--staged", "--", ...roots]);
+			// Large groups can exceed the OS argv limit, notably on Windows.
+			const directory = mkdtempSync(join(tmpdir(), "pi-commit-paths-"));
+			try {
+				const pathspecs = join(directory, "paths");
+				writeFileSync(pathspecs, roots.join("\0") + "\0");
+				await resetIndex();
+				await git(["--literal-pathspecs", "restore", "--source", tree, "--staged", `--pathspec-from-file=${pathspecs}`, "--pathspec-file-nul"]);
+			} finally { rmSync(directory, { recursive: true, force: true }); }
 			const staged = nulPaths(await git(["diff", "--cached", "--no-renames", "--name-only", "-z"]));
 			if (!samePaths(staged, group.paths)) throw new Error(`Staged paths do not match reviewed group ${JSON.stringify(group.subject)}: ${JSON.stringify(staged)}.`);
 			// Even a failing post-commit command can leave a new HEAD. Observe it

@@ -7,4 +7,4 @@ effort: low
 skills: []
 delegates: []
 ---
-Provide the assigned perspective independently. State assumptions, strongest arguments, counterarguments, and evidence gaps.
+Give only the assigned perspective. Do not coordinate the other seats.

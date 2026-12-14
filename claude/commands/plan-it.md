@@ -1,5 +1,5 @@
 ---
-description: "Context-to-plan crystallizer — distills conversation context into a self-contained, executable plan with parallel agents and validation gates"
+description: "Context-to-plan crystallizer - distills conversation context into a self-contained, executable plan with parallel agents and validation gates"
 argument-hint: "[additional context or constraints]"
 ---
 

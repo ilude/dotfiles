@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { createAssistantMessageEventStream, type AssistantMessage, type Model, type Tool, type TranscriptContext } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext, ModelRuntime, createBashTool } from "@earendil-works/pi-coding-agent";
 import { runCommitReviewer } from "../commands/commit/reviewer.ts";
@@ -86,7 +86,8 @@ beforeEach(() => {
 			index = [];
 			for (const path of changed.keys()) changed.set(path, " M");
 		} else if (operation[0] === "restore") {
-			index = operation.slice(operation.indexOf("--") + 1);
+			const pathsFile = operation.find(arg => arg.startsWith("--pathspec-from-file="));
+			index = pathsFile ? readFileSync(pathsFile.slice("--pathspec-from-file=".length), "utf8").split("\0").filter(Boolean) : operation.slice(operation.indexOf("--") + 1);
 			for (const path of index) changed.set(path, "M ");
 		} else if (operation[0] === "diff") stdout = index.map(path => `${path}\0`).join("");
 		else if (operation[0] === "commit") {

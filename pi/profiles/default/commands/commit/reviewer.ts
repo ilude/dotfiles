@@ -91,7 +91,7 @@ Workflow root: ${JSON.stringify(root)}
 Repository root: ${JSON.stringify(currentRepository === "." ? root : join(root, currentRepository))}
 Host platform: ${process.platform}. Bash runs locally on this host. Use the supplied paths as data; on Windows this is not WSL: prefer repository-relative paths or forward-slash Windows paths, not invented /mnt/c paths.
 
-Current repository: ${currentRepository}. Work only in this repository for this pass. The runner has preserved index-only content, run git add -A, applied the settings policy, and staged child gitlinks before staged review. Read applicable instructions and staged diffs, then call submit_commit_plan covering every current changed path exactly once. Do not process other repositories in this pass.\n\nRepository inventory (current repository details and other repository boundaries, not a cross-repository candidate list):
+Current repository: ${currentRepository}. Work only in this repository for this pass. The runner has preserved index-only content, run git add -A, applied the settings policy, and staged child gitlinks before staged review. Read applicable instructions and staged diffs, then call submit_commit_plan using exact files and literal directory prefixes ending in /. Do not process other repositories in this pass.\n\nRepository inventory (current repository details and other repository boundaries, not a cross-repository candidate list):
 ${inventory.map(entry => entry.startsWith(`Repository: ${currentRepository}\n`) ? entry : entry.split("\n")[0]).join("\n\n")}`;
 }
 
@@ -198,6 +198,7 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 				const publishedHeads = new Map<string, string>();
 				let currentRepository = "";
 				let submittedPlan: CommitPlan | undefined;
+				let reviewStatus = "";
 				let lastPlanErrors = "";
 				let resolvingConflict = false;
 				let mutationProblem: string | undefined;
@@ -355,7 +356,8 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 						const result = await conflictShell.execute(id, args, toolSignal, update);
 						if (result.isError) return result;
 						await prepareRepository(currentRepository);
-						return { ...result, content: [...result.content, { type: "text" as const, text: `Runner refreshed staging after repair:\n${formatStatus(await git(STATUS_ARGS, combined, currentRepository))}` }] };
+						reviewStatus = await git(STATUS_ARGS, combined, currentRepository);
+						return { ...result, content: [...result.content, { type: "text" as const, text: `Runner refreshed staging after repair:\n${formatStatus(reviewStatus)}` }] };
 					},
 				};
 				agent = new Agent({
@@ -365,7 +367,7 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 						tools: [
 							{
 								name: "submit_commit_plan", label: "Submit commit plan",
-								description: "Submit the complete reviewed whole-file plan for the current repository. Cover every path in current porcelain v1 -z status exactly once, in one commit or an exclusion with a concrete reason. Include both rename endpoints together. Subjects must be trimmed, nonempty single lines. An accepted plan ends review; code executes it. Use validation errors to correct the plan and continue. Invalid plans never authorize commits.",
+								description: "Submit the complete reviewed plan. Commit paths can be exact files or literal directory prefixes ending in /, expanded from the staged-review inventory after exact paths and exclusions are assigned. Exclusions are exact paths with reasons. Cover every changed path once and keep both rename endpoints together. An accepted plan ends review; code executes it.",
 								parameters: Type.Object({
 									repo: Type.String(),
 									commits: Type.Array(Type.Object({ subject: Type.String(), paths: Type.Array(Type.String()) })),
@@ -373,7 +375,7 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 								}),
 								execute: async (_id, input) => {
 									const status = await git(STATUS_ARGS, combined, currentRepository);
-									const validation = validateCommitPlan(input, status, repositoryId(root!, currentRepository));
+									const validation = validateCommitPlan(input, status, repositoryId(root!, currentRepository), reviewStatus);
 									if (!validation.ok) throw new Error(validation.errors.join("\n"));
 									const mandatory = requiredExclusions.get(currentRepository);
 									const errors = validation.plan.commits.flatMap(commit => commit.paths.filter(path => mandatory?.has(path)).map(path => `Path must remain excluded: ${JSON.stringify(path)} (${mandatory?.get(path)}).`));
@@ -458,6 +460,8 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 											// rm --cached also works before the repository's first commit.
 											await git(["--literal-pathspecs", "rm", "--cached", "--", candidate], combined, repository);
 											if (answer === "Add to .gitignore") await git(["add", "--", ".gitignore"], combined, repository);
+											reviewStatus = await git(STATUS_ARGS, combined, repository);
+											return { content: [{ type: "text" as const, text: `${answer}: ${id}/${candidate}\n\n${formatStatus(reviewStatus)}` }], details: {} };
 										}
 										return { content: [{ type: "text" as const, text: `${answer}: ${id}/${candidate}` }], details: {} };
 									} finally { userWaitMs += Date.now() - waitingSince; progress("Reviewing changes…"); }
@@ -591,7 +595,8 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 							lastPlanErrors = "";
 							try { await prepareRepository(currentRepository); }
 							catch (error) { await repairRepository(error); continue; }
-							await reviewRepository(`${task}\n\nCurrent staged-review status:\n${formatStatus(await git(STATUS_ARGS, combined, currentRepository))}\nExisting exclusions: ${JSON.stringify([...exclusionsByRepository.get(currentRepository) ?? []])}. Preserve their reasons and operator choices in the revised plan.${preservedIndex.length ? `\n${preservedIndex.join("\n")}\nInspect the retained stash's index tree (^2) if relevant to review; it is not applied or dropped.` : ""}`);
+							reviewStatus = await git(STATUS_ARGS, combined, currentRepository);
+							await reviewRepository(`${task}\n\nCurrent staged-review status:\n${formatStatus(reviewStatus)}\nExisting exclusions: ${JSON.stringify([...exclusionsByRepository.get(currentRepository) ?? []])}. Preserve their reasons and operator choices in the revised plan.${preservedIndex.length ? `\n${preservedIndex.join("\n")}\nInspect the retained stash's index tree (^2) if relevant to review; it is not applied or dropped.` : ""}`);
 							const plan = acceptedPlan();
 							if (!plan) {
 								const status = await git(STATUS_ARGS, combined, currentRepository);

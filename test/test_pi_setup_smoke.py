@@ -26,8 +26,8 @@ def native_setup(tmp_path: Path):
     scripts = repo / "scripts"
     scripts.mkdir()
     for name in (
-        "pi-profile-launch", "pi-profile-launch.ps1", "pi-damage-control-preflight.mjs",
-        "pi-damage-control-recovery.js",
+        "pi-profile-launch", "pi-profile-launch.ps1", "pi-update-host.mjs",
+        "pi-damage-control-preflight.mjs", "pi-damage-control-recovery.js",
     ):
         shutil.copy2(ROOT / "scripts" / name, scripts / name)
     settings = json.loads((ROOT / "pi/profiles/default/settings.json").read_text())

@@ -2,7 +2,7 @@
 
 ## Operations
 
-`log_analytics` is registered by the default profile and activated through `tool_search`. Choose `catalog` for schemas, `sessions` for metadata-only listing, `search` for bounded DuckDB-free native record lookup, `follow_up` for exact bounded context, and `query` for one native SELECT. `catalog` needs no profile filesystem access or DuckDB initialization:
+Discover `log_analytics` through `tool_search`. `catalog` returns schemas without profile filesystem access or DuckDB initialization:
 
 ```json
 {"operation":"catalog"}
@@ -43,9 +43,9 @@ The version-1 payload records `sessionId`, `role`, `parentSessionId`, and `rootS
 }
 ```
 
-Use the complete returned `ref`, including `fileKey`, when available. An ID that matches multiple files fails as ambiguous unless its discriminator is supplied. Unknown references and references outside selected profiles fail. `sessionRefs` narrows only `session_entries` and requires that source.
+Use the complete returned `ref`, including `fileKey`, when available. An ID that matches multiple files fails as ambiguous unless its discriminator is supplied. Unknown references and references outside selected profiles fail. `sessionRefs` requires and narrows only `session_entries`.
 
-Streaming search and exact context:
+### Streaming search and exact context
 
 ```json
 {"operation":"search","profiles":["default","legacy"],"interval":{"since":"2026-09-01T00:00:00Z","until":"2026-09-08T00:00:00Z"},"filters":{"messageRoles":["toolResult"],"isError":true},"maxResults":100}
@@ -59,7 +59,7 @@ Continue with the same filters and returned `nextCursor` until `complete:true`. 
 
 Search interval is fixed `[since,until)`, based on normalized outer/native-nested record timestamps. Search accepts the same mutually exclusive `cwd` and `repository` location scopes as discovery. Equivalent Windows separator, case and trailing-separator spellings compare as the same checkout; repository scope resolves linked worktrees through Git metadata. Cursor scope binds the normalized location and interval, so continuation cannot silently broaden either. Search text is literal and examines message strings/text blocks only. Set `filters.subagentBlocking` to `true` for foreground launches and explicit waits, or `false` for background launches and nonblocking controls. Matching assistant records include `blockingDecisions` with tool, agent/action, effective background mode, reason, reason source (`model`, `role-contract`, `missing`, or null for nonblocking calls), and the active subagent extension version (`null` for older unversioned history). With `subagentBlocking` set, `subagentExtensionVersion` restricts results to one recorded runtime version. With `subagentBlocking: true`, `subagentBlockingReasonSources` can restrict results to selected blocking sources. Use `["model", "missing"]` for behavioral reviews that exclude role-mandated Strategists; omitting the source filter preserves complete blocking searches. This targeted extraction does not make other tool arguments text-searchable. `follow_up` revalidates the file and identity, streams to the exact occurrence without DuckDB or whole-file staging, and returns only bounded adjacent context; expansion does not fetch again.
 
-Both-profile recent-event query:
+### Broad SQL
 
 ```json
 {
@@ -137,14 +137,14 @@ LIMIT 200;
 
 Only persisted native session files are searchable. Pi may keep a fresh picker-only session ephemeral until an assistant message is saved, so analytics cannot recover events from a session file that was never created.
 
-Codex records have no timestamp or session association; those columns stay null for the existing records. No metadata is invented or added to the writer. Bedrock pricing is the existing local estimate, not authoritative cloud billing. Ledger and session usage can overlap; do not sum them as independent spending.
+Codex ledger timestamps and session IDs are null. Bedrock pricing is a local estimate; ledger and session usage can overlap.
 
 ## Bounds, coverage, and performance
 
-- Header discovery has a 64 KiB first-line bound and never reads transcript bodies. Search reads 64 KiB buffers, examines at most 8 MiB or 10,000 records per page, returns at most 100 matches per page, and treats 16 MiB as the maximum physical record. An oversized or malformed line is counted and disclosed while valid surrounding records remain searchable.
+- Search reads 64 KiB buffers, examines at most 8 MiB or 10,000 records per page, returns at most 100 matches per page, and treats 16 MiB as the maximum physical record. An oversized or malformed line is counted and disclosed while valid surrounding records remain searchable.
 - Search and metadata discovery do not initialize DuckDB. Ordinary search has a 5,000 ms deadline. Search coverage reports selected files/bytes, examined files/records/bytes, safely pruned files, remaining files, malformed/oversized records, timestamp gaps, exclusions, captured byte horizons, and inventory changes. `complete:true` means selected readable input was traversed with exclusions disclosed, not that results are a semantic review.
 - Search cursors live in the session-owned analytics worker and retain at most 16 MiB of measured serialized metadata across active cursors, evicting the oldest first. They bind normalized scope/filters, selected-file identity markers and captured byte horizons. They are released when complete and expire on worker exit or reload. Appends beyond a captured horizon belong to a fresh scan; replacement/truncation stops continuation with an inventory-change result. Do not treat an empty early page as exhaustive.
-- When execution is omitted, selections without an exact-session scope use large mode; exact-session selections below 256 MiB use standard, while selections at or above 256 MiB use large. This conservative threshold keeps the measured broad default-profile selection (about 1.58 GB) on the resilient path; it is a policy boundary, not a universal performance crossover. Explicit `standard` and `large` always override automatic selection.
+- When execution is omitted, selections without an exact-session scope use large mode; exact-session selections below 256 MiB use standard, while selections at or above 256 MiB use large. Explicit `standard` and `large` override automatic selection.
 - Both modes use two threads, a `2GB` DuckDB memory limit, and a bounded 8 GiB owned-disk budget configured by `PI_ANALYTICS_LARGE_DISK_BUDGET_BYTES`. Standard uses an in-memory database with owned spill; large uses disk-backed staging and spill. Each invocation stores its artifacts under `pi/profiles/default/.analytics-state/log-analytics-tmp/`, not the OS temp directory. Its unique owned directory is cleaned after success, error, or cancellation; cleanup failures name the exact remnant. Disk-budget failures apply to either mode.
 - Costs report requested and effective execution, selected bytes, selection reason, and bytes/resource usage. A standard resource failure recommends an explicit retry with `execution:"large"`; the tool does not retry silently. Spill does not eliminate every OOM: complex blocking operators and some aggregates may still exceed memory.
 - Returned SQL rows remain at most 1,000 and 256 KiB for the encoded rows array. `truncated` means output hit those bounds, not that input was silently omitted.
@@ -153,11 +153,11 @@ Query results return `columns`, `rows`, `truncated`, `cost`, `profiles`, `source
 
 SQL predicates run after staging and do not prune files. Session creation dates and filename timestamps must not exclude resumed sessions with recent events. Exact session selection reduces staged files, but still performs metadata discovery. Repeated queries rebuild DuckDB and do not imply an index. File sizes are measured before ingestion; live files are not a transactional snapshot. Header exclusions are separate from malformed/oversized records and are reported in coverage.
 
-Filesystem and native DuckDB operations run in a session-owned child process. A worker crash is reported to Pi with its exit code or signal and bounded stderr; session shutdown closes the worker. The disposable metadata cache is `.analytics-state/metadata.json` beneath the default runtime root. One cache instance is shared during a search. It stores only file markers, validated session header metadata and event ranges learned during requested reads. It contains no transcript content or permanent SQL projection. Missing, corrupt, stale or unwritable cache state falls back to authoritative discovery and cannot exclude a file.
+A session-owned worker runs filesystem and DuckDB operations. Shutdown closes it; crashes report exit code/signal and bounded stderr. The shared search cache `.analytics-state/metadata.json` contains file markers, validated headers and observed event ranges, not transcript content. Missing, corrupt, stale or unwritable cache state falls back to discovery.
 
 ## When the tool cannot answer
 
-The [skill's read-only fallback](SKILL.md#read-only-fallback) permits `find`, `rg`, `jq`, `awk`, and `sort` against the same authorized local history when `log_analytics` is unavailable, over budget, excludes relevant input, or cannot retrieve the needed evidence. Its no-filesystem-SQL boundary is not a prohibition on direct read-only shell inspection. Use parsed JSON for roles, timestamps and error flags; plain-text matches only identify candidates. Preserve source coordinates and disclose partial scans and parse/pipeline failures. The tool's SQL staging policy does not prohibit temporary sorting space for these commands.
+When native retrieval cannot answer, the [skill](SKILL.md) permits `find`, `rg`, `jq`, `awk`, and `sort` on the same authorized local history. Parse JSON for roles, timestamps and error flags. Preserve source coordinates and disclose partial scans and parse/pipeline failures. The filesystem-SQL restriction does not prohibit direct read-only shell inspection or temporary sort space.
 
 ## Installation and checks
 
@@ -172,4 +172,4 @@ node scripts/log-analytics-perf.mjs
 pnpm run typecheck
 ```
 
-The smoke uses the installed Pi loader offline with injected temporary default/legacy roots. The finite performance script generates approximately 10 and 100 MiB synthetic corpora, validates independent expected results, reports cold-process and three repeated-runtime samples, and deletes only its temporary fixtures. It resets analytics resource overrides for reproducible defaults. It does not read private sessions, benchmark SQLite, or create an index.
+Smoke uses temporary profile roots and the installed loader offline. Performance uses synthetic 10 and 100 MiB corpora, with cold-process and three repeated-runtime samples and analytics resource overrides cleared. It does not read private sessions.

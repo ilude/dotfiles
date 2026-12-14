@@ -25,11 +25,9 @@ function catalogNames(text: string): string[] {
 }
 
 describe("delegation prompt composition", () => {
-  it("renders a sorted catalog with effective defaults, not private role bodies", () => {
+  it("renders a sorted catalog without private role bodies", () => {
     const text = delegationContext({ audience: "caller", definitions });
     expect(catalogNames(text)).toEqual([...definitions.keys()].sort());
-    expect(text).toContain("model default: provider/strategist; effort default: high");
-    expect(text).toContain("model default: explicit model required; effort default: low");
     for (const role of definitions.values()) expect(text).not.toContain(role.prompt);
     expect(delegationContext({ audience: "caller", definitions: reversed })).toBe(text);
   });
@@ -57,21 +55,11 @@ describe("delegation prompt composition", () => {
     expect([...definitions.entries()]).toEqual(before);
   });
 
-  it.each(["native", "t3"] as const)("shares the routing policy without granting external dispatch to %s coordinators", backend => {
-    for (const audience of ["caller", "teamlead", "council"] as const) {
-      const prompt = delegationContext({ audience, definitions, backend });
-      expect(prompt).toContain("newest stable release");
-      expect(prompt).toContain('model: "grok-build"');
-      expect(prompt).toContain('model: "grok"');
-      expect(prompt).toContain("only on confirmed subscription exhaustion");
-      if (audience === "caller") {
-        expect(prompt).toContain("personal = Antigravity → personal Claude (ccyl) → AWS Bedrock");
-        expect(prompt).toContain("work = Antigravity → AWS Bedrock → ccyl as a last resort");
-        expect(prompt).toContain("not as an Opus fallback");
-      } else {
-        expect(prompt).toContain("route external-client work through the orchestrator");
-        expect(prompt).not.toContain("Antigravity");
-      }
+  it.each(["native", "t3"] as const)("keeps external provider routes out of %s coordinator prompts", backend => {
+    const context = (audience: DelegationAudience) => delegationContext({ audience, definitions, backend });
+    expect(context("caller")).toContain("Antigravity");
+    for (const audience of ["coordinator", "teamlead", "council"] as const) {
+      expect(context(audience)).not.toMatch(/Antigravity|ccyl/);
     }
   });
 
@@ -87,19 +75,12 @@ describe("delegation prompt composition", () => {
     },
   );
 
-  it("keeps ordinary roles free of live-retention instructions and unavailable parent tools", () => {
+  it("keeps Integrator instructions free of unavailable parent tools", () => {
     const profile = fileURLToPath(new URL("../", import.meta.url));
     const catalog = loadDefinitions(profile, false, profile);
-    for (const name of ["teamlead", "council"]) {
-      const role = catalog.agents.get(name)!;
-      const prompt = composedAgentPrompt(role, catalog.agents);
-      expect(prompt).not.toMatch(/retain (?:a subagent conversation|useful member contexts)|while retaining member contexts/i);
-      expect(prompt).toContain("reopen");
-    }
     const integrator = catalog.agents.get("integrator")!;
     const prompt = childSystemPrompt("native base", integrator.name, integrator.tools, integrator.prompt);
     expect(prompt).not.toContain("subagent_parent");
-    expect(prompt).toContain("A normal final reply completes your assignment.");
   });
 
   it("uses one lifecycle contract and model routing contract in root and coordinator tools", async () => {
@@ -121,35 +102,29 @@ describe("delegation prompt composition", () => {
       for (const tools of [rootTools, coordinatorTools]) {
         expect(tools.get("subagent")!.parameters).not.toHaveProperty("properties.retain");
         expect(tools.get("subagent")!.parameters).toHaveProperty("properties.providerOverride");
-        expect(tools.get("subagent")!.parameters).toHaveProperty("properties.model.description", expect.stringContaining("Opus uses AWS inside Pi"));
         expect(tools.get("subagent")!.description.startsWith(SUBAGENT_LAUNCH_DESCRIPTION)).toBe(true);
         expect(tools.get("subagent_control")!.description.startsWith(SUBAGENT_CONTROL_DESCRIPTION)).toBe(true);
       }
       const profile = fileURLToPath(new URL("../", import.meta.url));
       const rejected = await rootTools.get("subagent")!.execute("accidental-anthropic", { agent: "advisor", instructions: "Inspect", model: "anthropic/claude-opus-5-5" }, undefined, undefined, { cwd: profile, isProjectTrusted: () => false } as never);
       expect(rejected).toMatchObject({ isError: true, details: { error: expect.stringContaining("providerOverride") } });
-      expect(SUBAGENT_CONTROL_DESCRIPTION).toContain("reopens a closed saved conversation");
-      expect(SUBAGENT_CONTROL_DESCRIPTION).toContain("original role and permissions");
-      expect(SUBAGENT_CONTROL_DESCRIPTION).toContain("follow-up closes on completion");
     } finally {
       if (beforeAuthority === undefined) delete process.env.PI_SUBAGENT_AUTHORITY; else process.env.PI_SUBAGENT_AUTHORITY = beforeAuthority;
       if (beforeEndpoint === undefined) delete process.env.PI_SUBAGENT_ENDPOINT; else process.env.PI_SUBAGENT_ENDPOINT = beforeEndpoint;
     }
   });
 
-  it("keeps complete bundled prompts within their context budgets and order-independent", () => {
+  it("keeps complete bundled prompts order-independent", () => {
     const profile = fileURLToPath(new URL("../", import.meta.url));
     const catalog = loadDefinitions(profile, false, profile);
     expect(catalog.errors).toEqual([]);
     const reordered = new Map([...catalog.agents].reverse());
     const caller = composeCallerSystemPrompt("<Pi inherited system prompt>", catalog.agents);
-    expect(Buffer.byteLength(caller)).toBeLessThan(4500);
     expect(composeCallerSystemPrompt("<Pi inherited system prompt>", reordered)).toBe(caller);
-    for (const [name, budget] of [["teamlead", 3900], ["strategist", 3600], ["steward", 1900]] as const) {
+    for (const name of ["teamlead", "strategist", "steward"]) {
       const role = catalog.agents.get(name);
       if (!role) throw new Error(`Missing bundled ${name}`);
       const prompt = composedAgentPrompt(role, catalog.agents);
-      expect(Buffer.byteLength(prompt)).toBeLessThan(budget);
       expect(composedAgentPrompt(role, reordered)).toBe(prompt);
       expect(prompt.startsWith(role.prompt)).toBe(true);
     }

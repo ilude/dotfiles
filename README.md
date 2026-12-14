@@ -1,20 +1,13 @@
 # Dotfiles
 
-Cross-platform dotfiles for Linux, Windows (PowerShell, Git Bash/MSYS2), and WSL.
-
-For contributor and coding-agent onboarding, start with `AGENTS.md`.
-
-## Features
-
-- **Unified zsh experience** - All terminals use zsh with autosuggestions, syntax highlighting, and fuzzy completion
-- **Automatic Git identity** - Directory-based and URL-based identity switching with SSH key detection
-- **Dotbot symlinks** - Declarative symlink management, idempotent installation
-- **Agent integrations** - Pi, Claude Code, and OpenCode-specific surfaces live alongside the shared repo config
-- **Shared command overlay** - `claude/commands/` is the canonical shared command source, with OpenCode overrides layered on top
+Dotfiles for macOS, Linux, Windows (PowerShell, Git Bash/MSYS2), and WSL.
+Dotbot manages symlinks, the shell setup shares a zsh configuration, and Git
+selects identities by directory and remote URL. Start with [AGENTS.md](AGENTS.md)
+for repository rules.
 
 ## Prerequisites
 
-**Linux / Git Bash / WSL:**
+**macOS / Linux / Git Bash / WSL:**
 - git
 - curl
 - python3 (for running tests)
@@ -24,28 +17,31 @@ For contributor and coding-agent onboarding, start with `AGENTS.md`.
 
 ## Installation
 
-Recursive cloning requires access to the private Forgejo submodules `git@forgejo:mike/onclave.git`, `git@forgejo:mike/hatchery.git`, `git@forgejo:mike/story-workshop.git`, and `git@forgejo:mike/research-vault.git`. Configure a machine-local `forgejo` SSH alias and your authorized personal key first; see the [Git identity setup](#git-identity-system). Onclave tracks `feature/v2-broker-core`; other historical branches remain only in its GitHub repository, which stays unarchived. Keep the actual service address in local SSH configuration, not this repository. The retired homelab-infra repository is not initialized by clone or install.
+Before cloning recursively, configure a local `forgejo` SSH alias with your
+[authorized personal key](#git-identity-system). Keep the service address in
+local SSH configuration. The private submodules are `git@forgejo:mike/onclave.git`,
+`git@forgejo:mike/hatchery.git`, `git@forgejo:mike/story-workshop.git`, and
+`git@forgejo:mike/research-vault.git`. Onclave tracks `feature/v2-broker-core`;
+its other historical branches remain in the unarchived GitHub repository.
+Clone and install do not initialize retired `modules/homelab-infra/`.
 
-> **Note:** Dotbot uses `force: true` for symlinks, which will overwrite existing files at target locations (including `~/.claude/`). Back up any existing configuration before running the installer for the first time.
+> Back up existing configuration, including `~/.claude/`, before installing.
+> Dotbot uses `force: true` and can replace files at link targets.
 
-### Linux / Git Bash / MSYS2
+### macOS / Linux / Git Bash / MSYS2
 
 ```bash
 git clone --recursive https://github.com/ilude/dotfiles.git ~/.dotfiles
 ~/.dotfiles/install
 ```
 
-The installer does not request interactive privilege escalation. On Linux, run it as
-root or configure non-interactive `sudo -n` access for package setup; if neither is
-available, setup stops with a clear error. Interactive zsh and PowerShell expose
-`pi` as the sole public launcher, selecting the default profile unless
-`--profile <name>` is supplied.
+The installer does not prompt for elevation. On Linux, package setup requires
+root or non-interactive `sudo -n` access and stops if neither is available.
 
-Normal Bash and PowerShell installers configure only default through
-`bash scripts/pi-default-setup`; legacy remains historical. The stage checks
-runtime loading and the native/default launch configuration offline. A successful
-install does not prove account access: it reports authentication as unverified.
-Use `/login` in Pi and an authenticated request to verify the subscription.
+Interactive zsh and PowerShell expose `pi`; it selects the default profile unless
+passed `--profile <name>`. Both installers configure only default with
+`bash scripts/pi-default-setup` and check runtime loading and launch configuration
+offline. Verify subscription access with `/login` and an authenticated request.
 See [Pi setup](pi/profiles/default/docs/setup.md).
 
 ### Windows PowerShell
@@ -60,25 +56,20 @@ git clone --recursive https://github.com/ilude/dotfiles.git $HOME\.dotfiles
 ~\.dotfiles\install.ps1 -ListPackages  # Show available packages
 ```
 
-Windows packages are defined declaratively in `winget/configuration/{core,work,dev}.dsc.yaml`
-(WinGet Configuration / DSC). Add or remove packages by editing those files — `install.ps1`
-invokes `winget configure` on each selected group. Preserve the comment format
-`id: <id>  # <Display Name>` (two spaces before `#`) so `-ListPackages` keeps working.
+Edit `winget/configuration/{core,work,dev}.dsc.yaml` to change the WinGet DSC
+package lists. `install.ps1` runs `winget configure` for each selected group.
+Keep `id: <id>  # <Display Name>` (two spaces before `#`) for `-ListPackages`.
 
-Every normal Windows run ensures the selected package groups exist, then runs
-`winget upgrade --all --include-unknown`. This also updates installed applications
-outside the dotfiles package lists, including previously installed work/dev tools
-without requiring those flags again. Existing WinGet pins remain respected.
-Packages with unknown versions may be offered again on subsequent runs.
-`-ForcePackages` remains accepted for compatibility; `.dotfiles.lock` no longer
-suppresses maintenance.
+Normal runs then execute `winget upgrade --all --include-unknown`, including apps
+outside the lists and previously installed work/dev tools without those flags.
+WinGet pins still apply; unknown versions may be offered again. `-ForcePackages`
+is accepted for compatibility; `.dotfiles.lock` no longer blocks maintenance.
 
-Installer-managed pnpm globals, PowerShell modules, Python hook dependencies and
-uv tools are updated through their owning managers. Pi and Herdr retain their
-latest-stable installation paths and package-source fallback behavior. Explicit
-pins (including `lizard==1.21.3` and the checksum-pinned BWS release), existing
-supply-chain settings, and frozen repository dependency installs are retained.
-Arbitrary user pnpm/uv packages are not bulk-upgraded.
+Managed pnpm globals, PowerShell modules, Python hook dependencies, and uv tools
+update through their own managers, without bulk-upgrading user pnpm/uv packages.
+Pi and Herdr keep their latest-stable install paths and source fallbacks. Existing
+supply-chain settings, frozen dependency installs, and pins such as
+`lizard==1.21.3` and the checksum-pinned BWS release still apply.
 
 An existing MSYS2 installation is excluded from the WinGet bootstrap configuration.
 The installer adds a blocking WinGet pin for `MSYS2.MSYS2` when no pin already exists,
@@ -86,16 +77,14 @@ without replacing user pins, and updates MSYS2 through separate `pacman -Syu`
 passes before ensuring zsh is installed. Close MSYS2/Git Bash terminals before
 running maintenance; if a runtime update fails, close them and rerun the installer.
 
-`-SkipPackages` skips application/tool updates, the Pi global update, and WSL
-installation/package installation. Dotfiles configuration and repository runtime
-dependency setup still run. WSL package setup otherwise retains its existing
-behavior; this is not a bulk upgrade of all WSL applications.
+`-SkipPackages` skips application and tool updates (including global Pi), as well
+as WSL setup and its package installation. Dotfiles configuration and repository
+runtime dependency setup still run. WSL setup does not bulk-upgrade WSL apps.
 
-The transcript contains package-manager diagnostics. The final summary reports
-successful update/current checks, explicit no-update results, skips, failures and
-reboot requirements. Exit codes are `0` for success, `1` for failures, `2` for failed
-or cancelled elevation, and `3010` for reboot-required completion without other
-failures. Elevated runs propagate the child exit code. No automatic reboot occurs.
+See the transcript for package diagnostics and the summary for updates, current
+versions, skips, failures, and reboot requirements. Exit codes: `0` success,
+`1` failure, `2` failed or cancelled elevation, `3010` success pending reboot.
+Elevated runs propagate the child exit code. The installer does not reboot.
 
 ### Google Antigravity and `agy`
 
@@ -133,25 +122,18 @@ child sessions.
 
 ### Research vault
 
-Research notes live in the private Forgejo repository
-`git@forgejo:mike/research-vault.git`, mounted as a submodule at
-[`docs/research/obsidian-vault/`](docs/research/obsidian-vault/README.md).
-The path is unchanged, so existing Obsidian vault registrations, local links and
-research output paths still work. This Markdown vault is separate from Onclave's
-content-ingestion and search service.
-
-After pulling the migration into an existing checkout, initialize the vault:
+The private [`docs/research/obsidian-vault/`](docs/research/obsidian-vault/README.md)
+submodule keeps the existing vault path, links, and research output paths. It is
+separate from Onclave's content-ingestion and search service. Recursive clones
+include it; initialize it in an existing checkout after pulling the migration:
 
 ```sh
 git submodule update --init -- docs/research/obsidian-vault
 ```
 
-New recursive clones include it automatically. Read its `AGENTS.md` and applicable
-topic instructions before writing notes. Commit research changes inside the vault,
-then commit its updated gitlink in dotfiles. When publishing, push the vault commit
-before the dotfiles commit that references it. See the vault's
-[repository workflow](docs/research/obsidian-vault/README.md#repository-workflow)
-for standalone use and history provenance.
+Read the vault's `AGENTS.md` and topic instructions before writing notes. Commit
+notes in the vault before updating its gitlink in dotfiles; when publishing, push
+the vault first. See the vault's [repository workflow](docs/research/obsidian-vault/README.md#repository-workflow).
 
 ### Forgejo CLI (`fj`)
 
@@ -220,17 +202,11 @@ its configuration and workflows remain unchanged.
 
 ### T3 Code alongside Herdr
 
-Normal installation adds the T3 Code desktop app on Windows/macOS and its CLI on
-supported platforms, then configures the existing default Pi profile as a T3
-provider through a repository-owned adapter and applies the portable preferences
-tracked in `config/t3-code/`. T3's Pi-provider updates also refresh the matching
-profile runtime links, without patching or rebuilding T3. Herdr installation,
-configuration and running sessions remain unchanged.
-On Windows, the desktop app comes from the latest published GitHub nightly release
-in `pingdotgg/t3code`, not WinGet stable. The separate CLI keeps its official stable
-installer; macOS/Linux behavior is unchanged. Existing stable desktop installations
-are not uninstalled automatically.
-Windows `-SkipPackages` skips T3 downloads but still applies T3 configuration.
+Normal installation adds the T3 desktop app on Windows/macOS and the CLI on
+supported platforms, without changing Herdr. Windows uses the latest published
+GitHub nightly from `pingdotgg/t3code`, not WinGet stable, and does not uninstall
+existing stable builds. The separate CLI uses the official stable installer.
+Windows `-SkipPackages` skips downloads but still configures T3.
 
 To configure an existing installation without running the full installer:
 
@@ -238,14 +214,12 @@ To configure an existing installation without running the full installer:
 node scripts/t3-code-setup.mjs
 ```
 
-Restart T3 when idle to load desktop preferences, then refresh Pi in T3's
-**Settings > Providers** and start a new thread. The work-machine snapshot owns
-shared preference keys, including new-thread model defaults; unrelated local
-runtime settings stay local. Setup shares the existing Pi profile and OAuth
-credentials, and wires selected Bitwarden/Onclave variables from Dolos-managed
-`private/secrets.env` into the local Pi provider without tracking their values.
-It does not enable remote access or background services.
-See [T3 setup, preference scope, workflow differences and remote limits](docs/t3-code.md).
+Restart idle T3, refresh Pi in **Settings > Providers**, and start a new thread.
+Setup shares the default Pi profile and its existing login, applies portable
+preferences from `config/t3-code/`, and passes selected Bitwarden/Onclave values
+from Dolos-managed `private/secrets.env` without tracking them. Other local
+settings, remote access, and background services are unchanged. See [T3 setup,
+provider updates, and operator limits](docs/t3-code.md).
 
 ### Optional Windows SSH server
 
@@ -330,7 +304,8 @@ The `install.ps1` script automatically detects and fixes this if needed. Without
 
 ## Shell Architecture
 
-All terminals (Git Bash, WSL, Linux) transition to zsh for a consistent experience:
+Git Bash, WSL, and Linux shells share zsh completion, autosuggestions, and syntax
+highlighting:
 
 ```text
 .bash_profile -> sets ZDOTDIR -> exec zsh
@@ -342,13 +317,6 @@ All terminals (Git Bash, WSL, Linux) transition to zsh for a consistent experien
                            .zshrc -> zsh/rc.d/*.zsh (completions, plugins, prompt, aliases)
 ```
 
-### Why Zsh Everywhere
-
-- Autosuggestions (gray text from history as you type)
-- Syntax highlighting (red = invalid command)
-- Better tab completion (case-insensitive, fuzzy)
-- One config to maintain across all platforms
-
 ## Git Identity System
 
 Automatic identity switching based on directory or remote URL:
@@ -356,6 +324,8 @@ Automatic identity switching based on directory or remote URL:
 - **Directory-based** (Windows): `C:/Projects/Work/` -> professional identity
 - **URL-based** (universal): GitHub org matching via `includeIf hasconfig:remote.*.url`
 - **SSH keys**: Auto-detected by `git-ssh-setup`, written to gitignored local configs
+
+On older checkouts, `~/.gitconfig` can override `~/.config/git/config`. The installer no longer removes it. Check `git config --global --show-origin --list` and migrate any settings you still need before retiring the old file.
 
 ## Structure
 
@@ -391,11 +361,10 @@ Removing the submodule does not delete, relocate or replace that data store.
 
 ## Agent Surfaces
 
-- `AGENTS.md` is the neutral repo-wide onboarding file for coding agents.
-- `CLAUDE.md` contains Claude-specific runtime guidance for this repo.
-- `pi/AGENTS.md` and `pi/README.md` document the Pi runtime and operator behavior.
-- `claude/commands/` is the canonical shared command source.
-- `opencode/commands/` contains OpenCode-specific overrides and symlinks to shared commands.
+- [AGENTS.md](AGENTS.md) covers repository-wide rules.
+- [CLAUDE.md](CLAUDE.md) covers Claude Code in this repo; [claude/CLAUDE.md](claude/CLAUDE.md) owns global instructions. [claude/commands/](claude/commands/) is the shared command source.
+- [pi/AGENTS.md](pi/AGENTS.md) and [pi/README.md](pi/README.md) cover Pi.
+- [opencode/AGENTS.md](opencode/AGENTS.md) covers OpenCode. [opencode/commands/](opencode/commands/) holds its overrides and links to shared commands.
 
 ## Development
 
@@ -410,7 +379,17 @@ make test-quick    # Run core tests only
 
 ### Default Pi validation
 
-Default dependencies are installed with `pnpm --dir pi/profiles/default install --frozen-lockfile`, then linked with `bash scripts/pi-deps-link-setup --profile default`. Run `make check-pi-default` for grammar/loader readiness, typecheck, and tests. Existing legacy Pi targets remain independent. Damage Control loads on normal default-profile `pi` launches; use `/reload` for an existing session. See [default setup, explicit recovery and verification limits](pi/profiles/default/docs/damage-control-setup.md).
+Install and link the default profile's dependencies, then check runtime readiness,
+types, and tests:
+
+```bash
+pnpm --dir pi/profiles/default install --frozen-lockfile
+bash scripts/pi-deps-link-setup --profile default
+make check-pi-default
+```
+
+Damage Control loads on normal `pi` launches with the default profile. Use
+`/reload` for an existing session; see [Damage Control setup and recovery](pi/profiles/default/docs/damage-control-setup.md).
 
 ### Onclave backfill operations
 
@@ -426,9 +405,10 @@ cd tools/onclave-backfill && pnpm test
 ```
 
 ```bash
-make lint          # Run shellcheck
-make format        # Format with shfmt
-make check         # Run lint + test + Pi extension validation
+make lint               # Run ShellCheck and Ruff checks
+make lint-shell-format  # Check shell formatting with shfmt
+make format             # Format Python with Ruff
+make check              # Run lint, tests, and default Pi validation
 ```
 
 ### Updating

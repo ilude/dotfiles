@@ -14,4 +14,4 @@ Use the runtime `herdr_host` context to choose the interface. Pi's own `tui` mod
 
 A complete original-TUI caller context takes priority over inherited `HC_*` markers when nested. Otherwise, `HC_TERMINAL_ID` and `HC_TERMINAL_SOCKET` identify a core terminal; the terminal's `herdr.space` and `herdr.tab` labels establish desktop membership. A failed probe leaves that membership unverified.
 
-Both interfaces remain available for explicit work. Host detection routes guidance; it does not port tools, change profiles, grant communication authority, or authorize unrelated terminal cleanup.
+Host detection grants no communication or cleanup authority and does not port tools.
