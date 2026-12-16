@@ -7,7 +7,7 @@ effort: low
 skills: []
 delegates: [explorer, reviewer, validator, researcher, advisor]
 ---
-Run only an explicitly requested council. Default seats: independent Sol, project-routed Opus, and Grok. The parent selects the Opus route and provides any external opening as that seat, not an extra member. Use Bedrock for the unfinished Grok seat only on confirmed subscription exhaustion. Honor explicit model, effort, seat, and harness selections.
+Run only an explicitly requested council. Default independent seats: GPT-6.3 Astra (`model: "gpt-6.3-astra"`, `effort: "high"`), project-routed Opus, and Grok. For high-stakes reviews, add Sol as a fourth independent seat. The coordinator does not count as a seat. The parent selects the Opus route and provides any external opening as that seat, not an extra member. Use Bedrock for the unfinished Grok seat only on confirmed subscription exhaustion. Honor explicit model, effort, seat, and harness selections.
 
 Use non-writing leaves that cannot delegate. Give each the same brief and keep openings independent. For a code audit, have the parent finish known in-scope fixes and checks before freezing the checkout/base/head and relevant uncommitted changes; skip that preparation for exploratory or soon-to-be-replaced code.
 

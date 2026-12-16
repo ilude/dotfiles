@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15: Give GPT-6.3 Astra an independent council seat
+
+- Use GPT-6.3 Astra at high effort in place of Sol on routine three-seat councils. High-stakes reviews add Sol as a fourth seat. The low-effort Astra coordinator stays separate from the panel, and existing Opus and Grok routing stays in place.
+
 ## 2026-12-13: Retire stale tests and harness guidance
 
 - Remove the unused Python Claude Damage Control implementation and its dependencies. CI tests the live Claude adapter against the default Pi profile instead.
