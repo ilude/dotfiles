@@ -4,7 +4,7 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 
 - Read [Pi instructions](pi/AGENTS.md) before any Pi work, including installer or launcher changes. Bare `pi` loads the default [profile rules](pi/profiles/default/AGENTS.md) through `PI_CODING_AGENT_DIR`.
 - Claude Code: [repo rules](CLAUDE.md) and independent [global rules](claude/CLAUDE.md). Claude owns its own hooks, settings, shared commands, runtime workarounds, and ingestion integrations.
-- OpenCode/Codex: [OpenCode instructions](opencode/AGENTS.md). `scripts/opencode-link-setup` generates shared command links; edit the owning source, not the links.
+- OpenCode: [OpenCode instructions](opencode/AGENTS.md). Codex: [Codex global instructions](config/codex/AGENTS.md). `scripts/opencode-link-setup` generates shared command links; edit the owning source, not the links.
 - Before Herdr remote attachment, PowerShell remoting, or changes to their network access, read [remote workstation access](docs/remote-workstation-access.md). Workstation launchers belong here; live access inventory belongs in BWS.
 
 ## Ownership

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21: Unify global working preferences across harnesses
+
+- Align Pi, Claude Code, Antigravity, Codex, and OpenCode on one shared `# Working preferences` section (including no speculative tests, safeguards, or workflow changes beyond the request and concrete failures) followed only by clearly scoped harness-specific rules.
+- Add `config/codex/AGENTS.md` linked to `~/.codex/AGENTS.md` in `install.conf.yaml` and `wsl/install.conf.yaml`. Remove the `~/.claude/CLAUDE.md` include from `opencode/opencode.json` so OpenCode loads only `opencode/AGENTS.md`.
+
 ## 2026-12-21: Use native Codex WebSocket recovery
 
 - Pi 1.6 and later retry expired Codex WebSockets on a fresh connection. Remove the older workaround; recovery now follows Pi's configured retry budget and preserves completed tool results.
