@@ -4,6 +4,7 @@
 
 - Align Pi, Claude Code, Antigravity, Codex, and OpenCode on one shared `# Working preferences` section (including no speculative tests, safeguards, or workflow changes beyond the request and concrete failures) followed only by clearly scoped harness-specific rules.
 - Add `config/codex/AGENTS.md` linked to `~/.codex/AGENTS.md` in `install.conf.yaml` and `wsl/install.conf.yaml`. Remove the `~/.claude/CLAUDE.md` include from `opencode/opencode.json` so OpenCode loads only `opencode/AGENTS.md`.
+- Treat an explicit instruction in the current task as approval. Scope Pi roles, Strategist, and Steward to Pi orchestration, and remove the stale "Sol, Opus, and Grok" default council seats line.
 
 ## 2026-12-21: Use native Codex WebSocket recovery
 

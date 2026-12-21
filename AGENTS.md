@@ -9,6 +9,7 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 
 ## Ownership
 
+- `# Working preferences` is copied in five harness files (`pi/profiles/default/AGENTS.md`, `claude/CLAUDE.md`, `opencode/AGENTS.md`, `config/codex/AGENTS.md`, `config/t3-code/antigravity-orchestrator.md`); edit all copies together.
 - [Onclave](modules/onclave/AGENTS.md) owns protocol, services, adapters, and application contracts. Dotfiles owns workstation and Pi integration; `pi/profiles/default/extensions/onclave-pi.ts` only loads Onclave's implementation.
 - [Hatchery](modules/hatchery/AGENTS.md) owns generic compute, configuration, and service facilities. The independent private `~/homelab-config` owns live site composition, BWS bindings, deployment/operations, and local tooling-image source.
 - BWS owns live inventory and secrets. `config/bws/settings.local.json` is the ignored workstation locator; see [BWS setup](config/bws/README.md). Keep bootstrap credentials caller-local. Do not create per-skill stores or tracked inventory copies.

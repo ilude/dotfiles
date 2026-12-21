@@ -5,4 +5,4 @@ description: Guide test design when adding, changing, or reviewing tests, especi
 
 # Testing
 
-Match requested acceptance and comparable repository checks. Add tests for required behavior, demonstrated defects or concrete risks, not speculative coverage. Assert private interactions only when they are part of the required contract. Distinguish mocked results from live verification.
+Match requested acceptance and comparable repository checks. Add tests for required behavior, demonstrated defects or a concrete workflow failure, not speculative coverage. Assert private interactions only when they are part of the required contract. Distinguish mocked results from live verification.
