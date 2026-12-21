@@ -157,7 +157,8 @@
     "handbook-git-worktree@cc-handbook": true,
     "handbook-glab@cc-handbook": true,
     "serverless-eda@aws-skills": true,
-    "aws-iac@aws-skills": true
+    "aws-iac@aws-skills": true,
+    "aws-common@aws-skills": true
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
