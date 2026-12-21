@@ -128,29 +128,51 @@ def build_dolos(repo_root: Path, target: Path) -> None:
         )
         return
 
-    docker = shutil.which("docker")
-    bash = shutil.which("bash")
-    if docker and bash:
-        machine = platform.machine().lower()
-        arch = "arm64" if machine in {"arm64", "aarch64"} else "amd64"
-        system = platform.system().lower()
-        if system not in {"darwin", "linux", "windows"}:
-            raise BootstrapError(f"cannot build Dolos for unsupported platform: {system}")
-        environment = {
-            **os.environ,
-            "GOOS": system,
-            "GOARCH": arch,
-            "BINARY": target.name,
-        }
+    engine = container_engine()
+    if engine:
+        artifact = dolos_artifact()
+        # Call the engine directly with native paths. Going through bash can pick WSL's bash on
+        # Windows, whose /mnt paths Docker Desktop's Windows CLI cannot open.
         subprocess.run(
-            [bash, str(repo_root / "tools" / "dolos" / "build.sh")],
-            cwd=repo_root,
-            env=environment,
-            check=True,
+            [engine, "build", "-t", "dolos-build", str(repo_root / "tools" / "dolos")], check=True
         )
+        created = subprocess.run(
+            [engine, "create", "dolos-build"], capture_output=True, text=True, check=True
+        )
+        container = created.stdout.strip()
+        try:
+            subprocess.run([engine, "cp", f"{container}:/out/{artifact}", str(target)], check=True)
+        finally:
+            subprocess.run([engine, "rm", "-f", container], capture_output=True, check=False)
         return
 
-    raise BootstrapError("cannot build Dolos: install Go 1.26 or newer or provide Docker")
+    raise BootstrapError("cannot build Dolos: install Go 1.26 or newer, or start Docker or Podman")
+
+
+def container_engine() -> str | None:
+    """Return the first installed Docker or Podman CLI whose engine is running."""
+    for name in ("docker", "podman"):
+        engine = shutil.which(name)
+        if (
+            engine
+            and subprocess.run([engine, "info"], capture_output=True, check=False).returncode == 0
+        ):
+            return engine
+    return None
+
+
+def dolos_artifact() -> str:
+    system = platform.system().lower()
+    if system not in {"darwin", "linux", "windows"}:
+        raise BootstrapError(f"cannot build Dolos for unsupported platform: {system}")
+    arch = {"x86_64": "amd64", "amd64": "amd64", "arm64": "arm64", "aarch64": "arm64"}.get(
+        platform.machine().lower()
+    )
+    if arch is None:
+        raise BootstrapError(
+            f"cannot build Dolos for unsupported architecture: {platform.machine()}"
+        )
+    return f"dolos-{system}-{arch}" + (".exe" if system == "windows" else "")
 
 
 def run_unpack(dolos: Path, repo_root: Path, identity: Path) -> None:

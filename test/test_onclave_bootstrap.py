@@ -90,31 +90,32 @@ def test_install_dolos_command_builds_missing_repository_binary(
     assert installed.resolve() == repo / "bin" / "dolos"
 
 
-def test_build_dolos_uses_darwin_docker_target_for_old_go(tmp_path: Path, monkeypatch) -> None:
-    calls: list[tuple[list[str], dict[str, object]]] = []
+def test_build_dolos_uses_docker_directly_for_old_go(tmp_path: Path, monkeypatch) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run(command, **_kwargs):
+        calls.append(command)
+        return MODULE.subprocess.CompletedProcess(command, 0, stdout="cid\n")
 
     monkeypatch.setattr(MODULE, "find_go", lambda: "/usr/bin/go")
     monkeypatch.setattr(MODULE, "go_version", lambda _go: (1, 25))
     monkeypatch.setattr(
-        MODULE.shutil,
-        "which",
-        lambda command: f"/usr/bin/{command}" if command in {"bash", "docker"} else None,
+        MODULE.shutil, "which", lambda command: "/usr/bin/docker" if command == "docker" else None
     )
     monkeypatch.setattr(MODULE.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(MODULE.platform, "machine", lambda: "arm64")
-    monkeypatch.setattr(
-        MODULE.subprocess,
-        "run",
-        lambda command, **kwargs: calls.append((command, kwargs)),
-    )
+    monkeypatch.setattr(MODULE.subprocess, "run", fake_run)
 
-    MODULE.build_dolos(tmp_path, tmp_path / "bin" / "dolos")
+    target = tmp_path / "bin" / "dolos"
+    MODULE.build_dolos(tmp_path, target)
 
-    assert len(calls) == 1
-    command, options = calls[0]
-    assert command == ["/usr/bin/bash", str(tmp_path / "tools" / "dolos" / "build.sh")]
-    assert options["env"]["GOOS"] == "darwin"
-    assert options["env"]["GOARCH"] == "arm64"
+    assert calls == [
+        ["/usr/bin/docker", "info"],
+        ["/usr/bin/docker", "build", "-t", "dolos-build", str(tmp_path / "tools" / "dolos")],
+        ["/usr/bin/docker", "create", "dolos-build"],
+        ["/usr/bin/docker", "cp", "cid:/out/dolos-darwin-arm64", str(target)],
+        ["/usr/bin/docker", "rm", "-f", "cid"],
+    ]
 
 
 def test_build_dolos_rejects_old_go_without_docker(tmp_path: Path, monkeypatch) -> None:

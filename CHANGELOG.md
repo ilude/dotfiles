@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Build Dolos with Docker or Podman directly
+
+- When Go 1.26 or newer is missing, the Onclave bootstrap builds Dolos with the first running Docker or Podman engine, calling it directly with native paths. It no longer runs the build through `bash`, which on Windows could resolve to WSL and hand Docker Desktop `/mnt/c` paths it cannot open. A stopped engine is skipped, unknown CPU architectures are rejected, and the Dockerfile names its base image in full for Podman.
+
 ## 2026-12-21: Drop agent tooling from WSL setup
 
 - WSL setup now covers shell, Git, prompt, editor, and apt tools only. `wsl/install` no longer initializes Onclave, runs Pi, Antigravity, backfill, BWS, or Onclave bootstrap steps, and no longer links Claude, OpenCode, Codex, or herdr configuration. `wsl/packages` no longer installs the Antigravity CLI, Claude Code, or Claude hook dependencies. Existing links in WSL homes are left in place.
