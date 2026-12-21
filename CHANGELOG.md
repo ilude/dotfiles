@@ -155,6 +155,10 @@ The private nightly pilot can request catalog regeneration after merging indepen
 
 - Use a cheap Onclave availability probe and fetch full session details only for rows on the returned page. Allow measured daily session and usage scans under explicit row, byte, memory and time limits. Oversized queries now explain how to narrow the scope. No archive, replay, or retention changes.
 
+## 2026-12-01: Run the daily Pi analytics check from Hermes
+
+- Pin Onclave support for a dedicated signer limited to the existing daily Pi analytics workload. A Hermes script-only job can keep the measurement summaries locally and send private Telegram advisories and recoveries without using the workstation's signing key. The queries, read budgets, and two-failure advisory rule are unchanged.
+
 ## 2026-12-01: Hermes local session analytics
 
 - Document Hermes’s native transcript search and the operator-only `hermes_log_analytics` tool for bounded session, tool-call, and usage reads from local SQLite.
