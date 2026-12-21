@@ -14,6 +14,12 @@ from pathlib import Path
 SKILLS_DIR = Path("pi/profiles/default/skills")
 ORCHESTRATOR_RULE = Path("config/t3-code/antigravity-orchestrator.md")
 YT_SKILL = Path("modules/onclave/extensions/onclave-mcp/skills/yt")
+HOOK_SCRIPT = Path("scripts/damage-control-hook.mjs")
+HOOK_MATCHER = (
+    "run_command|shell_exec|write_file|write_to_file|edit_file|"
+    "replace_file_content|multi_replace_file_content|file_change|code_action|"
+    "read_file|view_file|delete_directory"
+)
 RULE_INCLUDE = re.compile(r"[ \t]*@\[[^\]]*\]\((.+)\)[ \t]*")
 
 
@@ -85,6 +91,29 @@ def merge_skills_config(path: Path, skills_dir: Path, names: list[str]) -> None:
         config["entries"] = entries
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((json.dumps(config, indent=2) + "\n").encode("utf-8"))
+
+
+def merge_hooks_config(path: Path, hook_script: Path) -> None:
+    config = read_json_object(path, optional=True)
+    desired = {
+        "PreToolUse": [
+            {
+                "matcher": HOOK_MATCHER,
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": f'node "{hook_script.as_posix()}" --harness antigravity',
+                        "timeout": 15,
+                    }
+                ],
+            }
+        ]
+    }
+    if config.get("damage-control") == desired:
+        return
+    config["damage-control"] = desired
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(config, indent=2) + "\n").encode("utf-8"))
 
 
 def ensure_rule_include(path: Path, rule: Path) -> None:
@@ -190,6 +219,7 @@ def main() -> int:
         skills_dir = (repo / SKILLS_DIR).resolve()
         names = load_allowlist(allowlist.expanduser(), skills_dir)
         merge_skills_config(home / "config/skills.json", skills_dir, names)
+        merge_hooks_config(home / "config/hooks.json", (repo / HOOK_SCRIPT).resolve())
         ensure_rule_include(home / "GEMINI.md", repo / ORCHESTRATOR_RULE)
         ensure_yt_link(home / "config/skills/yt", repo / YT_SKILL, repo)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

@@ -1695,6 +1695,11 @@ try {
         (Join-Path $BASEDIR 'scripts\antigravity-setup.py')
     )
 
+    Write-Host "`nConfiguring Codex Damage Control hooks..." -ForegroundColor Cyan
+    $null = Invoke-InstallCommand -Name 'Codex Damage Control hooks' -FilePath $python -ArgumentList @(
+        (Join-Path $BASEDIR 'scripts\codex-setup.py')
+    )
+
     # Git Bash prompt (symlinks don't work reliably on Windows without admin)
     Write-Host "`nConfiguring Git Bash prompt..." -ForegroundColor Cyan
     $gitPromptSrc = Join-Path $BASEDIR "config\git\git-prompt.sh"

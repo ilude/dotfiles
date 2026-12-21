@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21: Add Damage Control PreToolUse hooks for Codex and Antigravity
+
+- Add a shared deterministic Damage Control runner ([`scripts/damage-control-hook.mjs`](scripts/damage-control-hook.mjs), [`pi/profiles/default/lib/damage-control/external-hooks.ts`](pi/profiles/default/lib/damage-control/external-hooks.ts)) backed by the default Pi profile policy. Codex enforces hard `block` rules, protected `apply_patch` targets, and repo-root recursive `grep` checks via `deny` with `onFailure: "block"` (Codex `PreToolUse` rejects `ask`); Antigravity enforces hard blocks, `user` confirmation rules via `force_ask`, and protected `read_file`/`view_file` reads while leaving `review` rules silent to avoid prompt spam without a judge.
+- Extend 70 cross-shell and Windows-native `block`/`user` rules in `damage-control-rules.yaml` with `powershell`, and add `~/.codex/hooks.json`, `~/.gemini/config/hooks.json`, and `~/.t3/userdata/providers/antigravity/*/config/hooks.json` to `paths.writeConfirm`.
+- Wire `scripts/antigravity-setup.py`, `scripts/t3-code-setup.mjs`, and new `scripts/codex-setup.py` (called from `install`, `install.ps1`, and `wsl/install`). Codex hook trust is intentionally left unedited; approve the hook once via `/hooks` in Codex. Syncing `hooks.json` into T3's Antigravity profile disables Antigravity as T3's internal text-generation helper. Antigravity user hooks still fail open if `node` crashes or exits non-zero, and T3 `full-access` auto-allows hook `force_ask` prompts.
+
 ## 2026-12-21: Unify global working preferences across harnesses
 
 - Align Pi, Claude Code, Antigravity, Codex, and OpenCode on one shared `# Working preferences` section (including no speculative tests, safeguards, or workflow changes beyond the request and concrete failures) followed only by clearly scoped harness-specific rules.

@@ -135,6 +135,12 @@ if ! "$PYTHON" "$BASEDIR/scripts/antigravity-setup.py"; then
     echo -e "${YELLOW}Warning: Antigravity user configuration failed; continuing${NC}" >&2
 fi
 
+echo ""
+echo -e "${CYAN}Configuring Codex Damage Control hooks...${NC}"
+if ! "$PYTHON" "$BASEDIR/scripts/codex-setup.py"; then
+    echo -e "${YELLOW}Warning: Codex Damage Control hooks failed; continuing${NC}" >&2
+fi
+
 # Install packages if requested
 if [[ "$INSTALL_PACKAGES" == "true" ]]; then
     echo ""

@@ -101,6 +101,14 @@ else
     skipped_steps+=("Antigravity user configuration (failed)")
 fi
 
+current_step="Codex Damage Control hooks"
+if "$PYTHON_BIN" "${BASEDIR}/scripts/codex-setup.py"; then
+    completed_steps+=("Codex Damage Control hooks")
+else
+    echo "Warning: Codex Damage Control hooks failed; continuing" >&2
+    skipped_steps+=("Codex Damage Control hooks (failed)")
+fi
+
 current_step="Git filters"
 if command -v jq &>/dev/null; then
     git config filter.json-sort.clean "jq --sort-keys ."

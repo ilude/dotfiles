@@ -27,6 +27,7 @@ def setup(tmp_path, monkeypatch):
     repo = user_home / "checkout [test]"
     skills = repo / SKILLS_DIR
     config = home / "config/skills.json"
+    hooks = home / "config/hooks.json"
     gemini_md = home / "GEMINI.md"
     yt = home / "config/skills/yt"
     source = repo / YT_SKILL
@@ -66,6 +67,7 @@ def setup(tmp_path, monkeypatch):
         user_home=user_home,
         skills=skills,
         config=config,
+        hooks=hooks,
         gemini_md=gemini_md,
         yt=yt,
         source=source,
@@ -93,6 +95,15 @@ def test_fresh_setup_and_idempotence(setup):
     assert json.loads(setup.config.read_text(encoding="utf-8")) == {
         "entries": [{"path": str(setup.skills), "include_only": ["testing"]}]
     }
+    expected_hook_script = (setup.repo / "scripts/damage-control-hook.mjs").resolve().as_posix()
+    hooks_data = json.loads(setup.hooks.read_text(encoding="utf-8"))
+    assert hooks_data["damage-control"]["PreToolUse"][0]["hooks"] == [
+        {
+            "type": "command",
+            "command": f'node "{expected_hook_script}" --harness antigravity',
+            "timeout": 15,
+        }
+    ]
     expected_include = f"@[T3 Code orchestration](~/checkout [test]/{RULE})\n"
     assert setup.gemini_md.read_bytes() == expected_include.encode()
     assert setup.yt.resolve(strict=True) == setup.source
@@ -100,7 +111,7 @@ def test_fresh_setup_and_idempotence(setup):
         assert setup.yt.lstat().st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
     else:
         assert setup.yt.is_symlink()
-    tracked = [setup.config, setup.gemini_md]
+    tracked = [setup.config, setup.hooks, setup.gemini_md]
     configured = [fingerprint(path) for path in tracked]
     link = setup.yt.lstat()
 
@@ -169,8 +180,27 @@ def test_malformed_skills_config_is_not_overwritten(setup, contents):
     assert result.returncode != 0
     assert str(setup.config) in result.stderr
     assert fingerprint(setup.config) == before
+    assert not setup.hooks.exists()
     assert not setup.gemini_md.exists()
     assert not setup.yt.exists()
+
+
+def test_preserves_unrelated_hooks_and_rejects_malformed_hooks(setup):
+    setup.hooks.parent.mkdir(parents=True, exist_ok=True)
+    user_hook = {"PreToolUse": [{"matcher": "custom", "hooks": [{"command": "echo hi"}]}]}
+    setup.hooks.write_text(json.dumps({"user-hook": user_hook}), encoding="utf-8")
+    result = setup.run()
+    assert result.returncode == 0, result.stderr
+    hooks_data = json.loads(setup.hooks.read_text(encoding="utf-8"))
+    assert hooks_data["user-hook"] == user_hook
+    assert "damage-control" in hooks_data
+
+    setup.hooks.write_bytes(b"{not-json")
+    before = fingerprint(setup.hooks)
+    result = setup.run()
+    assert result.returncode != 0
+    assert str(setup.hooks) in result.stderr
+    assert fingerprint(setup.hooks) == before
 
 
 def test_skips_missing_yt_source_and_uses_native_include_outside_home(setup, tmp_path, monkeypatch):

@@ -63,12 +63,35 @@ python3 scripts/antigravity-setup.py
 ```
 
 The helper adds the [curated Pi skills](../config/antigravity/pi-skills.json) to
-`~/.gemini/config/skills.json` using native absolute paths, includes the
+`~/.gemini/config/skills.json` using native absolute paths, configures the
+[Damage Control `PreToolUse` hook](../scripts/damage-control-hook.mjs) in
+`~/.gemini/config/hooks.json`, includes the
 [orchestrator rules](../config/t3-code/antigravity-orchestrator.md) in
 `~/.gemini/GEMINI.md`, and links `yt` in `~/.gemini/config/skills/` if Onclave is
-initialized. It preserves local rules, unrelated skills, `yt` content, credentials,
-MCP settings, and T3-managed profiles. T3 forwards user rules and skills at
-launch. Rerun the helper after moving the checkout.
+initialized. It preserves local rules, unrelated skills, unrelated hooks, `yt`
+content, credentials, MCP settings, and T3-managed profiles. T3 forwards user
+rules and skills at launch, while `t3-code-setup.mjs` syncs the same
+`damage-control` hook entry into each configured T3 Antigravity profile's
+`config/hooks.json` (which disables Antigravity as an internal T3
+text-generation helper because T3 rejects profiles with non-empty `hooks.json`).
+Rerun the helpers after moving the checkout.
+
+### Codex Damage Control hooks
+
+`install.ps1`, `install`, and `wsl/install` also run:
+
+```sh
+python3 scripts/codex-setup.py
+```
+
+This registers the shared [Damage Control `PreToolUse` hook](../scripts/damage-control-hook.mjs)
+for `Bash|apply_patch` in `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`)
+with `onFailure: "block"`. Setup does not edit `config.toml` or bypass Codex's
+hook-trust gate; run `/hooks` once in Codex to review and approve the hook
+before it executes. Because Codex `PreToolUse` does not support `ask`, the hook
+enforces hard `block` rules, protected paths, and repository-root recursive
+`grep` checks via `deny`, leaving `user` and `review` rules to Codex's own
+mode.
 
 ### Pi provider updates
 

@@ -12,18 +12,21 @@ commands:
     reason: rm recursive on home directory (~) - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: filesystem-delete-home-or-root-env
     action: block
     regex: \brm\s+.*-[rR].*\s+\$\{?HOME\}?(/\*?)?(\s*$|\s+[;&|])
     reason: rm recursive on $HOME - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: filesystem-delete-root
     action: block
     regex: \brm\s+.*-[rR].*\s+/\*?(\s*$|\s+[;&|])
     reason: rm recursive on root (/) - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: filesystem-delete-windows-home-wsl
     action: block
     regex: \brm\s+.*-[rR].*\s+/mnt/c/[Uu]sers(/[^/\s]*)?(/\*?)?(\s*$|\s+[;&|])
@@ -108,18 +111,21 @@ commands:
     reason: git push --force (use --force-with-lease for safer alternative)
     languages:
       - bash
+      - powershell
   - id: git-push-force-short
     action: block
     regex: \bgit\s+push\s+(-[^\s]*)*-f\b
     reason: git push -f (use --force-with-lease for safer alternative)
     languages:
       - bash
+      - powershell
   - id: git-push-force-with-lease
     action: user
     regex: \bgit\s+push\s+.*--force-with-lease
     reason: git push --force-with-lease (rewrites remote history, but with safety check)
     languages:
       - bash
+      - powershell
   - id: git-stash-clear
     action: review
     regex: \bgit\s+stash\s+clear\b
@@ -132,18 +138,21 @@ commands:
     reason: git reflog expire (destroys recovery mechanism)
     languages:
       - bash
+      - powershell
   - id: git-gc-prune-now
     action: block
     regex: \bgit\s+gc\s+.*--prune=now
     reason: git gc --prune=now (can lose dangling commits)
     languages:
       - bash
+      - powershell
   - id: git-rewrite-history
     action: block
     regex: \bgit\s+filter-branch\b
     reason: git filter-branch (rewrites entire history)
     languages:
       - bash
+      - powershell
   - id: git-checkout-discard-worktree
     action: review
     regex: \bgit\s+checkout\s+--\s*\.
@@ -414,18 +423,21 @@ commands:
     reason: aws rds delete-db-instance --skip-final-snapshot (no backup, IRREVERSIBLE)
     languages:
       - bash
+      - powershell
   - id: aws-rds-delete-db-cluster-skip-final-snapshot
     action: block
     regex: \baws\s+rds\s+delete-db-cluster\b.*--skip-final-snapshot
     reason: aws rds delete-db-cluster --skip-final-snapshot (no backup, IRREVERSIBLE)
     languages:
       - bash
+      - powershell
   - id: aws-secretsmanager-delete-secret-force-delete-without-recovery
     action: block
     regex: \baws\s+secretsmanager\s+delete-secret\b.*--force-delete-without-recovery
     reason: aws secretsmanager delete-secret --force-delete-without-recovery (IMMEDIATE, no recovery)
     languages:
       - bash
+      - powershell
   - id: aws-rds-delete-db-instance
     action: review
     regex: \baws\s+rds\s+delete-db-instance\b
@@ -1350,6 +1362,7 @@ commands:
     reason: glab release delete (deletes release, may delete tag with --with-tag)
     languages:
       - bash
+      - powershell
   - id: glab-ssh-key-delete
     action: review
     regex: \bglab\s+ssh-key\s+delete\b
@@ -1386,78 +1399,91 @@ commands:
     reason: npm publish (uploads package to registry, irreversible)
     languages:
       - bash
+      - powershell
   - id: npm-deprecate
     action: user
     regex: \bnpm\s+deprecate\b
     reason: npm deprecate (marks package version as deprecated in registry)
     languages:
       - bash
+      - powershell
   - id: npm-dist-tag-rm
     action: user
     regex: \bnpm\s+dist-tag\s+rm\b
     reason: npm dist-tag rm (removes distribution tag, affects install behavior)
     languages:
       - bash
+      - powershell
   - id: npm-owner-rm
     action: user
     regex: \bnpm\s+owner\s+rm\b
     reason: npm owner rm (removes package owner, revokes publish privileges)
     languages:
       - bash
+      - powershell
   - id: bun-publish
     action: user
     regex: \bbun\s+publish\b
     reason: bun publish (uploads package to npm registry, irreversible)
     languages:
       - bash
+      - powershell
   - id: uv-publish
     action: user
     regex: \buv\s+publish\b
     reason: uv publish (uploads Python package to PyPI, irreversible)
     languages:
       - bash
+      - powershell
   - id: poetry-publish
     action: user
     regex: \bpoetry\s+publish\b
     reason: poetry publish (uploads Python package to PyPI, irreversible)
     languages:
       - bash
+      - powershell
   - id: cargo-publish
     action: user
     regex: \bcargo\s+publish\b
     reason: cargo publish (uploads crate to crates.io, irreversible)
     languages:
       - bash
+      - powershell
   - id: cargo-yank
     action: user
     regex: \bcargo\s+yank\b
     reason: cargo yank (yanks crate version, risks namespace takeover if all versions yanked)
     languages:
       - bash
+      - powershell
   - id: gem-push
     action: user
     regex: \bgem\s+push\b
     reason: gem push (uploads gem to rubygems.org, irreversible)
     languages:
       - bash
+      - powershell
   - id: gem-yank
     action: user
     regex: \bgem\s+yank\b
     reason: gem yank (yanks gem version, risks namespace takeover)
     languages:
       - bash
+      - powershell
   - id: dotnet-nuget-push
     action: user
     regex: \bdotnet\s+nuget\s+push\b
     reason: dotnet nuget push (uploads package to NuGet, irreversible)
     languages:
       - bash
+      - powershell
   - id: dotnet-nuget-delete
     action: user
     regex: \bdotnet\s+nuget\s+delete\b
     reason: dotnet nuget delete (unlists/deletes package from NuGet)
     languages:
       - bash
+      - powershell
   - id: delete-without-where-clause
     action: review
     regex: DELETE\s+FROM\s+\w+\s*;
@@ -1506,192 +1532,224 @@ commands:
     reason: Remove-Item -Recurse on home directory (~) - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-home
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$HOME[/\\]?(\s|$)
     reason: Remove-Item -Recurse on $HOME - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-userprofile
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:USERPROFILE[/\\]?(\s|$)
     reason: Remove-Item -Recurse on $env:USERPROFILE - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-users
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\][Uu]sers[/\\]?[^/\\\s]*['"]?(\s|$)
     reason: Remove-Item -Recurse on C:\Users - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-root
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]?['"]?(\s|$)
     reason: Remove-Item -Recurse on C:\ root - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-windows
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]Windows
     reason: Remove-Item -Recurse on C:\Windows - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-program-files
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]Program Files
     reason: Remove-Item -Recurse on C:\Program Files - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-programdata
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]ProgramData
     reason: Remove-Item -Recurse on C:\ProgramData - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-boot
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]Boot
     reason: Remove-Item -Recurse on C:\Boot - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-recovery
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]Recovery
     reason: Remove-Item -Recurse on C:\Recovery - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-c-system-volume-information
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+['"]?[Cc]:[/\\]System Volume Information
     reason: Remove-Item -Recurse on C:\System Volume Information - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-systemroot
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:SystemRoot
     reason: Remove-Item -Recurse on $env:SystemRoot - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-programfiles
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:ProgramFiles
     reason: Remove-Item -Recurse on $env:ProgramFiles - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-programdata
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:ProgramData
     reason: Remove-Item -Recurse on $env:ProgramData - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-appdata
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:APPDATA
     reason: Remove-Item -Recurse on $env:APPDATA - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-recurse-on-env-localappdata
     action: block
     regex: \bRemove-Item\s+.*-Recurse.*\s+\$env:LOCALAPPDATA
     reason: Remove-Item -Recurse on $env:LOCALAPPDATA - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-users
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\][Uu]sers[/\\]?[^/\\\s]*['"]?(\s|$)
     reason: rd /s on C:\Users - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-root
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]?['"]?(\s|$)
     reason: rd /s on C:\ root - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-windows
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]Windows
     reason: rd /s on C:\Windows - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-program-files
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]Program Files
     reason: rd /s on C:\Program Files - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-programdata
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]ProgramData
     reason: rd /s on C:\ProgramData - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-boot
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]Boot
     reason: rd /s on C:\Boot - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-recovery
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]Recovery
     reason: rd /s on C:\Recovery - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rd-s-on-c-system-volume-information
     action: block
     regex: \brd\s+/s.*\s+['"]?[Cc]:[/\\]System Volume Information
     reason: rd /s on C:\System Volume Information - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-users
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\][Uu]sers[/\\]?[^/\\\s]*['"]?(\s|$)
     reason: rmdir /s on C:\Users - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-root
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]?['"]?(\s|$)
     reason: rmdir /s on C:\ root - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-windows
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]Windows
     reason: rmdir /s on C:\Windows - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-program-files
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]Program Files
     reason: rmdir /s on C:\Program Files - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-programdata
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]ProgramData
     reason: rmdir /s on C:\ProgramData - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-boot
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]Boot
     reason: rmdir /s on C:\Boot - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-recovery
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]Recovery
     reason: rmdir /s on C:\Recovery - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: rmdir-s-on-c-system-volume-information
     action: block
     regex: \brmdir\s+/s.*\s+['"]?[Cc]:[/\\]System Volume Information
     reason: rmdir /s on C:\System Volume Information - CATASTROPHIC
     languages:
       - bash
+      - powershell
   - id: remove-item-with-recurse-flag
     action: review
     regex: \bRemove-Item\s+.*-Recurse
@@ -1752,12 +1810,14 @@ commands:
     reason: icacls granting Everyone full control
     languages:
       - bash
+      - powershell
   - id: icacls-granting-full-control
     action: block
     regex: \bicacls\s+.*\*:F
     reason: icacls granting full control
     languages:
       - bash
+      - powershell
   - id: takeown-with-recursive-flag
     action: review
     regex: \btakeown\s+/[rR]
@@ -1788,6 +1848,7 @@ commands:
     reason: taskkill targeting all processes
     languages:
       - bash
+      - powershell
   - id: kill-alias-with-force
     action: review
     regex: \bkill\s+.*-Force
@@ -1800,24 +1861,28 @@ commands:
     reason: Format-Volume (disk format)
     languages:
       - bash
+      - powershell
   - id: format-command-targeting-drive
     action: block
     regex: "\\bformat\\s+[a-zA-Z]:"
     reason: format command targeting drive
     languages:
       - bash
+      - powershell
   - id: clear-disk
     action: block
     regex: \bClear-Disk
     reason: Clear-Disk (wipe disk)
     languages:
       - bash
+      - powershell
   - id: initialize-disk
     action: block
     regex: \bInitialize-Disk
     reason: Initialize-Disk (can destroy partitions)
     languages:
       - bash
+      - powershell
   - id: clear-history
     action: review
     regex: \bClear-History
@@ -1836,18 +1901,21 @@ commands:
     reason: Removing HKEY_LOCAL_MACHINE registry keys
     languages:
       - bash
+      - powershell
   - id: removing-hkey-local-machine-registry-paths
     action: block
     regex: "\\bRemove-Item\\s+.*HKLM:"
     reason: Removing HKEY_LOCAL_MACHINE registry paths
     languages:
       - bash
+      - powershell
   - id: reg-delete-on-hkey-local-machine
     action: block
     regex: \breg\s+delete\s+HKLM
     reason: reg delete on HKEY_LOCAL_MACHINE
     languages:
       - bash
+      - powershell
   - id: reg-delete-with-force-flag
     action: review
     regex: \breg\s+delete\s+.*\/f
@@ -1860,12 +1928,14 @@ commands:
     reason: environment file access may expose secrets (API keys, passwords)
     languages:
       - bash
+      - powershell
   - id: environment-file-read-write-may-expose-or-modify-secrets
     action: user
     regex: (?:[<>]{1,2}|@)\s*(?:\.env(?!\.(?:example|template|sample|j2))\b|\.env\.(?!example\b|template\b|sample\b|j2\b)[a-zA-Z]+|\w+\.env\b)
     reason: environment file read/write may expose or modify secrets (API keys, passwords)
     languages:
       - bash
+      - powershell
   - id: powershell-recursive-deletion-of-a-system-or-home-path-is-catastrophic
     action: block
     regex: (?:^|[\r\n|;&]\s*)Remove-Item\b(?=[^|;&]*-(?:Recurse|r|rec)\b)(?=[^|;&]*(?:[Cc]:[/\\]?(?:Windows|Users|Program
@@ -1976,6 +2046,9 @@ paths:
     - .claude/settings.local.json
     - .cursor/mcp.json
     - ~/.claude/commands/
+    - ~/.codex/hooks.json
+    - ~/.gemini/config/hooks.json
+    - ~/.t3/userdata/providers/antigravity/*/config/hooks.json
   readConfirm:
     - ~/.ssh/config
     - "*.tfvars"
