@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21: Replace the AWS CDK plugin and fix uvx MCP servers
+
+- Enable `aws-iac@aws-skills` in place of `aws-cdk@aws-skills`, which upstream renamed. It keeps the CDK skill, adds SST v4, and drops the yanked CDK MCP server.
+- `Install-WinGetShims.ps1` removes a same-named `.exe` left in `~/.local/bin`. A stale `uvx.exe` from an old standalone uv install shadowed the `uvx` shim and could not find its `uv.exe`, so every `uvx`-launched MCP server failed to start in Claude Code.
+
 ## 2026-12-21: Build Dolos with Docker or Podman directly
 
 - When Go 1.26 or newer is missing, the Onclave bootstrap builds Dolos with the first running Docker or Podman engine, calling it directly with native paths. It no longer runs the build through `bash`, which on Windows could resolve to WSL and hand Docker Desktop `/mnt/c` paths it cannot open. A stopped engine is skipped, unknown CPU architectures are rejected, and the Dockerfile names its base image in full for Podman.

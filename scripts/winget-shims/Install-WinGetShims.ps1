@@ -121,6 +121,14 @@ foreach ($pkg in $registry) {
         $batShimPath = Join-Path $shimDir "$commandName.bat"
         [System.IO.File]::WriteAllText($batShimPath, $batContent, (New-Object System.Text.UTF8Encoding $false))
 
+        # A leftover standalone launcher (for example uvx.exe from uv's own installer, without
+        # its uv.exe) wins over the .bat shim in Windows lookup and fails to start.
+        $staleExe = Join-Path $shimDir "$commandName.exe"
+        if (Test-Path $staleExe) {
+            Remove-Item -LiteralPath $staleExe -Force
+            Write-Host "  Removed $staleExe, which shadowed the $commandName shim" -ForegroundColor Yellow
+        }
+
         # ------------------------------------------------------------------
         # chmod +x bash shim
         # ------------------------------------------------------------------

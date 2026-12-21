@@ -153,12 +153,12 @@
   },
   "enabledPlugins": {
     "aws-agentic-ai@aws-skills": true,
-    "aws-cdk@aws-skills": true,
     "aws-cost-ops@aws-skills": true,
     "handbook-git-worktree@cc-handbook": true,
     "handbook-glab@cc-handbook": true,
     "serverless-eda@aws-skills": true,
-    "superpowers@superpowers-marketplace": true
+    "superpowers@superpowers-marketplace": true,
+    "aws-iac@aws-skills": true
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
