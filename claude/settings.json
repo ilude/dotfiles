@@ -157,7 +157,6 @@
     "handbook-git-worktree@cc-handbook": true,
     "handbook-glab@cc-handbook": true,
     "serverless-eda@aws-skills": true,
-    "superpowers@superpowers-marketplace": true,
     "aws-iac@aws-skills": true
   },
   "alwaysThinkingEnabled": true,
