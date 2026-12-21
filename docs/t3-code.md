@@ -59,7 +59,7 @@ bypasses the adapter's post-update link refresh.
 including configuration-only runs. To apply just this setup on the T3 host:
 
 ```sh
-python3 scripts/antigravity-setup.py
+python scripts/antigravity-setup.py
 ```
 
 The helper adds the [curated Pi skills](../config/antigravity/pi-skills.json) to
@@ -70,27 +70,19 @@ The helper adds the [curated Pi skills](../config/antigravity/pi-skills.json) to
 `~/.gemini/GEMINI.md`, and links `yt` in `~/.gemini/config/skills/` if Onclave is
 initialized. It preserves local rules, unrelated skills, unrelated hooks, `yt`
 content, credentials, MCP settings, and T3-managed profiles. T3 forwards user
-rules and skills at launch, while `t3-code-setup.mjs` syncs the same
-`damage-control` hook entry into each configured T3 Antigravity profile's
-`config/hooks.json` (which disables Antigravity as an internal T3
-text-generation helper because T3 rejects profiles with non-empty `hooks.json`).
-Rerun the helpers after moving the checkout.
+rules and skills at launch but not hooks, so Antigravity inside T3 runs without
+this hook. Rerun the helper after moving the checkout.
 
 ### Codex Damage Control hooks
 
-`install.ps1`, `install`, and `wsl/install` also run:
-
-```sh
-python3 scripts/codex-setup.py
-```
-
-This registers the shared [Damage Control `PreToolUse` hook](../scripts/damage-control-hook.mjs)
-for `Bash|apply_patch` in `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`)
-with `onFailure: "block"`. Setup does not edit `config.toml` or bypass Codex's
-hook-trust gate; run `/hooks` once in Codex to review and approve the hook
-before it executes. Because Codex `PreToolUse` does not support `ask`, the hook
-enforces hard `block` rules, protected paths, and repository-root recursive
-`grep` checks via `deny`, leaving `user` and `review` rules to Codex's own
+After default Pi setup, `install.ps1` and `install` run
+`python scripts/codex-setup.py`. It registers the shared
+[Damage Control hook](../scripts/damage-control-hook.mjs) for `Bash|apply_patch`
+in `~/.codex/hooks.json` (or `$CODEX_HOME/hooks.json`) with
+`onFailure: "block"`, replacing only its own handler. Codex runs a new or changed
+hook only after you trust it with `/hooks`. Codex hooks cannot ask, so the hook
+denies `block` rules, protected `apply_patch` targets, and repository-root
+recursive `grep`; `user` and `review` rules fall through to Codex's own approval
 mode.
 
 ### Pi provider updates

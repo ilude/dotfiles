@@ -1,6 +1,5 @@
 """T3 runtime state stays local while setup merges portable preferences and Pi."""
 
-import hashlib
 import json
 import shutil
 import subprocess
@@ -287,57 +286,3 @@ def test_invalid_settings_are_not_overwritten(t3_setup, content):
     settings.write_text(content)
     assert run().returncode != 0
     assert settings.read_text() == content
-
-
-def test_non_antigravity_home_creates_no_antigravity_directory(t3_setup):
-    settings, _, run = t3_setup
-    result = run()
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert not (settings.parent / "providers/antigravity").exists()
-
-
-def test_syncs_antigravity_profile_hooks_preserving_unrelated_entries(t3_setup):
-    settings, _, run = t3_setup
-    instance_id = "antigravity"
-    key = hashlib.sha256(instance_id.encode()).hexdigest()
-    hooks_path = settings.parent / "providers/antigravity" / key / "config/hooks.json"
-    hooks_path.parent.mkdir(parents=True)
-    user_hook = {"PreToolUse": [{"matcher": "custom", "hooks": [{"command": "echo keep"}]}]}
-    hooks_path.write_text(json.dumps({"user-hook": user_hook}))
-    settings.write_text(
-        json.dumps({"providerInstances": {instance_id: {"driver": "antigravity", "enabled": True}}})
-    )
-
-    result = run()
-    assert result.returncode == 0, result.stdout + result.stderr
-    data = json.loads(hooks_path.read_text())
-    assert data["user-hook"] == user_hook
-    expected_script = (ROOT / "scripts/damage-control-hook.mjs").resolve().as_posix()
-    assert data["damage-control"]["PreToolUse"][0]["hooks"] == [
-        {
-            "type": "command",
-            "command": f'node "{expected_script}" --harness antigravity',
-            "timeout": 15,
-        }
-    ]
-    before = hooks_path.read_bytes(), hooks_path.stat().st_mtime_ns
-    assert run().returncode == 0
-    assert (hooks_path.read_bytes(), hooks_path.stat().st_mtime_ns) == before
-
-
-def test_malformed_antigravity_hooks_aborts_before_writing_settings(t3_setup):
-    settings, _, run = t3_setup
-    instance_id = "antigravity"
-    key = hashlib.sha256(instance_id.encode()).hexdigest()
-    hooks_path = settings.parent / "providers/antigravity" / key / "config/hooks.json"
-    hooks_path.parent.mkdir(parents=True)
-    hooks_path.write_text("{invalid")
-    original_settings = json.dumps(
-        {"providerInstances": {instance_id: {"driver": "antigravity", "enabled": True}}}
-    )
-    settings.write_text(original_settings)
-
-    result = run()
-    assert result.returncode != 0
-    assert settings.read_text() == original_settings
-    assert hooks_path.read_text() == "{invalid"

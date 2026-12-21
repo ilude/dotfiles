@@ -171,21 +171,7 @@ def test_existing_include_and_semantically_equal_config_are_not_rewritten(setup,
     assert [fingerprint(setup.config), fingerprint(setup.gemini_md)] == before
 
 
-@pytest.mark.parametrize("contents", [b"{invalid", b"[]", b'{"entries": "invalid"}', b'{"x": NaN}'])
-def test_malformed_skills_config_is_not_overwritten(setup, contents):
-    setup.config.parent.mkdir(parents=True)
-    setup.config.write_bytes(contents)
-    before = fingerprint(setup.config)
-    result = setup.run()
-    assert result.returncode != 0
-    assert str(setup.config) in result.stderr
-    assert fingerprint(setup.config) == before
-    assert not setup.hooks.exists()
-    assert not setup.gemini_md.exists()
-    assert not setup.yt.exists()
-
-
-def test_preserves_unrelated_hooks_and_rejects_malformed_hooks(setup):
+def test_preserves_unrelated_hooks(setup):
     setup.hooks.parent.mkdir(parents=True, exist_ok=True)
     user_hook = {"PreToolUse": [{"matcher": "custom", "hooks": [{"command": "echo hi"}]}]}
     setup.hooks.write_text(json.dumps({"user-hook": user_hook}), encoding="utf-8")
@@ -194,13 +180,6 @@ def test_preserves_unrelated_hooks_and_rejects_malformed_hooks(setup):
     hooks_data = json.loads(setup.hooks.read_text(encoding="utf-8"))
     assert hooks_data["user-hook"] == user_hook
     assert "damage-control" in hooks_data
-
-    setup.hooks.write_bytes(b"{not-json")
-    before = fingerprint(setup.hooks)
-    result = setup.run()
-    assert result.returncode != 0
-    assert str(setup.hooks) in result.stderr
-    assert fingerprint(setup.hooks) == before
 
 
 def test_skips_missing_yt_source_and_uses_native_include_outside_home(setup, tmp_path, monkeypatch):

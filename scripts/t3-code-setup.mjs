@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Merge portable preferences and the default Pi integration, never link runtime state.
-import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
@@ -43,59 +42,18 @@ function writeLocalFile(path, serialized, mode = 0o600) {
   }
 }
 
-const ANTIGRAVITY_HOOK_MATCHER =
-  "run_command|shell_exec|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|file_change|code_action|read_file|view_file|delete_directory";
-
-function antigravityProfileKey(instanceId) {
-  return createHash("sha256").update(instanceId).digest("hex");
-}
-
-function planAntigravityHooks(baseDir, instances) {
-  const providerRoot = resolve(baseDir, "userdata", "providers", "antigravity");
-  const instanceIds = new Set();
-  for (const [id, instance] of Object.entries(instances)) {
-    if (object(instance) && instance.driver === "antigravity") instanceIds.add(id);
-  }
-  if (existsSync(resolve(providerRoot, antigravityProfileKey("antigravity")))) {
-    instanceIds.add("antigravity");
-  }
-  if (instanceIds.size === 0) return [];
-  const hookScript = join(root, "scripts", "damage-control-hook.mjs").replaceAll("\\", "/");
-  const desired = {
-    PreToolUse: [
-      {
-        matcher: ANTIGRAVITY_HOOK_MATCHER,
-        hooks: [
-          {
-            type: "command",
-            command: `node "${hookScript}" --harness antigravity`,
-            timeout: 15,
-          },
-        ],
-      },
-    ],
-  };
-  const updates = [];
-  for (const id of instanceIds) {
-    const hooksPath = resolve(providerRoot, antigravityProfileKey(id), "config", "hooks.json");
-    const existing = readJson(hooksPath, {});
-    if (!object(existing)) {
-      throw new Error(`Invalid Antigravity hooks configuration, left unchanged: ${hooksPath}`);
-    }
-    updates.push({ hooksPath, document: { ...existing, "damage-control": desired } });
-  }
-  return updates;
-}
-
 function writeJson(path, value) {
   writeLocalFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-export function installPiAdapterLauncher(baseDir = process.env.T3CODE_HOME || join(homedir(), ".t3")) {
-  const launcher = piAdapterLauncher(baseDir);
+function writeLauncher(launcher) {
   writeLocalFile(launcher.path, launcher.content, 0o700);
   if (process.platform !== "win32") chmodSync(launcher.path, 0o700);
   return launcher.path;
+}
+
+export function installPiAdapterLauncher(baseDir = process.env.T3CODE_HOME || join(homedir(), ".t3")) {
+  return writeLauncher(piAdapterLauncher(baseDir));
 }
 
 const validBindings = value => Array.isArray(value) && value.every(binding =>
@@ -131,7 +89,7 @@ export function configureT3({
   if (!statSync(profile).isDirectory()) throw new Error(`Default Pi profile is unavailable: ${profile}`);
   const launcher = piBinary ? undefined : piAdapterLauncher(baseDir);
   const binary = piBinary ? resolve(piBinary) : launcher.path;
-  if (!isAbsolute(binary) || (piBinary && !statSync(binary).isFile())) throw new Error("Pi binary must be an existing file");
+  if (piBinary && !statSync(binary).isFile()) throw new Error("Pi binary must be an existing file");
   const preferencesDir = join(root, "config", "t3-code");
   const settingsPath = resolve(baseDir, "userdata", "settings.json");
   const clientPath = resolve(baseDir, "userdata", "client-settings.json");
@@ -153,7 +111,6 @@ export function configureT3({
     throw new Error("Invalid T3 settings object, left unchanged");
   }
   const instances = settings.providerInstances ?? {};
-  const antigravityHookUpdates = planAntigravityHooks(baseDir, instances);
   const previous = instances.pi ?? {};
   if (!object(previous) || (previous.driver !== undefined && previous.driver !== "pi") ||
       (previous.config !== undefined && !object(previous.config)) ||
@@ -200,18 +157,12 @@ export function configureT3({
   if (settings.defaultModelSelection === undefined) {
     settings.defaultModelSelection = { instanceId: "pi", model: "default" };
   }
-  if (launcher) installPiAdapterLauncher(baseDir);
+  if (launcher) writeLauncher(launcher);
   writeJson(settingsPath, settings);
   writeJson(clientPath, clientDocument);
   writeJson(bindingsPath, mergedBindings);
-  for (const update of antigravityHookUpdates) {
-    writeJson(update.hooksPath, update.document);
-  }
   console.log(`T3 Code preferences and Pi configured: ${settingsPath}`);
   console.log(`Pi binary: ${binary}\nPi profile: ${profile}`);
-  if (antigravityHookUpdates.length > 0) {
-    console.log(`Antigravity Damage Control hooks synced: ${antigravityHookUpdates.map(u => u.hooksPath).join(", ")}`);
-  }
   console.log(`Pi private environment: ${privateEntries.length} entries applied from the local secrets file; values are not logged.`);
   console.log("Restart T3 when idle to load client preferences. Refresh Pi in Settings > Providers, then start a new thread. Authentication is not verified by setup.");
   return settingsPath;

@@ -125,7 +125,6 @@ commands:
     reason: git push --force-with-lease (rewrites remote history, but with safety check)
     languages:
       - bash
-      - powershell
   - id: git-stash-clear
     action: review
     regex: \bgit\s+stash\s+clear\b
@@ -1399,91 +1398,78 @@ commands:
     reason: npm publish (uploads package to registry, irreversible)
     languages:
       - bash
-      - powershell
   - id: npm-deprecate
     action: user
     regex: \bnpm\s+deprecate\b
     reason: npm deprecate (marks package version as deprecated in registry)
     languages:
       - bash
-      - powershell
   - id: npm-dist-tag-rm
     action: user
     regex: \bnpm\s+dist-tag\s+rm\b
     reason: npm dist-tag rm (removes distribution tag, affects install behavior)
     languages:
       - bash
-      - powershell
   - id: npm-owner-rm
     action: user
     regex: \bnpm\s+owner\s+rm\b
     reason: npm owner rm (removes package owner, revokes publish privileges)
     languages:
       - bash
-      - powershell
   - id: bun-publish
     action: user
     regex: \bbun\s+publish\b
     reason: bun publish (uploads package to npm registry, irreversible)
     languages:
       - bash
-      - powershell
   - id: uv-publish
     action: user
     regex: \buv\s+publish\b
     reason: uv publish (uploads Python package to PyPI, irreversible)
     languages:
       - bash
-      - powershell
   - id: poetry-publish
     action: user
     regex: \bpoetry\s+publish\b
     reason: poetry publish (uploads Python package to PyPI, irreversible)
     languages:
       - bash
-      - powershell
   - id: cargo-publish
     action: user
     regex: \bcargo\s+publish\b
     reason: cargo publish (uploads crate to crates.io, irreversible)
     languages:
       - bash
-      - powershell
   - id: cargo-yank
     action: user
     regex: \bcargo\s+yank\b
     reason: cargo yank (yanks crate version, risks namespace takeover if all versions yanked)
     languages:
       - bash
-      - powershell
   - id: gem-push
     action: user
     regex: \bgem\s+push\b
     reason: gem push (uploads gem to rubygems.org, irreversible)
     languages:
       - bash
-      - powershell
   - id: gem-yank
     action: user
     regex: \bgem\s+yank\b
     reason: gem yank (yanks gem version, risks namespace takeover)
     languages:
       - bash
-      - powershell
   - id: dotnet-nuget-push
     action: user
     regex: \bdotnet\s+nuget\s+push\b
     reason: dotnet nuget push (uploads package to NuGet, irreversible)
     languages:
       - bash
-      - powershell
   - id: dotnet-nuget-delete
     action: user
     regex: \bdotnet\s+nuget\s+delete\b
     reason: dotnet nuget delete (unlists/deletes package from NuGet)
     languages:
       - bash
-      - powershell
   - id: delete-without-where-clause
     action: review
     regex: DELETE\s+FROM\s+\w+\s*;
@@ -1848,7 +1834,6 @@ commands:
     reason: taskkill targeting all processes
     languages:
       - bash
-      - powershell
   - id: kill-alias-with-force
     action: review
     regex: \bkill\s+.*-Force
@@ -1928,14 +1913,12 @@ commands:
     reason: environment file access may expose secrets (API keys, passwords)
     languages:
       - bash
-      - powershell
   - id: environment-file-read-write-may-expose-or-modify-secrets
     action: user
     regex: (?:[<>]{1,2}|@)\s*(?:\.env(?!\.(?:example|template|sample|j2))\b|\.env\.(?!example\b|template\b|sample\b|j2\b)[a-zA-Z]+|\w+\.env\b)
     reason: environment file read/write may expose or modify secrets (API keys, passwords)
     languages:
       - bash
-      - powershell
   - id: powershell-recursive-deletion-of-a-system-or-home-path-is-catastrophic
     action: block
     regex: (?:^|[\r\n|;&]\s*)Remove-Item\b(?=[^|;&]*-(?:Recurse|r|rec)\b)(?=[^|;&]*(?:[Cc]:[/\\]?(?:Windows|Users|Program
@@ -2048,7 +2031,6 @@ paths:
     - ~/.claude/commands/
     - ~/.codex/hooks.json
     - ~/.gemini/config/hooks.json
-    - ~/.t3/userdata/providers/antigravity/*/config/hooks.json
   readConfirm:
     - ~/.ssh/config
     - "*.tfvars"

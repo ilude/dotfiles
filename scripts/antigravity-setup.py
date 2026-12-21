@@ -15,21 +15,13 @@ SKILLS_DIR = Path("pi/profiles/default/skills")
 ORCHESTRATOR_RULE = Path("config/t3-code/antigravity-orchestrator.md")
 YT_SKILL = Path("modules/onclave/extensions/onclave-mcp/skills/yt")
 HOOK_SCRIPT = Path("scripts/damage-control-hook.mjs")
-HOOK_MATCHER = (
-    "run_command|shell_exec|write_file|write_to_file|edit_file|"
-    "replace_file_content|multi_replace_file_content|file_change|code_action|"
-    "read_file|view_file|delete_directory"
-)
+HOOK_MATCHER = "run_command|read_file|view_file|write_file|edit_file"
 RULE_INCLUDE = re.compile(r"[ \t]*@\[[^\]]*\]\((.+)\)[ \t]*")
-
-
-def reject_constant(token: str) -> None:
-    raise ValueError(f"invalid JSON constant: {token}")
 
 
 def read_json_object(path: Path, *, optional: bool = False) -> dict:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_constant)
+        value = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         if optional:
             return {}
@@ -48,13 +40,8 @@ def load_allowlist(path: Path, skills_dir: Path) -> list[str]:
     # agy filters literal directory names even on case-insensitive filesystems.
     directory_names = {item.name for item in skills_dir.iterdir()} if skills_dir.is_dir() else set()
     for name in names:
-        if (
-            not isinstance(name, str)
-            or name in ("", ".", "..")
-            or any(char in name for char in "/\\:\0")
-        ):
-            raise ValueError(f"{path}: expected a literal skill directory name, got {name!r}")
-        if name not in directory_names or not (skills_dir / name / "SKILL.md").is_file():
+        skill = skills_dir / name if isinstance(name, str) else None
+        if skill is None or name not in directory_names or not (skill / "SKILL.md").is_file():
             raise ValueError(f"{path}: missing skill {name!r} in {skills_dir}")
     return names
 

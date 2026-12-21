@@ -16,7 +16,7 @@ REPOSITORIES = {
 VERSION_PATTERN = re.compile(r"^v?(\d+\.\d+\.\d+)$")
 
 
-def latest_version(project: str, *, timeout: float = 10.0) -> string:
+def latest_version(project: str, *, timeout: float = 10.0) -> str:
     repository = REPOSITORIES[project]
     request = urllib.request.Request(
         f"https://api.github.com/repos/{repository}/releases/latest",
@@ -24,7 +24,11 @@ def latest_version(project: str, *, timeout: float = 10.0) -> string:
             "Accept": "application/vnd.github+json",
             "User-Agent": "ilude-dotfiles-version-check",
             "X-GitHub-Api-Version": "2022-11-28",
-            **({"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"} if os.environ.get("GITHUB_TOKEN") else {}),
+            **(
+                {"Authorization": f"Bearer {token}"}
+                if (token := os.environ.get("GITHUB_TOKEN"))
+                else {}
+            ),
         },
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:

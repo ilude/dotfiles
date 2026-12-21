@@ -1,10 +1,12 @@
 # Changelog
 
-## 2026-12-21: Add Damage Control PreToolUse hooks for Codex and Antigravity
+## 2026-12-21: Add Damage Control hooks for Codex and Antigravity
 
-- Add a shared deterministic Damage Control runner ([`scripts/damage-control-hook.mjs`](scripts/damage-control-hook.mjs), [`pi/profiles/default/lib/damage-control/external-hooks.ts`](pi/profiles/default/lib/damage-control/external-hooks.ts)) backed by the default Pi profile policy. Codex enforces hard `block` rules, protected `apply_patch` targets, and repo-root recursive `grep` checks via `deny` with `onFailure: "block"` (Codex `PreToolUse` rejects `ask`); Antigravity enforces hard blocks, `user` confirmation rules via `force_ask`, and protected `read_file`/`view_file` reads while leaving `review` rules silent to avoid prompt spam without a judge.
-- Extend 70 cross-shell and Windows-native `block`/`user` rules in `damage-control-rules.yaml` with `powershell`, and add `~/.codex/hooks.json`, `~/.gemini/config/hooks.json`, and `~/.t3/userdata/providers/antigravity/*/config/hooks.json` to `paths.writeConfirm`.
-- Wire `scripts/antigravity-setup.py`, `scripts/t3-code-setup.mjs`, and new `scripts/codex-setup.py` (called from `install`, `install.ps1`, and `wsl/install`). Codex hook trust is intentionally left unedited; approve the hook once via `/hooks` in Codex. Syncing `hooks.json` into T3's Antigravity profile disables Antigravity as T3's internal text-generation helper. Antigravity user hooks still fail open if `node` crashes or exits non-zero, and T3 `full-access` auto-allows hook `force_ask` prompts.
+- Codex and standalone Antigravity now run the default Pi profile's Damage Control policy before tool calls through [`scripts/damage-control-hook.mjs`](scripts/damage-control-hook.mjs). Codex denies hard blocks, protected `apply_patch` targets, and repository-root recursive `grep`. Antigravity also turns `user` rules into confirmation prompts.
+- Handle the payloads Codex 0.179 and Antigravity actually send: Codex `Bash` and `apply_patch` (`tool_input.command`), and Antigravity `run_command`, `read_file`, `view_file`, `write_file`, and `edit_file`.
+- `install.ps1` and `install` register the Codex hook after default Pi setup; trust it once with `/hooks`. Setup replaces only its own handler and keeps other hooks in the same group. T3's Antigravity profiles are left unhooked.
+- Apply 53 existing `block` rules to PowerShell so the hooks enforce them on Windows, and require confirmation before writing `~/.codex/hooks.json` or `~/.gemini/config/hooks.json`.
+- Share the repository-root grep check between the Claude and external hooks, and fix the return annotation in `scripts/get_latest_agent_version.py`.
 
 ## 2026-12-21: Unify global working preferences across harnesses
 

@@ -1695,11 +1695,6 @@ try {
         (Join-Path $BASEDIR 'scripts\antigravity-setup.py')
     )
 
-    Write-Host "`nConfiguring Codex Damage Control hooks..." -ForegroundColor Cyan
-    $null = Invoke-InstallCommand -Name 'Codex Damage Control hooks' -FilePath $python -ArgumentList @(
-        (Join-Path $BASEDIR 'scripts\codex-setup.py')
-    )
-
     # Git Bash prompt (symlinks don't work reliably on Windows without admin)
     Write-Host "`nConfiguring Git Bash prompt..." -ForegroundColor Cyan
     $gitPromptSrc = Join-Path $BASEDIR "config\git\git-prompt.sh"
@@ -1979,6 +1974,12 @@ try {
         throw "Default Pi setup failed (exit $LASTEXITCODE)"
     }
     Add-InstallResult 'Default Pi setup' UpdatedOrCurrent 'Configuration ready; authentication unverified'
+
+    # The Codex hook imports the Pi profile, so register it only after that profile is installed.
+    Write-Host "`nConfiguring Codex Damage Control hooks..." -ForegroundColor Cyan
+    $null = Invoke-InstallCommand -Name 'Codex Damage Control hooks' -FilePath $python -ArgumentList @(
+        (Join-Path $BASEDIR 'scripts\codex-setup.py')
+    )
 
     Write-Host "`nConfiguring T3 Code provider settings for the default Pi profile..." -ForegroundColor Cyan
     $t3Setup = Join-Path $BASEDIR 'scripts\t3-code-setup.mjs'
