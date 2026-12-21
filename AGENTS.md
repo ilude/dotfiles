@@ -27,7 +27,7 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 ## Install and validate
 
 - See [installation](README.md#installation), [paths](README.md#structure), and [development](README.md#development).
-- Mirror cross-platform Dotbot links in `wsl/install.conf.yaml`; omit Windows-only links such as the PowerShell profile or Windows VS Code paths. Dotbot link defaults require `force: true`, `relink: true`, and `create: true`.
+- Mirror cross-platform Dotbot links in `wsl/install.conf.yaml`; omit Windows-only links such as the PowerShell profile or Windows VS Code paths, and agent tooling (Claude, OpenCode, Codex, herdr). WSL gets shell and editor setup only. Dotbot link defaults require `force: true`, `relink: true`, and `create: true`.
 - Shell files follow [Zsh rules](zsh/AGENTS.md) and the [shell architecture](README.md#shell-architecture).
 - Edit Windows packages in `winget/configuration/{core,work,dev}.dsc.yaml`. Preserve `id: <id>  # <Display Name>` with two spaces before `#` for `install.ps1 -ListPackages`.
 - Use `uv`, `pytest`, and `ruff` for Python; `pyproject.toml` sets a Python 3.9 floor. Use `shellcheck` and `shfmt` for shell.

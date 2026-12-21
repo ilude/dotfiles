@@ -1,6 +1,7 @@
 # WSL-specific dotbot configuration
 # This config is designed to run inside WSL and link to configs from the
 # Windows dotfiles repo mounted at /mnt/c/Users/<user>/.dotfiles
+# Shell and editor setup only; agent tooling is not configured in WSL.
 #
 # KEY: ~/.dotfiles symlinks to the Windows mount so all paths work consistently
 # (e.g., source ~/.dotfiles/zsh-plugins works in both Git Bash and WSL)
@@ -42,24 +43,10 @@
     ~/.config/ohmyposh/prompt.json:
       path: config/ohmyposh/prompt.json
 
-# Herdr config
-- link:
-    ~/.config/herdr/config.toml: config/herdr/config.toml
-
-# Herdr desktop app (separate from the TUI)
-- link:
-    ~/.config/herdr-app: config/herdr-app
-
 # Neovim config
 - link:
     ~/.config/nvim/init.lua:
       path: config/nvim/init.lua
-
-# Claude Code, OpenCode, and Codex config
-- link:
-    ~/.claude: claude
-    ~/.config/opencode: opencode
-    ~/.codex/AGENTS.md: config/codex/AGENTS.md
 
 # SSH keys - share from Windows (optional, uncomment if you want shared keys)
 # Note: Requires WSL to mount Windows drives with metadata enabled

@@ -128,12 +128,6 @@ if ! python3 "$REPO_DIR/scripts/install-forgejo-cli.py"; then
     echo -e "${YELLOW}Warning: Forgejo CLI installation failed; continuing${NC}" >&2
 fi
 
-echo -e "\n${CYAN}Installing Google Antigravity CLI...${NC}"
-# The desktop app runs on the Windows host; WSL gets its own Linux CLI.
-if ! python3 "$REPO_DIR/scripts/install-antigravity.py"; then
-    echo -e "${YELLOW}Warning: Google Antigravity CLI installation failed; continuing${NC}" >&2
-fi
-
 # ============================================================================
 # Dev/Testing tools
 # ============================================================================
@@ -213,54 +207,6 @@ else
     echo -e "  oh-my-posh: ${CYAN}installing to /usr/local/bin...${NC}"
     curl -s https://ohmyposh.dev/install.sh | sudo bash -s -- -d /usr/local/bin >/dev/null 2>&1
     echo -e "  oh-my-posh: ${GREEN}done${NC}"
-fi
-
-# ============================================================================
-# Claude Code - native installer (Bun runtime, no Node.js dependency)
-# ============================================================================
-
-echo -e "\n${CYAN}Installing Claude Code...${NC}"
-
-# Check for a native install, not a Windows shim on /mnt/c/
-CLAUDE_BIN="$HOME/.local/bin/claude"
-if [[ -x "$CLAUDE_BIN" ]] && [[ "$FORCE" != "true" ]]; then
-    echo -e "  claude: ${GREEN}already installed${NC}"
-else
-    echo -e "  claude: ${CYAN}installing...${NC}"
-    curl -fsSL https://claude.ai/install.sh | bash
-    echo -e "  claude: ${GREEN}done${NC}"
-fi
-
-# ============================================================================
-# Claude Code Hook Dependencies
-# ============================================================================
-
-echo -e "\n${CYAN}Installing Claude Code hook dependencies...${NC}"
-
-# format: "pip-package:import_name"
-HOOK_DEPS=("pyyaml:yaml")
-MISSING_DEPS=()
-for item in "${HOOK_DEPS[@]}"; do
-    dep="${item%%:*}"
-    module="${item#*:}"
-    if python3 -c "import ${module}" 2>/dev/null && [[ "$FORCE" != "true" ]]; then
-        echo -e "  ${dep}: ${GREEN}already installed${NC}"
-    else
-        MISSING_DEPS+=("${dep}")
-    fi
-done
-
-if [[ ${#MISSING_DEPS[@]} -gt 0 ]]; then
-    echo -e "  Installing: ${MISSING_DEPS[*]}..."
-    if sudo uv pip install --system --break-system-packages "${MISSING_DEPS[@]}" 2>/dev/null; then
-        for dep in "${MISSING_DEPS[@]}"; do
-            echo -e "  ${dep}: ${GREEN}done${NC}"
-        done
-    else
-        for dep in "${MISSING_DEPS[@]}"; do
-            echo -e "  ${dep}: ${YELLOW}failed${NC}"
-        done
-    fi
 fi
 
 # ============================================================================
@@ -365,7 +311,6 @@ echo "  - fd-find (fd)"
 echo "  - bat (cat replacement)"
 echo "  - oh-my-posh (prompt)"
 echo "  - tmux (terminal multiplexer)"
-echo "  - claude (Claude Code CLI)"
 echo ""
 echo "Next steps:"
 echo "  1. Restart WSL: wsl --shutdown (from Windows)"

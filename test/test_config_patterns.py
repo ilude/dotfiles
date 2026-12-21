@@ -143,18 +143,15 @@ def test_git_ignores_generated_shell_state() -> None:
 
 
 def test_install_conf_wsl_sync() -> None:
-    """WSL mirrors every unconditional cross-platform Dotbot link."""
+    """WSL mirrors every unconditional cross-platform Dotbot link except agent tooling."""
     main_targets = _parse_link_targets_from_yaml(DOTFILES / "install.conf.yaml")
     wsl_targets = _parse_link_targets_from_yaml(DOTFILES / "wsl" / "install.conf.yaml")
 
-    main_unconditional = _unconditional_targets(main_targets)
+    agent_tooling = {"~/.claude", "~/.config/opencode", "~/.codex/AGENTS.md", "~/.config/herdr-app"}
+    main_unconditional = _unconditional_targets(main_targets) - agent_tooling
     wsl_target_names = set(wsl_targets)
 
     assert main_unconditional <= wsl_target_names, (
         f"WSL config missing main links: {sorted(main_unconditional - wsl_target_names)}"
     )
-    assert wsl_target_names - main_unconditional == {
-        "~/.dotfiles",
-        "~/.config/herdr/config.toml",
-        "~/.config/nvim/init.lua",
-    }
+    assert wsl_target_names - main_unconditional == {"~/.dotfiles", "~/.config/nvim/init.lua"}

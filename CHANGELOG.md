@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Drop agent tooling from WSL setup
+
+- WSL setup now covers shell, Git, prompt, editor, and apt tools only. `wsl/install` no longer initializes Onclave, runs Pi, Antigravity, backfill, BWS, or Onclave bootstrap steps, and no longer links Claude, OpenCode, Codex, or herdr configuration. `wsl/packages` no longer installs the Antigravity CLI, Claude Code, or Claude hook dependencies. Existing links in WSL homes are left in place.
+
 ## 2026-12-21: Parse WinGet shim registry with the repository environment
 
 - `Install-WinGetShims.ps1` reads `registry.yaml` through `uv run` in the repository project, which already depends on PyYAML. The installer no longer fails this step when the system Python lacks PyYAML.

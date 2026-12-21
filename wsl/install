@@ -85,11 +85,11 @@ cd "$BASEDIR"
 CONFIG="$BASEDIR/wsl/install.conf.yaml"
 DOTBOT_PATH="$BASEDIR/$DOTBOT_DIR/$DOTBOT_BIN"
 
-# Initialize the submodules needed by Dotbot and the Pi Onclave adapter.
+# Initialize the Dotbot submodule.
 if [[ -d ".git" ]]; then
-    echo -e "${YELLOW}Initializing required submodules...${NC}"
+    echo -e "${YELLOW}Initializing Dotbot submodule...${NC}"
     git submodule sync --quiet --recursive
-    git submodule update --init --recursive "${DOTBOT_DIR}" modules/onclave
+    git submodule update --init --recursive "${DOTBOT_DIR}"
 fi
 
 if [[ ! -f "$DOTBOT_PATH" ]]; then
@@ -107,32 +107,12 @@ else
     exit 1
 fi
 
-"$PYTHON" "$BASEDIR/scripts/pi-launcher-cleanup.py" --root "$BASEDIR"
-
-# Handle ~/.claude - backup if directory, remove to allow symlink
-if [[ -d "$HOME/.claude" && ! -L "$HOME/.claude" ]]; then
-    BACKUP_FILE="$HOME/.claude-backup-$(date +%Y%m%d-%H%M%S).tar.gz"
-    echo -e "${YELLOW}Backing up existing ~/.claude to ${BACKUP_FILE}${NC}"
-    tar -czf "$BACKUP_FILE" -C "$HOME" .claude
-    rm -rf "$HOME/.claude"
-    echo -e "${GREEN}Backup created, removed ~/.claude directory${NC}"
-elif [[ -L "$HOME/.claude" ]]; then
-    # Remove old symlink to allow dotbot to recreate.
-    rm -f "$HOME/.claude"
-fi
-
 echo -e "${CYAN}Running dotbot...${NC}"
 if "$PYTHON" "$DOTBOT_PATH" -d "$BASEDIR" -c "$CONFIG" "${@}"; then
     echo -e "${GREEN}Dotbot completed successfully!${NC}"
 else
     echo -e "${RED}Error: Dotbot failed.${NC}"
     exit 1
-fi
-
-echo ""
-echo -e "${CYAN}Configuring Antigravity user skills and rules...${NC}"
-if ! "$PYTHON" "$BASEDIR/scripts/antigravity-setup.py"; then
-    echo -e "${YELLOW}Warning: Antigravity user configuration failed; continuing${NC}" >&2
 fi
 
 # Install packages if requested
@@ -147,31 +127,6 @@ if [[ "$INSTALL_PACKAGES" == "true" ]]; then
     fi
     bash "$PACKAGES_SCRIPT"
 fi
-
-# The WSL user owns a separate Linux cache and user scheduler. Register only
-# after an available Node/pnpm toolchain can build the worker; never invoke the
-# Windows scheduler from WSL and never fall back to cron.
-echo ""
-echo -e "${CYAN}Setting up Onclave backfill scheduler...${NC}"
-BACKFILL_DIR="$BASEDIR/tools/onclave-backfill"
-BACKFILL_ARTIFACT="$BACKFILL_DIR/dist/tools/onclave-backfill/src/main.js"
-if [[ -f "$BACKFILL_DIR/package.json" ]] && command -v node >/dev/null 2>&1 && command -v pnpm >/dev/null 2>&1; then
-    if pnpm --dir "$BACKFILL_DIR" build && node "$BACKFILL_ARTIFACT" --setup --root "$BASEDIR"; then
-        echo -e "${GREEN}Onclave backfill scheduler registered${NC}"
-    else
-        echo -e "${YELLOW}Warning: Onclave backfill build/scheduler setup failed; automatic backfill is unavailable; continuing${NC}" >&2
-    fi
-else
-    echo -e "${YELLOW}Warning: Node/pnpm or the backfill package is unavailable; automatic backfill is unavailable; continuing${NC}" >&2
-fi
-
-echo ""
-echo -e "${CYAN}Installing Bitwarden Secrets Manager CLI...${NC}"
-"$PYTHON" "$BASEDIR/scripts/install-bws.py"
-
-echo ""
-echo -e "${CYAN}Restoring Onclave private configuration...${NC}"
-"$PYTHON" "$BASEDIR/scripts/onclave-bootstrap.py"
 
 echo ""
 echo -e "${GREEN}=== WSL Setup Complete ===${NC}"

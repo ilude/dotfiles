@@ -55,7 +55,7 @@ bypasses the adapter's post-update link refresh.
 
 ### Antigravity user configuration
 
-`install.ps1`, `install`, and `wsl/install` run the Antigravity setup helper,
+`install.ps1` and `install` run the Antigravity setup helper,
 including configuration-only runs. To apply just this setup on the T3 host:
 
 ```sh

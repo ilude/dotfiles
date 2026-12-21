@@ -96,7 +96,6 @@ installs both where a desktop is available:
 | Windows | `install.ps1` installs both with WinGet. No `-Dev` flag is needed. `-SkipPackages` skips both. |
 | macOS | `./install` uses Homebrew and `Brewfile` for both casks. Homebrew must already be installed; the desktop app requires macOS 13 or later. |
 | Linux (x86-64 and ARM64) | `./install` installs `agy` into `~/.local/bin` and adds the AppImage to the application menu on graphical systems that meet [Google's Linux requirements](https://antigravity.google/download). Headless setup installs only the CLI. |
-| Ubuntu WSL | Windows package setup installs the native Linux CLI in Ubuntu, with the desktop app on the Windows host. From WSL directly, use `./wsl/install --packages` to install the Linux CLI. |
 
 To check your terminal installation, open a fresh terminal and run
 `agy --version`. Run `agy` to sign in if prompted, or open **Google Antigravity**
@@ -276,8 +275,8 @@ Hook rules:
 ### WSL (from Windows)
 
 ```bash
-~/.dotfiles/wsl/install              # Install dotfiles into WSL
-~/.dotfiles/wsl/install --packages   # Also install apt packages
+~/.dotfiles/wsl/install              # Install shell and editor dotfiles into WSL
+~/.dotfiles/wsl/install --packages   # Also install apt packages (no agent tooling)
 ```
 
 ## Windows Requirements
