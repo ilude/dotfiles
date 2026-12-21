@@ -704,7 +704,6 @@ if [[ -z "$HEADLESS" ]]; then
     "${BASEDIR}/scripts/claude-link-setup"
     "${BASEDIR}/scripts/opencode-link-setup"
     "${BASEDIR}/scripts/claude-mcp-setup"
-    "${BASEDIR}/scripts/claude-plugins-setup"
     completed_steps+=("GUI tool setup")
 else
     skipped_steps+=("GUI tool setup (headless)")

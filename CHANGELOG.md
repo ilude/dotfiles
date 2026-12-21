@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21: Maintain the AWS skills marketplace locally
+
+- Vendor the `zxkane/aws-skills` plugin marketplace into `claude/marketplaces/aws-skills/`; upstream has been inactive since 2026-06-15. `UPSTREAM.md` records the source commit and local changes. The first local change fixes the `PreToolUse` hooks in all five AWS skills, which Claude Code dropped because they used permission-rule syntax as the matcher and had no `hooks` array.
+- Declare both plugin marketplaces in `claude/settings.json` `extraKnownMarketplaces`: `aws-skills` as the home-relative local folder and `cc-handbook` as its GitHub repository. Claude Code registers them at session start on every machine.
+- Remove `scripts/claude-plugins-setup`. It expected GitHub sources in `known_marketplaces.json`, which now holds directory sources, and only ran from the Unix installer.
+
 ## 2026-12-21: Replace the AWS CDK plugin and fix uvx MCP servers
 
 - Enable `aws-iac@aws-skills` in place of `aws-cdk@aws-skills`, which upstream renamed. It keeps the CDK skill, adds SST v4, and drops the yanked CDK MCP server.

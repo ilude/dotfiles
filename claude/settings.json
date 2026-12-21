@@ -153,12 +153,26 @@
   },
   "enabledPlugins": {
     "aws-agentic-ai@aws-skills": true,
+    "aws-common@aws-skills": true,
     "aws-cost-ops@aws-skills": true,
-    "handbook-git-worktree@cc-handbook": true,
-    "handbook-glab@cc-handbook": true,
-    "serverless-eda@aws-skills": true,
     "aws-iac@aws-skills": true,
-    "aws-common@aws-skills": true
+    "serverless-eda@aws-skills": true,
+    "handbook-git-worktree@cc-handbook": true,
+    "handbook-glab@cc-handbook": true
+  },
+  "extraKnownMarketplaces": {
+    "aws-skills": {
+      "source": {
+        "source": "directory",
+        "path": "~/.claude/marketplaces/aws-skills"
+      }
+    },
+    "cc-handbook": {
+      "source": {
+        "source": "github",
+        "repo": "NikiforovAll/claude-code-rules"
+      }
+    }
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
