@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Parse WinGet shim registry with the repository environment
+
+- `Install-WinGetShims.ps1` reads `registry.yaml` through `uv run` in the repository project, which already depends on PyYAML. The installer no longer fails this step when the system Python lacks PyYAML.
+
 ## 2026-12-21: Add Damage Control hooks for Codex and Antigravity
 
 - Codex and standalone Antigravity now run the default Pi profile's Damage Control policy before tool calls through [`scripts/damage-control-hook.mjs`](scripts/damage-control-hook.mjs). Codex denies hard blocks, protected `apply_patch` targets, and repository-root recursive `grep`. Antigravity also turns `user` rules into confirmation prompts.

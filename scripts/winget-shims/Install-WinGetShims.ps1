@@ -15,9 +15,10 @@ if (-not (Test-Path $registryPath)) {
     exit 1
 }
 
-$jsonText = Get-Content $registryPath -Raw | python -c "import yaml, json, sys; print(json.dumps(yaml.safe_load(sys.stdin)))"
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+$jsonText = Get-Content $registryPath -Raw | uv run --quiet --project $repoRoot python -c "import yaml, json, sys; print(json.dumps(yaml.safe_load(sys.stdin)))"
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Failed to parse registry.yaml -- is Python with PyYAML installed?"
+    Write-Error "Failed to parse registry.yaml with the repository uv environment"
     exit 1
 }
 
