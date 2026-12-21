@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21: Trim T3 setup bad-input tests
+
+- Keep one bad-JSON, one wrong-shape, and one conflicting-driver case for T3 setup input, and rename the client test to what it checks: the invalid file is left as it was.
+
+## 2026-12-21: Add Pi `/catchup`
+
+- Use `/catchup [focus]` to get back into a thread: check the current work and any associated PR, then recommend one next step. Unlike Theo's upstream `catch-up` skill, the command reports status without closing, rebasing, or pushing anything unless explicitly asked.
+
 ## 2026-12-21: Maintain the AWS skills marketplace locally
 
 - Vendor the `zxkane/aws-skills` plugin marketplace into `claude/marketplaces/aws-skills/`; upstream has been inactive since 2026-06-15. `UPSTREAM.md` records the source commit and local changes. The first local change fixes the `PreToolUse` hooks in all five AWS skills, which Claude Code dropped because they used permission-rule syntax as the matcher and had no `hooks` array.

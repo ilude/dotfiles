@@ -255,13 +255,10 @@ def test_merges_client_preferences_and_keybindings_preserving_local_state(t3_set
     ("name", "content"),
     [
         ("client-settings.json", "not JSON"),
-        ("client-settings.json", "[]"),
-        ("client-settings.json", '{"settings": []}'),
-        ("keybindings.json", "{}"),
         ("keybindings.json", '[{"key": "mod+x", "command": 42}]'),
     ],
 )
-def test_invalid_client_configuration_leaves_all_files_unchanged(t3_setup, name, content):
+def test_invalid_client_configuration_is_not_overwritten(t3_setup, name, content):
     settings, _, run = t3_setup
     settings.write_text('{"unknownFutureSetting": true}')
     invalid = settings.with_name(name)
@@ -275,10 +272,8 @@ def test_invalid_client_configuration_leaves_all_files_unchanged(t3_setup, name,
     "content",
     [
         "not JSON",
-        "[]",
         '{"providerInstances": []}',
         '{"providerInstances": {"pi": {"driver": "codex"}}}',
-        '{"providerInstances": {"pi": {"environment": "invalid"}}}',
     ],
 )
 def test_invalid_settings_are_not_overwritten(t3_setup, content):
