@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21: Fix bugs found in the repo-wide audit
+
+- `wsl/packages` finds `scripts/zsh-plugins` through `DOTFILES_ROOT`. The Windows installer runs a `/tmp` copy of the script, so zsh plugin setup was silently skipped in WSL.
+- The Claude `.claude` permission hook returns the `PermissionRequest` decision format, so it takes effect again. It now approves only file edits whose path is inside a `.claude` folder, not any command that mentions `.claude`.
+- Refresh `opencode/bun.lock` to the declared `@opencode-ai/plugin` 1.18.25 (it pinned 1.1.63) and remove the stray `package-lock.json`.
+- Pi prompt templates no longer treat an apostrophe inside a word as an opening quote, so `/catchup what doesn't work` keeps its arguments.
+- `just update` updates only Dotbot and reruns the installer. It no longer stages, commits and pushes the whole checkout.
+- Correct Pi docs: list `/terra`, describe `/commit` results as reaching the next model turn, point subagent docs at the current provider order, and drop the analytics search deadline and page caps the code no longer has. The Herdr guide links to the plan-history queries instead of repeating them.
+
 ## 2026-12-21: Trim T3 setup bad-input tests
 
 - Keep one bad-JSON, one wrong-shape, and one conflicting-driver case for T3 setup input, and rename the client test to what it checks: the invalid file is left as it was.

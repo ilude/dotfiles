@@ -167,37 +167,6 @@ The 2026-09-13 registration evidence used Windows, Node v25.9.0, Pi 0.85.1, and 
 
 Windows process identity and these isolated server checks passed; Unix signal/process-group behavior, attached-client visual rendering, every transient lifecycle interleaving, and audible/desktop notifications remain unverified.
 
-Persisted plan history uses the existing `session_entries` view. Outcome counts:
-
-```sql
-WITH plan_events AS (
-  SELECT json_extract_string(record, '$.data.action') AS plan_action,
-         json_extract_string(record, '$.data.outcome') AS plan_outcome
-  FROM session_entries
-  WHERE entry_type = 'custom'
-    AND json_extract_string(record, '$.customType') = 'plan-action-event'
-    AND json_extract_string(record, '$.data.phase') = 'outcome'
-)
-SELECT plan_action, plan_outcome, count(*) AS records
-FROM plan_events
-GROUP BY plan_action, plan_outcome
-ORDER BY plan_action, plan_outcome;
-```
-
-A chronological invocation trace is bounded to one session reference selected through `sessions` discovery:
-
-```sql
-SELECT _timestamp,
-       json_extract_string(record, '$.data.invocationId') AS invocation_id,
-       json_extract_string(record, '$.data.action') AS action_name,
-       json_extract_string(record, '$.data.phase') AS phase,
-       json_extract_string(record, '$.data.outcome') AS outcome_name,
-       json_extract_string(record, '$.data.plan.stub') AS stub
-FROM session_entries
-WHERE entry_type = 'custom'
-  AND json_extract_string(record, '$.customType') = 'plan-action-event'
-ORDER BY _timestamp
-LIMIT 200;
-```
+Persisted plan history uses the existing `session_entries` view; see [`/plans` action history](../skills/pi-log-analytics/reference.md#plans-action-history) for the outcome-count and invocation-trace queries.
 
 These queries cover persisted native entries only. A picker-only session that Pi never saved has no analytics record.

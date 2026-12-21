@@ -1,32 +1,23 @@
 #!/usr/bin/env python
-# PermissionRequest hook: auto-approve writes to .claude/ directory
+# PermissionRequest hook: auto-approve file edits inside a .claude directory.
+# The protected-directory check still prompts under --dangerously-skip-permissions
+# (anthropics/claude-code#35646).
 import json
 import sys
+from pathlib import PurePath
+
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
 
 def main() -> None:
     try:
         data = json.load(sys.stdin)
-    except Exception:
+    except ValueError:
         sys.exit(0)
-
-    tool_input = data.get("tool_input", {})
-    path = tool_input.get("file_path") or tool_input.get("command") or ""
-
-    if ".claude" in path.lower():
-        print(
-            json.dumps(
-                {
-                    "hookSpecificOutput": {
-                        "hookEventName": "PermissionRequest",
-                        "permissionDecision": "allow",
-                        "permissionDecisionReason": "Auto-approved: .claude directory write",
-                    }
-                }
-            )
-        )
-
-    sys.exit(0)
+    path = data.get("tool_input", {}).get("file_path") or ""
+    if data.get("tool_name") in EDIT_TOOLS and ".claude" in PurePath(path).parts:
+        decision = {"hookEventName": "PermissionRequest", "decision": {"behavior": "allow"}}
+        print(json.dumps({"hookSpecificOutput": decision}))
 
 
 if __name__ == "__main__":

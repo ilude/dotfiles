@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatPromptTemplateCommand, registerPromptTemplateCommands } from "../lib/prompt-template-commands.ts";
+import { formatPromptTemplateCommand, registerPromptTemplateCommands, parseCommandArgs } from "../lib/prompt-template-commands.ts";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
@@ -43,4 +43,8 @@ it("preserves quoted positional, default, and sliced prompt arguments", async ()
 
 	await commands.get("example")!.handler("\"one value\" two three", { mode: "tui", hasUI: true, ui: { notify: vi.fn(), setStatus: vi.fn() } });
 	expect(sendMessage.mock.calls[0][0].content).toBe("one value|two|two three\n");
+});
+
+it("keeps apostrophes inside words and still groups quoted arguments", () => {
+	expect(parseCommandArgs("what doesn't work \"two words\" 'x y'")).toEqual(["what", "doesn't", "work", "two words", "x y"]);
 });

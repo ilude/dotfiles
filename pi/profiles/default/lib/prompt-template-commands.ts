@@ -20,7 +20,7 @@ export function parseCommandArgs(argsString: string): string[] {
 		if (quote) {
 			if (character === quote) quote = undefined;
 			else current += character;
-		} else if (character === "\"" || character === "'") quote = character;
+		} else if ((character === "\"" || character === "'") && !current) quote = character;
 		else if (/\s/.test(character)) {
 			if (current) { args.push(current); current = ""; }
 		} else current += character;

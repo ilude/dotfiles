@@ -283,8 +283,7 @@ echo -e "  Aliases file: ${GREEN}created${NC}"
 
 echo -e "\n${CYAN}Installing zsh plugins...${NC}"
 
-DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ZSH_PLUGINS_SCRIPT="$DOTFILES_DIR/scripts/zsh-plugins"
+ZSH_PLUGINS_SCRIPT="$REPO_DIR/scripts/zsh-plugins"
 
 if [[ -x "$ZSH_PLUGINS_SCRIPT" ]]; then
     # Source zsh-plugins in bash mode (just clones repos, doesn't source .zsh files)
