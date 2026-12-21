@@ -10,6 +10,7 @@ native catalog. Pi can also use a separately configured `openai-codex` route for
 
 - `/branch [title]`: creates an independent child from the current session leaf and opens it in a new terminal tab; the parent keeps its own session ID and file. Both sessions persist a visible native `session-branch` record containing the parent/child IDs and paths, exact branch-point entry ID and timestamp, and role. The raw records remain excluded from model context. Before each child turn, a stable `session_branch` prompt section identifies its parent and branch point from persisted metadata, including after reload/resume or compaction. It explains that inherited monitoring and reminders remain the parent's responsibility unless the user asks to continue them in the child. Scheduling for the child's own work remains available; no tool gate or history deletion is introduced.
 - `/bro`: sends the plain-language restatement prompt, without additional tools.
+- `/catchup [focus]`: checks where this thread's work and any associated PR stand, then recommends one next step. Reports status without changing anything unless explicitly asked.
 - `/clear`: starts a new session, matching `/new`, and reloads profile resources when the footer shows `[reload]`.
 - `/commit [push]`: directly runs the [private commit workflow](commit.md), without a main-agent tool or prompt. F10 commits; F9 commits and pushes. Ordinary conversational commit/push requests use Git through Bash.
 - `exit` or `/exit`: gracefully quits Pi; Pi prints its built-in resume hint on shutdown.
