@@ -6,6 +6,7 @@
 - `Install-WinGetShims.ps1` removes a same-named `.exe` left in `~/.local/bin`. A stale `uvx.exe` from an old standalone uv install shadowed the `uvx` shim and could not find its `uv.exe`, so every `uvx`-launched MCP server failed to start in Claude Code.
 - Stop enabling `superpowers@superpowers-marketplace`; it is no longer used.
 - Enable `aws-common@aws-skills`. Every installed AWS skill loads its `aws-mcp-setup` skill as a dependency.
+- Ignore all of `claude/state/`, where Claude Code writes runtime files such as `mcp-discover-verdicts.json`.
 
 ## 2026-12-21: Build Dolos with Docker or Podman directly
 
