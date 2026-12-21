@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21: Use native Codex WebSocket recovery
+
+- Pi 1.6 and later retry expired Codex WebSockets on a fresh connection. Remove the older workaround; recovery now follows Pi's configured retry budget and preserves completed tool results.
+- Validate Opus 5.5 cache-write accounting against the running Pi catalog's exact model price rather than the global rate. No pricing or ledger behavior changed.
+- Drop Pi `enabledModels` entries that no longer match an available model, which removed 20 startup warnings.
+
 ## 2026-12-15: Give GPT-6.3 Astra an independent council seat
 
 - Use GPT-6.3 Astra at high effort in place of Sol on routine three-seat councils. High-stakes reviews add Sol as a fourth seat. The low-effort Astra coordinator stays separate from the panel, and existing Opus and Grok routing stays in place.

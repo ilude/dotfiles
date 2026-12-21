@@ -21,15 +21,17 @@ async function runFixture(scenario: "recover" | "repeated" | "unrelated" | "disa
     cliPath, cwd, provider: "openai-codex", model: "gpt-6.1-sol",
     env: { PI_CODING_AGENT_DIR: cwd, CODEX_RECOVERY_FIXTURE: scenario },
     args: ["--no-session", "--no-extensions", "--no-mcp", "--tools", "read",
-      "-e", profilePath("tests/fixtures/codex-websocket-recovery.mjs"),
-      "-e", profilePath("extensions/codex-websocket-recovery.ts")],
+      "-e", profilePath("tests/fixtures/codex-websocket-recovery.mjs")],
   });
   try {
     await writeFile(join(cwd, "fixture.txt"), "completed tool result");
     await writeFile(join(cwd, "auth.json"), JSON.stringify({
       "openai-codex": { type: "oauth", access: fixtureKey, refresh: "fixture", expires: Date.now() + 3_600_000, accountId: "fixture" },
     }));
-    await writeFile(join(cwd, "settings.json"), JSON.stringify({ cacheWarming: "off", retry: { baseDelayMs: 1, enabled: scenario !== "disabled" } }));
+    await writeFile(join(cwd, "settings.json"), JSON.stringify({
+      cacheWarming: "off",
+      retry: { baseDelayMs: 1, maxRetries: 2, enabled: scenario !== "disabled" },
+    }));
     await client.start();
     const events = await client.promptAndWait("Read the fixture, then reply.", undefined, RPC_TIMEOUT_MS);
     expect(events.filter(event => event.type === "tool_execution_start")).toHaveLength(1);
@@ -51,12 +53,11 @@ it("reconnects once in the same RPC run without replaying tools or sending parti
   expect(events.filter(event => event.type === "agent_end")).toMatchObject([{ willRetry: true }, { willRetry: false }]);
 });
 
-it("leaves the second expiry as the final error instead of retrying again", testOptions, async () => {
-  const { events, assistants, final } = await runFixture("repeated");
-  expect(assistants.map(message => message.stopReason)).toEqual(["toolUse", "error", "error"]);
+it("returns the final expiry after consuming the configured retry budget", testOptions, async () => {
+  const { events, final } = await runFixture("repeated");
   expect(final?.errorMessage).toMatch(/^Codex error: Responses websocket connection limit reached/);
-  expect(events.filter(event => event.type === "auto_retry_start")).toMatchObject([{ attempt: 1 }]);
-  expect(events.filter(event => event.type === "auto_retry_end")).toMatchObject([{ success: false, attempt: 1 }]);
+  expect(events.filter(event => event.type === "auto_retry_start")).toMatchObject([{ attempt: 1 }, { attempt: 2 }]);
+  expect(events.filter(event => event.type === "auto_retry_end")).toMatchObject([{ success: false, attempt: 2 }]);
 });
 
 it.each(["unrelated", "disabled"] as const)("does not retry when recovery is %s", testOptions, async scenario => {

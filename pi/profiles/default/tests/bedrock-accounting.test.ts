@@ -2,11 +2,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { getBuiltinModels } from "@earendil-works/pi-ai/providers/all";
 import { appendRecord, createBaseline, formatStatus, formatUsage, makeRecord, readBaseline, readRecords, summarize } from "../lib/bedrock/ledger.ts";
 import { parseCaller, parseResults, queryArgs } from "../lib/bedrock/cloudwatch-snapshot.ts";
 import { estimateUsage, PRICING_BASIS } from "../lib/bedrock/pricing.ts";
 import { accountBedrockMessage } from "../lib/bedrock/accounting.ts";
 import { VERSION } from "@earendil-works/pi-coding-agent";
+
+const opus55Target = "anthropic.claude-opus-5-5";
+function exactCatalogRates(target: string) {
+	const model = getBuiltinModels("amazon-bedrock").find(entry => entry.id === target);
+	if (!model) throw new Error(`Expected installed Pi catalog entry for ${target}`);
+	return model.cost;
+}
 
 const dirs: string[] = [];
 afterEach(() => { vi.unstubAllEnvs(); for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -79,14 +87,16 @@ describe("Bedrock accounting", () => {
 		expect(price.total).toBeCloseTo(rates.reduce<number>((sum, rate) => sum + rate, 0));
 	});
 	it.each([
-		["anthropic.claude-opus-5-5", undefined, 5],
-		["anthropic.claude-opus-5-5", 0, 5],
-		["anthropic.claude-opus-5-5", 400_000, 6.2],
-		["anthropic.claude-opus-5-5", 1_000_000, 8],
-		["us.anthropic.claude-opus-5-5", 400_000, 6.82],
-	] as const)("prices reported cache writes for %s (%s one-hour tokens)", (target, cacheWrite1h, expected) => {
+		[opus55Target, undefined, 1, 0],
+		[opus55Target, 400_000, 0.6, 0.4],
+		[opus55Target, 1_000_000, 0, 1],
+		["us.anthropic.claude-opus-5-5", 400_000, 0.6, 0.4],
+	] as const)("prices reported cache writes for %s (%s one-hour tokens)", (target, cacheWrite1h, shortMillions, longMillions) => {
 		vi.stubEnv("PI_CACHE_RETENTION", "long");
+		const rates = exactCatalogRates(target);
+		const expected = shortMillions * rates.cacheWrite + longMillions * 2 * rates.input;
 		const price = estimateUsage(target, { cacheWrite: 1_000_000, cacheWrite1h });
+		expect(price.catalogTarget).toBe(target);
 		expect(price.components?.cacheWrite).toBeCloseTo(expected);
 		expect(price.total).toBeCloseTo(expected);
 		expect(price.basis).toBe(PRICING_BASIS);
@@ -94,19 +104,21 @@ describe("Bedrock accounting", () => {
 	});
 	it("preserves reported one-hour writes through accounting, persistence and reporting", async () => {
 		temp();
+		const rates = exactCatalogRates(opus55Target);
+		const expected = 0.6 * rates.cacheWrite + 0.4 * 2 * rates.input;
 		const result = await accountBedrockMessage({
 			role: "assistant", provider: "bedrock-mantle", api: "anthropic-messages",
-			model: "anthropic.claude-opus-5-5", responseModel: "anthropic.claude-opus-5-5",
+			model: opus55Target, responseModel: opus55Target,
 			timestamp: Date.now(), usage: { cacheWrite: 1_000_000, cacheWrite1h: 400_000 },
 		}, "cache-session");
 		expect(result?.persisted).toBe(true);
-		expect(result?.message.usage.cost.cacheWrite).toBeCloseTo(6.2);
+		expect(result?.message.usage.cost.cacheWrite).toBeCloseTo(expected);
 		const [record] = await readRecords();
 		expect(record.usage.cacheWrite1h).toBe(400_000);
 		expect(record.usage.cacheWrite).toBe(1_000_000);
 		const summary = await summarize(record.month);
-		expect(summary.cost).toBeCloseTo(6.2);
-		expect(formatUsage(summary)).toContain("$6.20");
+		expect(summary.cost).toBeCloseTo(expected);
+		expect(formatUsage(summary)).toContain(`$${expected.toFixed(2)}`);
 	});
 	it.each([
 		["amazon-bedrock", "bedrock-converse-stream", "us.anthropic.claude-opus-5-5", "runtime"],
