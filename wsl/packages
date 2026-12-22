@@ -44,8 +44,11 @@ APT_PACKAGES=(
     shellcheck shfmt bats
 )
 
+sudo apt-get update
+sudo apt-get install -y "${APT_PACKAGES[@]}"
+
+# eza comes from its own repository; the base install above provides wget and gpg.
 if ! command_exists eza || [[ "$FORCE" == true ]]; then
-    # Add eza repository if not present
     if [[ ! -f /etc/apt/sources.list.d/gierens.list ]]; then
         echo -e "  Adding eza repository..."
         sudo mkdir -p /etc/apt/keyrings
@@ -53,11 +56,9 @@ if ! command_exists eza || [[ "$FORCE" == true ]]; then
         echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
         sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
     fi
-    APT_PACKAGES+=(eza)
+    sudo apt-get update
+    sudo apt-get install -y eza
 fi
-
-sudo apt-get update
-sudo apt-get install -y "${APT_PACKAGES[@]}"
 
 # ============================================================================
 # Forgejo CLI (upstream binaries also support Ubuntu releases without its apt package)
