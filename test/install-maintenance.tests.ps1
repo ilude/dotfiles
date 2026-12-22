@@ -189,7 +189,6 @@ Describe 'Managed tooling and entrypoint controls' {
 
     It 'skips package maintenance and Pi global updates when requested' {
         Mock Install-Packages { throw 'must not maintain packages' }
-        Mock Configure-Rclone { throw 'must not configure package secrets' }
         Mock Update-InstallPath { throw 'must not refresh package PATH' }
         Mock Get-Command { throw 'must not resolve package commands' }
         Invoke-InstallerPackageUpdates -SkipPackages
@@ -202,11 +201,9 @@ Describe 'Managed tooling and entrypoint controls' {
     It 'always performs package maintenance on a normal run rather than consulting a lock timestamp' {
         Mock Install-Packages { return $false }
         Mock Update-InstallPath {}
-        Mock Configure-Rclone {}
         Invoke-InstallerPackageUpdates -Work
         Assert-MockCalled Install-Packages -Scope It -Times 1 -Exactly -ParameterFilter { $Work -and -not $Dev }
         Assert-MockCalled Update-InstallPath -Scope It -Times 1 -Exactly
-        Assert-MockCalled Configure-Rclone -Scope It -Times 1 -Exactly
     }
 
     It 'records a missing pnpm as a failed Pi update' {

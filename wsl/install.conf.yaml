@@ -47,10 +47,3 @@
 - link:
     ~/.config/nvim/init.lua:
       path: config/nvim/init.lua
-
-# SSH keys - share from Windows (optional, uncomment if you want shared keys)
-# Note: Requires WSL to mount Windows drives with metadata enabled
-# - link:
-#     ~/.ssh:
-#       path: /mnt/c/Users/mglenn/.ssh
-#       force: false

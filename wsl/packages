@@ -36,87 +36,28 @@ command_exists() {
     command -v "$1" &>/dev/null
 }
 
-package_installed() {
-    dpkg -l "$1" 2>/dev/null | grep -q "^ii"
-}
+echo -e "\n${CYAN}Installing system packages...${NC}"
 
-install_if_missing() {
-    local pkg="$1"
-    local name="${2:-$pkg}"
+APT_PACKAGES=(
+    zsh git curl wget unzip build-essential gpg golang-go ca-certificates jq tmux python3-pip
+    ripgrep fd-find bat age fzf btop tldr
+    shellcheck shfmt bats
+)
 
-    if package_installed "$pkg" && [[ "$FORCE" != "true" ]]; then
-        echo -e "  ${name}: ${GREEN}already installed${NC}"
-        return 0
+if ! command_exists eza || [[ "$FORCE" == true ]]; then
+    # Add eza repository if not present
+    if [[ ! -f /etc/apt/sources.list.d/gierens.list ]]; then
+        echo -e "  Adding eza repository..."
+        sudo mkdir -p /etc/apt/keyrings
+        wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc | sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg 2>/dev/null
+        echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
+        sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
     fi
-
-    echo -e "  ${name}: ${CYAN}installing...${NC}"
-    sudo apt-get install -y "$pkg" >/dev/null 2>&1
-    echo -e "  ${name}: ${GREEN}done${NC}"
-}
-
-# ============================================================================
-# System Update (only if needed)
-# ============================================================================
-
-echo -e "\n${CYAN}Checking system packages...${NC}"
-
-# Only update if cache is older than 1 hour
-APT_CACHE="/var/cache/apt/pkgcache.bin"
-if [[ ! -f "$APT_CACHE" ]] || [[ $(find "$APT_CACHE" -mmin +60 2>/dev/null) ]]; then
-    echo -e "  Updating package cache..."
-    sudo apt-get update >/dev/null 2>&1
-else
-    echo -e "  Package cache: ${GREEN}up to date${NC}"
+    APT_PACKAGES+=(eza)
 fi
 
-# ============================================================================
-# Core Packages
-# ============================================================================
-
-echo -e "\n${CYAN}Core packages...${NC}"
-
-CORE_PACKAGES=(
-    "zsh:Zsh shell"
-    "git:Git"
-    "curl:curl"
-    "wget:wget"
-    "unzip:unzip"
-    "build-essential:Build tools"
-    "gpg:GPG"
-    "golang-go:Go"
-    "ca-certificates:CA certificates"
-    "jq:jq (JSON processor)"
-    "tmux:tmux (terminal multiplexer)"
-    "python3-pip:pip (Python package manager)"
-)
-
-for item in "${CORE_PACKAGES[@]}"; do
-    pkg="${item%%:*}"
-    name="${item#*:}"
-    install_if_missing "$pkg" "$name"
-done
-
-# ============================================================================
-# Modern CLI Tools (from apt)
-# ============================================================================
-
-echo -e "\n${CYAN}Modern CLI tools...${NC}"
-
-CLI_PACKAGES=(
-    "ripgrep:ripgrep (rg)"
-    "fd-find:fd-find (fd)"
-    "bat:bat (cat replacement)"
-    "age:age (file encryption)"
-    "fzf:fzf (fuzzy finder)"
-    "btop:btop (system monitor)"
-    "tldr:tldr (man pages)"
-)
-
-for item in "${CLI_PACKAGES[@]}"; do
-    pkg="${item%%:*}"
-    name="${item#*:}"
-    install_if_missing "$pkg" "$name"
-done
+sudo apt-get update
+sudo apt-get install -y "${APT_PACKAGES[@]}"
 
 # ============================================================================
 # Forgejo CLI (upstream binaries also support Ubuntu releases without its apt package)
@@ -126,45 +67,6 @@ echo -e "\n${CYAN}Installing Forgejo CLI...${NC}"
 REPO_DIR="${DOTFILES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 if ! python3 "$REPO_DIR/scripts/install-forgejo-cli.py"; then
     echo -e "${YELLOW}Warning: Forgejo CLI installation failed; continuing${NC}" >&2
-fi
-
-# ============================================================================
-# Dev/Testing tools
-# ============================================================================
-
-echo -e "\n${CYAN}Dev/Testing tools...${NC}"
-
-DEV_PACKAGES=(
-    "shellcheck:shellcheck (shell linter)"
-    "shfmt:shfmt (shell formatter)"
-    "bats:bats (bash testing)"
-)
-
-for item in "${DEV_PACKAGES[@]}"; do
-    pkg="${item%%:*}"
-    name="${item#*:}"
-    install_if_missing "$pkg" "$name"
-done
-
-# ============================================================================
-# eza (requires external repository)
-# ============================================================================
-
-echo -e "\n${CYAN}Installing eza...${NC}"
-
-if command_exists eza && [[ "$FORCE" != "true" ]]; then
-    echo -e "  eza: ${GREEN}already installed${NC}"
-else
-    # Add eza repository if not present
-    if [[ ! -f /etc/apt/sources.list.d/gierens.list ]]; then
-        echo -e "  Adding eza repository..."
-        sudo mkdir -p /etc/apt/keyrings
-        wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc | sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg 2>/dev/null
-        echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | sudo tee /etc/apt/sources.list.d/gierens.list >/dev/null
-        sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
-        sudo apt-get update >/dev/null 2>&1
-    fi
-    install_if_missing "eza" "eza (modern ls)"
 fi
 
 # ============================================================================
@@ -256,26 +158,6 @@ WSLCONF
     echo -e "  wsl.conf: ${GREEN}configured${NC}"
     echo -e "  ${YELLOW}Note: Restart WSL for wsl.conf changes to take effect${NC}"
 fi
-
-# ============================================================================
-# Create shell aliases for Ubuntu package naming
-# ============================================================================
-
-echo -e "\n${CYAN}Setting up aliases...${NC}"
-
-ALIASES_FILE="$HOME/.local/share/wsl-aliases.sh"
-mkdir -p "$(dirname "$ALIASES_FILE")"
-
-cat > "$ALIASES_FILE" <<'ALIASES'
-# Ubuntu package name aliases (fd-find -> fd, batcat -> bat)
-# Source this from .zshrc or .bashrc
-
-# Only create aliases if the Ubuntu-named binaries exist
-command -v fdfind &>/dev/null && ! command -v fd &>/dev/null && alias fd='fdfind'
-command -v batcat &>/dev/null && ! command -v bat &>/dev/null && alias bat='batcat'
-ALIASES
-
-echo -e "  Aliases file: ${GREEN}created${NC}"
 
 # ============================================================================
 # Zsh Plugins

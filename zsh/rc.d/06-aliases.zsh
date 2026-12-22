@@ -1,63 +1,65 @@
 # Aliases (interactive shells)
 
-# Coding agent wrappers
-claude() { command claude "$@"; }
-opencode() { command opencode "$@"; }
-pi() {
-    # The separate Bash process resolves the real Pi binary, not this function.
-    command bash "${ZDOTDIR:-$HOME}/.dotfiles/scripts/pi-profile-launch" "$@"
-}
+if ! is_wsl; then
+    # Coding agent wrappers
+    claude() { command claude "$@"; }
+    opencode() { command opencode "$@"; }
+    pi() {
+        # The separate Bash process resolves the real Pi binary, not this function.
+        command bash "${ZDOTDIR:-$HOME}/.dotfiles/scripts/pi-profile-launch" "$@"
+    }
 
-# Claude Code YOLO mode
-_run_claude() {
-    local claude_bin
-    claude_bin="$(whence -p claude 2>/dev/null)" || return 127
+    # Claude Code YOLO mode
+    _run_claude() {
+        local claude_bin
+        claude_bin="$(whence -p claude 2>/dev/null)" || return 127
 
-    # Native Windows executables (WinGet's claude.exe) run directly; handing
-    # an EXE to bun makes bun lex MZ-header bytes as JS and emits gibberish.
-    if [[ "$claude_bin" == *.exe ]]; then
+        # Native Windows executables (WinGet's claude.exe) run directly; handing
+        # an EXE to bun makes bun lex MZ-header bytes as JS and emits gibberish.
+        if [[ "$claude_bin" == *.exe ]]; then
+            command "$claude_bin" "$@"
+            return
+        fi
+
+        if (( ${+commands[node]} )); then
+            command "$claude_bin" "$@"
+            return
+        fi
+
+        if (( ${+commands[bun]} )); then
+            bun "$claude_bin" "$@"
+            return
+        fi
+
         command "$claude_bin" "$@"
-        return
-    fi
+    }
 
-    if (( ${+commands[node]} )); then
-        command "$claude_bin" "$@"
-        return
-    fi
+    ccyl() {
+        local bedrock=0
+        if [[ "$1" == -b || "$1" == --bedrock ]]; then
+            bedrock=1
+            shift
+        fi
+        clear
+        printf '\033]0;%s\007' "${PWD:t}"
+        if (( bedrock )); then
+            DOTFILES_CLAUDE_PROVIDER=bedrock CLAUDE_CODE_USE_BEDROCK=1 AWS_REGION=us-east-2 ANTHROPIC_DEFAULT_OPUS_MODEL='us.anthropic.claude-opus-5-5[1m]' \
+                _run_claude --dangerously-skip-permissions --chrome "$@"
+        else
+            ( unset CLAUDE_CODE_USE_BEDROCK ANTHROPIC_MODEL ANTHROPIC_DEFAULT_OPUS_MODEL \
+                  ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL ANTHROPIC_SMALL_FAST_MODEL
+              DOTFILES_CLAUDE_PROVIDER=subscription _run_claude --dangerously-skip-permissions --chrome "$@" )
+        fi
+    }
+    claude-install() {
+        if [[ "$OSTYPE" == "darwin"* ]] && (( ${+commands[brew]} )); then
+            brew install --cask claude-code
+            return
+        fi
 
-    if (( ${+commands[bun]} )); then
-        bun "$claude_bin" "$@"
-        return
-    fi
-
-    command "$claude_bin" "$@"
-}
-
-ccyl() {
-    local bedrock=0
-    if [[ "$1" == -b || "$1" == --bedrock ]]; then
-        bedrock=1
-        shift
-    fi
-    clear
-    printf '\033]0;%s\007' "${PWD:t}"
-    if (( bedrock )); then
-        DOTFILES_CLAUDE_PROVIDER=bedrock CLAUDE_CODE_USE_BEDROCK=1 AWS_REGION=us-east-2 ANTHROPIC_DEFAULT_OPUS_MODEL='us.anthropic.claude-opus-5-5[1m]' \
-            _run_claude --dangerously-skip-permissions --chrome "$@"
-    else
-        ( unset CLAUDE_CODE_USE_BEDROCK ANTHROPIC_MODEL ANTHROPIC_DEFAULT_OPUS_MODEL \
-              ANTHROPIC_DEFAULT_SONNET_MODEL ANTHROPIC_DEFAULT_HAIKU_MODEL ANTHROPIC_SMALL_FAST_MODEL
-          DOTFILES_CLAUDE_PROVIDER=subscription _run_claude --dangerously-skip-permissions --chrome "$@" )
-    fi
-}
-claude-install() {
-    if [[ "$OSTYPE" == "darwin"* ]] && (( ${+commands[brew]} )); then
-        brew install --cask claude-code
-        return
-    fi
-
-    curl -fsSL https://claude.ai/install.sh | bash
-}
+        curl -fsSL https://claude.ai/install.sh | bash
+    }
+fi
 
 # NixOS
 alias nix-gc='nix-store --gc'

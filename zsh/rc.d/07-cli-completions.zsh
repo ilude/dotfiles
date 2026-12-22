@@ -20,9 +20,6 @@ if (( ${+commands[tailscale]} )); then
     source <(tailscale completion zsh 2>/dev/null)
 fi
 
-# docker - skip docker info check (too slow), lazy load instead
-# Run: _init_docker_completion to enable if needed
-
 # fzf key bindings and completion
 if (( ${+commands[fzf]} )); then
     # Try common fzf completion locations

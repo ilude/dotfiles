@@ -103,7 +103,7 @@ from your application menu to use the desktop app. Setup does not sign in for
 you. See [Google's authentication guide](https://antigravity.google/docs/install)
 for supported personal and work sign-in options.
 
-The Windows, macOS/Linux, and WSL installers also run
+The Windows and macOS/Linux installers also run
 [`antigravity-setup.py`](scripts/antigravity-setup.py) to configure the current
 user's `~/.gemini`, even when package installation is skipped. This adds the
 [curated Pi skills](config/antigravity/pi-skills.json), the T3 orchestrator rule

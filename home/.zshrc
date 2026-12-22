@@ -13,7 +13,7 @@ fi
 
 # Disable Git Bash/MSYS path conversion for Docker/Ansible volume paths.
 # Prevents /workspace from becoming C:/Program Files/Git/workspace.
-if command -v uname >/dev/null 2>&1 && uname -s | grep -qiE '^(MINGW|MSYS|CYGWIN)'; then
+if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
     export MSYS_NO_PATHCONV="${MSYS_NO_PATHCONV:-1}"
 fi
 
@@ -74,9 +74,5 @@ debug_report
 # broot launcher (sourced only if present)
 [[ -f "${ZDOTDIR:-$HOME}/.config/broot/launcher/bash/br" ]] && source "${ZDOTDIR:-$HOME}/.config/broot/launcher/bash/br"
 
-# bun completions
-[ -s "/root/.bun/_bun" ] && source "/root/.bun/_bun"
-
 # bun
 export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"

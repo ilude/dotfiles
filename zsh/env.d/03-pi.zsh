@@ -1,5 +1,7 @@
 # Pi defaults
 
+[[ -n "$IS_WSL" ]] && return
+
 # Default to short prompt caching (five minutes for Claude), preserving overrides.
 export PI_CACHE_RETENTION="${PI_CACHE_RETENTION:-short}"
 

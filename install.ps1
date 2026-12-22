@@ -265,71 +265,6 @@ function Write-GitBashPath {
     Write-Host "  PATH config: generated ($($filteredPaths.Count) paths)" -ForegroundColor Green
 }
 
-function Configure-Rclone {
-    # Configure rclone for MinIO access
-    # Reads MINIO_* vars from .env and creates rclone.conf
-
-    $rcloneDir = "$env:APPDATA\rclone"
-    $rcloneConf = "$rcloneDir\rclone.conf"
-    $secretsFile = "$env:USERPROFILE\.dotfiles\.env"
-
-    if (-not (Test-Path $secretsFile)) {
-        $secretsFile = "$env:USERPROFILE\.dotfiles\.secrets"
-    }
-
-    if (-not (Test-Path $secretsFile)) {
-        Write-Host "  .env file not found, skipping rclone config" -ForegroundColor Yellow
-        return
-    }
-
-    # Parse MINIO vars from .env (bash format)
-    $secrets = Get-Content $secretsFile -Raw
-    $scheme = if ($secrets -match 'MINIO_URL=(https?)://') { $matches[1] } else { 'http' }
-    $endpoint = if ($secrets -match 'MINIO_URL=(?:https?://)?([^\r\n]+)') { $matches[1] } else { $null }
-    $accessKey = if ($secrets -match 'MINIO_ACCESS_KEY=([^\r\n]+)') { $matches[1] } else { $null }
-    $secretKey = if ($secrets -match 'MINIO_SECRET_KEY=([^\r\n]+)') { $matches[1] } else { $null }
-
-    # Strip surrounding quotes from values (bash-style .env may quote them)
-    $endpoint = $endpoint -replace '^["'']+|["'']+$', ''
-    $accessKey = $accessKey -replace '^["'']+|["'']+$', ''
-    $secretKey = $secretKey -replace '^["'']+|["'']+$', ''
-
-    if (-not ($endpoint -and $accessKey -and $secretKey)) {
-        Write-Host "  MINIO credentials not found in .env, skipping rclone config" -ForegroundColor Yellow
-        return
-    }
-
-    # Create rclone directory
-    if (-not (Test-Path $rcloneDir)) {
-        New-Item -ItemType Directory -Path $rcloneDir -Force | Out-Null
-    }
-
-    # Build config content
-    $configContent = @"
-[onclave]
-type = s3
-provider = Minio
-env_auth = false
-access_key_id = $accessKey
-secret_access_key = $secretKey
-endpoint = ${scheme}://$endpoint
-acl = private
-"@
-
-    # Check if config already exists and matches
-    if (Test-Path $rcloneConf) {
-        $existing = Get-Content $rcloneConf -Raw
-        if ($existing -match '\[onclave\]' -and $existing -match [regex]::Escape($endpoint)) {
-            Write-Host "  rclone config: already configured" -ForegroundColor DarkGray
-            return
-        }
-    }
-
-    # Write config
-    $configContent | Set-Content $rcloneConf -Force
-    Write-Host "  rclone config: created $rcloneConf" -ForegroundColor Green
-}
-
 function Invoke-WingetConfigure {
     param(
         [Parameter(Mandatory)][string]$GroupName,
@@ -1180,34 +1115,6 @@ function Install-PackageTooling {
         Remove-Item $t3Installer -Force -ErrorAction SilentlyContinue
     }
 
-    # WinGet Links setup (some packages don't auto-create symlinks)
-    Write-Host "`n--- WinGet Links ---" -ForegroundColor Cyan
-    $null = Ensure-WinGetLinksInPath
-
-    # Packages that need manual symlinks in WinGet Links
-    $wingetLinks = @(
-        @{ PackageId = 'Oven-sh.Bun'; ExeName = 'bun.exe'; RelativePath = 'bun-windows-x64' },
-        @{ PackageId = 'cURL.cURL'; ExeName = 'curl.exe'; RelativePath = '' },  # Version in path, uses recursive search
-        @{ PackageId = 'dandavison.delta'; ExeName = 'delta.exe'; RelativePath = '' },  # Version in path, uses recursive search
-        @{ PackageId = 'ezwinports.make'; ExeName = 'make.exe'; RelativePath = '' },  # Portable package needs link
-        @{ PackageId = 'TerraformLinters.tflint'; ExeName = 'tflint.exe'; RelativePath = '' },
-        @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' },
-        @{ PackageId = 'SST.opencode'; ExeName = 'opencode.exe'; RelativePath = '' }
-    )
-    foreach ($link in $wingetLinks) {
-        Write-Host "  $($link.ExeName)..." -ForegroundColor Cyan -NoNewline
-        if (New-WinGetLink -PackageId $link.PackageId -ExeName $link.ExeName -RelativePath $link.RelativePath) {
-            Write-Host " linked" -ForegroundColor Green
-        } else {
-            $linkPath = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\$($link.ExeName)"
-            if (Test-Path $linkPath) {
-                Write-Host " already linked" -ForegroundColor DarkGray
-            } else {
-                Write-Host " skipped (not installed)" -ForegroundColor DarkGray
-            }
-        }
-    }
-
     # Only globals owned by this installer, not arbitrary user packages.
     Write-Host "`n--- pnpm Global Packages ---" -ForegroundColor Cyan
     $null = Invoke-InstallCommand -Name 'pnpm global bats' -FilePath pnpm -ArgumentList @('add', '-g', 'bats')
@@ -1642,8 +1549,6 @@ try {
         if ($ForcePackages) { Write-Host '-ForcePackages is retained for compatibility; every normal run updates packages.' }
         $null = Install-Packages -Work:$Work -Dev:$Dev -ITAdmin:$ITAdmin
         Update-InstallPath
-        Write-Host "`nConfiguring rclone..." -ForegroundColor Cyan
-        Configure-Rclone
     }
     }
     Invoke-InstallerPackageUpdates -SkipPackages:$SkipPackages -ForcePackages:$ForcePackages -Work:$Work -Dev:$Dev -ITAdmin:$ITAdmin
@@ -1745,11 +1650,6 @@ try {
             $bashPath = ConvertTo-GitBashPath $claudeMcpSetup
             $null = Invoke-InstallCommand -Name 'Claude MCP setup' -FilePath $gitBash -ArgumentList @($bashPath)
         }
-
-        # Generate Git Bash PATH configuration
-        Write-Host "`nGenerating Git Bash PATH..." -ForegroundColor Cyan
-        Write-GitBashPath
-
     }
 
     # ========================================================================
@@ -2032,6 +1932,9 @@ try {
     Write-Host "`nEnsuring WinGet Links..." -ForegroundColor Cyan
     $null = Ensure-WinGetLinksInPath
     $maintenanceLinks = @(
+        @{ PackageId = 'Oven-sh.Bun'; ExeName = 'bun.exe'; RelativePath = 'bun-windows-x64' },
+        @{ PackageId = 'cURL.cURL'; ExeName = 'curl.exe'; RelativePath = '' },  # Version in path, uses recursive search
+        @{ PackageId = 'ezwinports.make'; ExeName = 'make.exe'; RelativePath = '' },  # Portable package needs link
         @{ PackageId = 'dandavison.delta'; ExeName = 'delta.exe'; RelativePath = '' },
         @{ PackageId = 'TerraformLinters.tflint'; ExeName = 'tflint.exe'; RelativePath = '' },
         @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' },

@@ -24,11 +24,23 @@ fi
 # Ensure future non-interactive bash shells source ~/.bash_env.
 export BASH_ENV="$HOME/.bash_env"
 
-# Prefer extended provider prompt caching in pi when supported.
-export PI_CACHE_RETENTION="${PI_CACHE_RETENTION:-long}"
+if [[ -z "$WSL_DISTRO_NAME" && ! -f /proc/sys/fs/binfmt_misc/WSLInterop ]] &&
+    ! grep -qi microsoft /proc/version 2>/dev/null; then
+    # Prefer extended provider prompt caching in pi when supported.
+    export PI_CACHE_RETENTION="${PI_CACHE_RETENTION:-long}"
 
-# Hide pi startup version update notifications.
-export PI_SKIP_VERSION_CHECK="${PI_SKIP_VERSION_CHECK:-1}"
+    # Hide pi startup version update notifications.
+    export PI_SKIP_VERSION_CHECK="${PI_SKIP_VERSION_CHECK:-1}"
+
+    if [[ $- == *i* ]]; then
+        # Claude Code YOLO mode
+        ccyl() {
+            clear
+            printf '\033]0;%s\007' "${PWD##*/}"
+            claude --dangerously-skip-permissions --chrome "$@"
+        }
+    fi
+fi
 
 # Disable MSYS2/Git Bash path argument conversion by default.
 # Tools that intentionally pass POSIX-style args (Pi, Node, Docker, etc.) are
@@ -42,20 +54,6 @@ case $- in
     *i*) ;;
       *) return;;
 esac
-
-############################################################################
-# Self-contained platform detection (intentionally not sourcing rc.d/00-helpers.zsh)
-############################################################################
-
-is_wsl() {
-    [[ -n "$WSL_DISTRO_NAME" ]] || \
-    [[ -f /proc/sys/fs/binfmt_misc/WSLInterop ]] || \
-    grep -qi microsoft /proc/version 2>/dev/null
-}
-
-is_msys() {
-    [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]
-}
 
 ############################################################################
 # Locale Settings
@@ -116,14 +114,6 @@ PROMPT_COMMAND=__set_prompt
 # Aliases
 ############################################################################
 
-# Claude Code YOLO mode
-ccyl() {
-    clear
-    printf '\033]0;%s\007' "${PWD##*/}"
-    claude --dangerously-skip-permissions --chrome "$@"
-}
-alias claude-install='npm install -g @anthropic-ai/claude-code'
-
 # Modern tool fallback chains (eza, bat, ripgrep)
 if command -v eza &>/dev/null; then
     alias ls='eza --group-directories-first'
@@ -143,15 +133,7 @@ command -v rg &>/dev/null && alias grep='rg'
 command -v fd &>/dev/null && alias find='fd'
 
 # Source uv environment if installed (conditional to avoid errors when not present)
-# shellcheck source=/dev/null
-[[ -f "$HOME/.local/bin/env" ]] && . "$HOME/.local/bin/env"
-
-
-
-# pnpm
-export PNPM_HOME="/home/anvil/.local/share/pnpm"
-case ":$PATH:" in
-  *":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
-# pnpm end
+if [[ -f "$HOME/.local/bin/env" ]]; then
+    # shellcheck source=/dev/null
+    . "$HOME/.local/bin/env"
+fi

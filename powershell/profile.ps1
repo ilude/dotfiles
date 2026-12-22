@@ -348,7 +348,7 @@ if ($script:IsInteractiveSession -and $script:AvailableModules['posh-git']) {
 
 #region CLI Tool Completions (cached for speed)
 
-# Keep the loaded profile self-contained so startup does not depend on deployed sidecar files.
+# Startup reads the cached scripts directly.
 $script:CompletionCacheDir = "$env:LOCALAPPDATA\PowerShell\CompletionCache"
 
 function Update-Completions {
@@ -356,34 +356,12 @@ function Update-Completions {
   .SYNOPSIS
   Regenerate cached CLI completions. Run after installing/updating CLI tools.
   #>
-  if (-not (Test-Path $script:CompletionCacheDir)) {
-    New-Item -ItemType Directory -Path $script:CompletionCacheDir -Force | Out-Null
+  $helper = Join-Path $PSScriptRoot 'lib/completion-cache.ps1'
+  if (-not (Test-Path -LiteralPath $helper)) {
+    $helper = Join-Path $env:USERPROFILE '.dotfiles/powershell/lib/completion-cache.ps1'
   }
-
-  $tools = @(
-    @{Name='kubectl'; Cmd='kubectl completion powershell'},
-    @{Name='helm'; Cmd='helm completion powershell'},
-    @{Name='gh'; Cmd='gh completion -s powershell'},
-    @{Name='tailscale'; Cmd='tailscale completion powershell'}
-  )
-
-  foreach ($tool in $tools) {
-    if (Get-Command $tool.Name -ErrorAction SilentlyContinue) {
-      Write-Host "Caching $($tool.Name) completions..." -ForegroundColor Cyan
-      try {
-        Invoke-Expression $tool.Cmd | Out-File "$script:CompletionCacheDir\$($tool.Name).ps1" -Encoding utf8
-      }
-      catch {
-        Write-Host "  Failed: $_" -ForegroundColor Red
-      }
-    }
-  }
-
-  if (Get-Command zoxide -ErrorAction SilentlyContinue) {
-    Write-Host "Caching zoxide init..." -ForegroundColor Cyan
-    zoxide init powershell | Out-File "$script:CompletionCacheDir\zoxide.ps1" -Encoding utf8
-  }
-
+  . $helper
+  Update-CompletionCache -CacheDirectory $script:CompletionCacheDir
   Write-Host "Done. Reload profile to use cached completions." -ForegroundColor Green
 }
 
