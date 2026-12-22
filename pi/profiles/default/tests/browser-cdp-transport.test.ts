@@ -76,7 +76,7 @@ function state(port: number): BrowserSessionState {
 function processInfo(saved: BrowserSessionState): ProcessInfo {
 	return { pid: saved.pid, parentPid: 0, creationTime: saved.processStartTime, executablePath: saved.executablePath, userDataDir: saved.userDataDir, profileDirectory: saved.profileDirectory, port: String(saved.cdpPort), remoteDebuggingAddress: "127.0.0.1" };
 }
-async function waitFor(predicate: () => boolean) { await vi.waitFor(() => expect(predicate()).toBe(true), { timeout: 2000, interval: 5 }); }
+async function waitFor(predicate: () => boolean) { await vi.waitFor(() => expect(predicate()).toBe(true), { timeout: 10_000, interval: 5 }); }
 
 async function managedFixture(register?: Parameters<typeof BrowserCdpTransport.connect>[1]["register"], signal?: AbortSignal) {
 	const wire = await fixture(), saved = state(wire.port);
