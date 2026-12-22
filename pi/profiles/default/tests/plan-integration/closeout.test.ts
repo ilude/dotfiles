@@ -14,7 +14,7 @@ function commit(cwd: string, message: string): string { git(cwd, "add", "-A"); g
 function fixture() {
   const base = mkdtempSync(join(tmpdir(), "plan integration ")); roots.push(base);
   const root = join(base, "repo"); mkdirSync(root); git(root, "init", "-b", "main");
-  git(root, "config", "user.name", "Test"); git(root, "config", "user.email", "test@example.invalid");
+  git(root, "config", "user.name", "Test"); git(root, "config", "user.email", "test@example.invalid"); git(root, "config", "core.autocrlf", "false");
   writeFileSync(join(root, ".gitignore"), "ignored.tmp\n.worktrees/\n");
   writeFileSync(join(root, "CHANGELOG.md"), "# Changelog\n");
   writeFileSync(join(root, "file.txt"), "one\ntwo\nthree\nfour\nfive\n");
