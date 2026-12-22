@@ -1,11 +1,7 @@
 import type { HerdrCli } from "../herdr-cli.ts";
 import { inspectLayout, inspectPane, result } from "../herdr-cli.ts";
 import { createPaneFocus, focusedPane, inspectTab, tabTitle, type FocusPane } from "./herdr-layout-api.ts";
-import { desiredLayout, layoutCapacity, PANES_PER_ROW, type DesiredLayoutSlot, type LayoutMember, type LayoutTab } from "./layout-model.ts";
-
-export const CHILDREN_PER_ROW = PANES_PER_ROW;
-export const ROWS_PER_TAB = 1;
-export const CHILDREN_PER_TAB = CHILDREN_PER_ROW;
+import { desiredLayout, layoutCapacity, type DesiredLayoutSlot, type LayoutMember, type LayoutTab } from "./layout-model.ts";
 
 export interface LayoutChild {
   childId: string;

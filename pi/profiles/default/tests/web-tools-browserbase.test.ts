@@ -15,6 +15,7 @@ const json = (value: unknown, status = 200, headers?: HeadersInit) => new Respon
 let key = 0;
 beforeEach(() => {
 	vi.stubEnv("BROWSERBASE_API_KEY", `fixture-browserbase-${++key}`); vi.stubEnv("BITWARDEN_ACCESS_KEY", "");
+	vi.stubEnv("ONCLAVE_API_BASE", ""); vi.stubEnv("ONCLAVE_FIRECRAWL_READER_TOKEN", "");
 	complete.mockResolvedValue({ stopReason: "stop", content: [{ type: "text", text: '{"suspicious":false,"excerpts":[]}' }] });
 	resetGatewayCredentialCacheForTest();
 });

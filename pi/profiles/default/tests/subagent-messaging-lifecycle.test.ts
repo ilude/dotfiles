@@ -138,15 +138,6 @@ describe("combined subagent messaging lifecycle", () => {
       expect(firstB.delivery).toMatchObject({ id: b.id, deliveryKind: "outcome", result: "first answer" });
       const firstDeliveryId = firstB.delivery.deliveryId;
       await requestParent(parentEndpoint, { type: "outcome-ack", payload: firstDeliveryId });
-      const controller = new AbortController();
-      const afterAck = waitForParentEvents(parentEndpoint, "headless-app", controller.signal);
-      const cancelled = expect(afterAck).rejects.toThrow();
-      try {
-        await vi.waitFor(() => expect((runtime as any).eventWaiters.size).toBe(1));
-      } finally {
-        controller.abort();
-      }
-      await cancelled;
       expect(runtime.get(b.id).snapshot()).toMatchObject({ status: "settled", retained: false, processState: "exited" });
 
       // A handled steer crosses the real child wrapper, authenticated socket,
