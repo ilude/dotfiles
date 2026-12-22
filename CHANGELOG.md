@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21: Install PowerShell on macOS
+
+- Add the `powershell` cask to the Brewfile. The Personal Onboard Observer updater (`update.ps1`) needs PowerShell 7.4 or later on the MacBook.
+
+## 2026-12-21: Hide Fable on the personal Claude Pro provider
+
+- Hide Claude Fable 5, 5.1, and 5.2 on T3's `ccyl` provider because the personal subscription does not include Fable without usage credits. Leave Fable on Bedrock routes.
+
 ## 2026-12-21: Stop tracking the generated Chrome native host wrapper
 
 - Claude Code writes `claude/chrome/chrome-native-host.bat` with each machine's own executable path, so the tracked copy was always modified on one workstation. It is now ignored like its Unix counterpart; Claude Code recreates it on startup.
