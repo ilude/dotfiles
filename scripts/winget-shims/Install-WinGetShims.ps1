@@ -78,7 +78,9 @@ foreach ($pkg in $registry) {
         }
 
         $nl = "`n"
-        $bashContent  = '#!/usr/bin/env bash' + $nl
+        # Not /usr/bin/env bash: with WSL installed, the System32 bash.exe launcher can come first on PATH
+        # and cannot run these Windows paths. In Git Bash, /bin/bash is always Git's bash.
+        $bashContent  = '#!/bin/bash' + $nl
         $bashContent += 'source "$HOME/.dotfiles/scripts/winget-shims/lib/find-winget-binary.sh"' + $nl
         $bashContent += '_bin=$(' + $bashFindCall + ')' + $nl
         $bashContent += 'if [ -z "$_bin" ]; then' + $nl
