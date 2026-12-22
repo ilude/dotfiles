@@ -39,6 +39,7 @@ claude/policy-limits.json
 
 # Machine-specific generated scripts
 claude/chrome/chrome-native-host
+claude/chrome/chrome-native-host.bat
 
 # Session and state data
 claude/provider-config.json

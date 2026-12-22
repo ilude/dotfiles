@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Stop tracking the generated Chrome native host wrapper
+
+- Claude Code writes `claude/chrome/chrome-native-host.bat` with each machine's own executable path, so the tracked copy was always modified on one workstation. It is now ignored like its Unix counterpart; Claude Code recreates it on startup.
+
 ## 2026-12-21: Pin trimmed Onclave and Hatchery
 
 - Onclave (`8c31866`) drops the retired Menos Ansible deployment bundle, corrects the Pi adapter docs, shares its audit-log and JSON helpers, and removes unused exports and the direct `pi-ai` declaration.
