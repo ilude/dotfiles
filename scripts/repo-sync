@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Bring this dotfiles checkout and its pinned submodules up to origin.
+
+Fast-forward only. Git itself refuses to overwrite uncommitted edits, so a
+blocked repo is reported with Git's reason and left alone. Branches are never
+switched, and a submodule ahead of its pin is reported, never moved back.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+INSTALLER_INPUTS = (
+    "install",
+    "install.ps1",
+    "install.conf.yaml",
+    "winget/",
+    "scripts/winget-shims/",
+    "Brewfile",
+)
+
+
+def git(repo: Path, *args: str, check: bool = True) -> str:
+    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    if check and result.returncode != 0:
+        message = (result.stderr or result.stdout).strip() or f"git {' '.join(args)} failed"
+        raise RuntimeError(message.splitlines()[-1])
+    return result.stdout.strip()
+
+
+def is_ancestor(repo: Path, old: str, new: str) -> bool:
+    return (
+        subprocess.run(
+            ["git", "-C", str(repo), "merge-base", "--is-ancestor", old, new], capture_output=True
+        ).returncode
+        == 0
+    )
+
+
+def changed(repo: Path, old: str, new: str) -> list[str]:
+    return git(repo, "diff", "--name-only", old, new).splitlines() if old != new else []
+
+
+def pnpm_install(directory: Path) -> str:
+    result = subprocess.run(
+        "pnpm install --frozen-lockfile", cwd=directory, shell=True, capture_output=True, text=True
+    )
+    return (
+        "ok"
+        if result.returncode == 0
+        else "FAILED: " + (result.stderr or result.stdout).strip().splitlines()[-1]
+    )
+
+
+def sync_root(notes: list[str]) -> tuple[str, str]:
+    branch = git(ROOT, "branch", "--show-current")
+    before = git(ROOT, "rev-parse", "HEAD")
+    git(ROOT, "fetch", "--quiet", "origin")
+    upstream = f"origin/{branch}"
+    if is_ancestor(ROOT, upstream, "HEAD"):
+        state = (
+            "current" if git(ROOT, "rev-parse", upstream) == before else "ahead of origin (push it)"
+        )
+    elif is_ancestor(ROOT, "HEAD", upstream):
+        try:
+            git(ROOT, "merge", "--ff-only", "--quiet", upstream)
+            state = "fast-forwarded"
+        except RuntimeError as error:
+            state = f"BLOCKED: {error}"
+    else:
+        state = "DIVERGED from origin (rebase it)"
+    after = git(ROOT, "rev-parse", "HEAD")
+    files = changed(ROOT, before, after)
+    for lock in sorted({f for f in files if f.endswith("pnpm-lock.yaml")}):
+        notes.append(
+            f"pnpm install in {Path(lock).parent}: {pnpm_install(ROOT / Path(lock).parent)}"
+        )
+    if any(
+        f == item or (item.endswith("/") and f.startswith(item))
+        for f in files
+        for item in INSTALLER_INPUTS
+    ):
+        notes.append(
+            "Installer inputs changed: run install.ps1 -SkipPackages (Windows) or ./install."
+        )
+    return f"{branch} {after[:8]}", state
+
+
+def sync_submodule(path: str, pin: str, notes: list[str]) -> tuple[str, str]:
+    repo = ROOT / path
+    if not (repo / ".git").exists():
+        return "-", "not initialized"
+    head = git(repo, "rev-parse", "HEAD")
+    branch = git(repo, "branch", "--show-current") or "detached"
+    if head == pin:
+        return f"{branch} {head[:8]}", "at pin"
+    if (
+        subprocess.run(
+            ["git", "-C", str(repo), "cat-file", "-e", f"{pin}^{{commit}}"], capture_output=True
+        ).returncode
+        != 0
+    ):
+        git(repo, "fetch", "--quiet", "origin")
+    if is_ancestor(repo, pin, head):
+        return f"{branch} {head[:8]}", f"AHEAD of pin {pin[:8]} (commit the pin bump in dotfiles)"
+    if not is_ancestor(repo, head, pin):
+        return f"{branch} {head[:8]}", f"DIVERGED from pin {pin[:8]}"
+    try:
+        if branch == "detached":
+            git(repo, "checkout", "--quiet", "--detach", pin)
+        else:
+            git(repo, "merge", "--ff-only", "--quiet", pin)
+    except RuntimeError as error:
+        return f"{branch} {head[:8]}", f"BLOCKED: {error}"
+    if "pnpm-lock.yaml" in changed(repo, head, pin):
+        notes.append(f"pnpm install in {path}: {pnpm_install(repo)}")
+    return f"{branch} {pin[:8]}", "fast-forwarded to pin"
+
+
+def main() -> int:
+    notes: list[str] = []
+    rows = [("dotfiles", *sync_root(notes))]
+    for line in git(ROOT, "ls-tree", "-r", "HEAD").splitlines():
+        meta, path = line.split("\t", 1)
+        mode, kind, sha = meta.split()
+        if kind == "commit":
+            rows.append((path, *sync_submodule(path, sha, notes)))
+    width = max(len(row[0]) for row in rows)
+    for name, head, state in rows:
+        print(f"{name.ljust(width)}  {head.ljust(30)}  {state}")
+    for note in notes:
+        print(note)
+    dirty = git(ROOT, "status", "--porcelain", "--ignore-submodules=dirty")
+    if dirty:
+        print("Uncommitted in dotfiles:\n" + dirty)
+    problems = [row for row in rows if row[2].startswith(("BLOCKED", "DIVERGED", "AHEAD", "ahead"))]
+    return 1 if problems or any("FAILED" in note for note in notes) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
