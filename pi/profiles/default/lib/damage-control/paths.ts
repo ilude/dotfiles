@@ -1,9 +1,6 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import type { PathPolicy, RuleMatch } from "./types.ts";
-import type { SearchInventory } from "./search.ts";
 
 export type PathFacts = {
   platform: "win32" | "posix";
@@ -15,23 +12,6 @@ export type PathFacts = {
 };
 export type CanonicalPath = { status: "resolved"; path: string; existed: boolean } | { status: "unknown"; reason: string };
 export const nativeRealpath = fs.realpath;
-export type TreeFacts = {
-  kind: (target: string) => Promise<"directory" | "file" | "link">;
-  children: (target: string) => Promise<string[]>;
-};
-export const nativeTreeFacts: TreeFacts = {
-  kind: async target => { const s = await fs.lstat(target); return s.isSymbolicLink() ? "link" : s.isDirectory() ? "directory" : "file"; },
-  children: target => fs.readdir(target),
-};
-export async function trackedWork(targets: string[], cwd: string, signal?: AbortSignal): Promise<SearchInventory> {
-  if (!targets.length) return { status: "resolved", paths: [] };
-  try {
-    const result = await promisify(execFile)("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", "ls-files", "-z", "--", ...targets], { cwd, signal, timeout: 1500, maxBuffer: 256 * 1024, windowsHide: true });
-    const paths = result.stdout.split("\0").filter(Boolean).map(file => path.resolve(cwd, file));
-    return paths.length <= 2000 ? { status: "resolved", paths } : { status: "unknown", reason: "Tracked-work inspection exceeds its 2000-entry bound" };
-  } catch { return { status: "unknown", reason: "Tracked-work identity could not be established with bounded read-only Git metadata" }; }
-}
-
 const moduleFor = (facts: PathFacts) => facts.platform === "win32" ? path.win32 : path.posix;
 
 export function normalizePath(value: string, facts: PathFacts): string {
@@ -141,52 +121,6 @@ export function pathMatches(target: string, operation: "read" | "metadata" | "wr
     if (contains(target, facts.home, facts) || target === "/" || /^[a-z]:\/?$/i.test(target)) result.push({ ruleId: "protected-floor", action: "block", applicability: "confirmed", reason: "Home/root destruction is prohibited", effects: [effectId] });
   }
   if (operation === "read") add("readConfirm", "user", "Sensitive file content requires approval for this call");
-  // A broad exclusion may suppress a legacy inventory entry, but never a
-  // concrete floor/credential match established above.
+  // Concrete floor and credential blocks still apply to excluded paths.
   return excluded && !result.some(match => match.action === "block") ? [] : result;
-}
-
-// Bounded metadata inspection, never opening file contents. Deleting an ancestor
-// really deletes its protected children; content searches additionally depend on
-// tool ignore/glob semantics, so descendant matches remain candidates until resolved.
-export async function inspectPathTree(target: string, operation: "read" | "metadata" | "write" | "delete" | "truncate", policy: PathPolicy, facts: PathFacts, tree: TreeFacts, effectId: string, signal?: AbortSignal): Promise<{ matches: RuleMatch[]; uncertainties: string[] }> {
-  const matches = pathMatches(target, operation, policy, facts, effectId);
-  const uncertainties: string[] = [];
-  if (operation === "write" || operation === "truncate") return { matches, uncertainties };
-  const queue = [target];
-  const visited = new Set<string>();
-  let count = 0;
-  while (queue.length) {
-    if (signal?.aborted) return { matches, uncertainties: [...uncertainties, "Path inspection cancelled"] };
-    if (++count > 2000) return { matches, uncertainties: [...uncertainties, "Path inspection omitted entries beyond its 2000-entry bound"] };
-    const current = queue.shift()!;
-    if (visited.has(comparable(current, facts))) continue;
-    visited.add(comparable(current, facts));
-    try {
-      const kind = await tree.kind(current);
-      if (current !== target) {
-        const nested = pathMatches(current, operation, policy, facts, effectId);
-        matches.push(...nested.map(match => operation === "read" || operation === "metadata" ? { ...match, applicability: "candidate" as const, reason: `${match.reason}; confirm search glob/ignore scope` } : match));
-        const name = moduleFor(facts).basename(current);
-        const protectedEnvironment = /^\.env(?:\.(?!(?:example|template|sample|j2)$).+)?$/i.test(name) || /^\w+\.env$/i.test(name);
-        if (operation === "read" && protectedEnvironment) matches.push({
-          ruleId: "shell-search-environment-descendant", action: "block", applicability: "candidate",
-          reason: "Recursive shell content search may read a protected environment file; narrow or exclude the target explicitly", effects: [effectId],
-        });
-      }
-      if (kind === "link") {
-        if (operation !== "delete") uncertainties.push(`Search through symbolic link requires scope resolution: ${current}`);
-        continue;
-      }
-      if (kind === "directory") {
-        const children = await tree.children(current);
-        if (children.length + count + queue.length > 2000) uncertainties.push("Directory enumeration exceeds bounded inspection; scope must be resolved");
-        for (const child of children.slice(0, Math.max(0, 2000 - count - queue.length))) queue.push(moduleFor(facts).join(current, child).replaceAll("\\", facts.platform === "win32" ? "/" : "\\"));
-      }
-    } catch (error) {
-      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") continue;
-      uncertainties.push(`Unable to inspect path metadata: ${current}`);
-    }
-  }
-  return { matches, uncertainties };
 }

@@ -77,7 +77,7 @@ function verdict(decision: Decision): Verdict {
 async function evaluateTool(tool: Tool, input: Record<string, unknown>, pathFacts: PathFacts, loaded: Policy, callId: string): Promise<Verdict> {
   const adapted = adapt(tool, callId, input, pathFacts.cwd);
   if (adapted.status !== "adapted") throw new Error(adapted.status === "unsupported" ? adapted.reason : `Unsupported tool ${adapted.tool}`);
-  const { analysis } = await analyzeRequest(adapted.request, pathFacts, { wasCreated: () => false, wasDockerCreated: () => false }, loaded);
+  const analysis = await analyzeRequest(adapted.request, pathFacts, loaded);
   if (await isRepoRootRecursiveGrep(analysis)) return { outcome: "block", reason: ROOT_GREP_REASON };
   return verdict(decide(analysis, {
     callId, operation: tool, operator: [], omissions: [],

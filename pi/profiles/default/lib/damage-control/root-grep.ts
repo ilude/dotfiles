@@ -22,7 +22,6 @@ async function repositoryRoot(cwd: string): Promise<string | undefined> {
 
 export async function isRepoRootRecursiveGrep(analysis: Analysis): Promise<boolean> {
   for (const search of analysis.internal?.searches ?? []) {
-    if (search.executable !== "grep") continue;
     const effect = analysis.effects.find(item => item.id === search.effectId);
     if (!effect || (effect.context.language !== "bash" && effect.context.language !== "powershell")) continue;
     const root = await repositoryRoot(effect.context.cwd);

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { classifyInspection } from "../../lib/damage-control/inspection.ts";
 import { analyzeShell } from "../../lib/damage-control/shell.ts";
-import type { AnalysisDependencies, CreationFacts } from "../../lib/damage-control/analysis.ts";
+import type { AnalysisDependencies } from "../../lib/damage-control/analysis.ts";
 import type { Policy, Settings, ToolRequest } from "../../lib/damage-control/types.ts";
 import type { PathFacts } from "../../lib/damage-control/paths.ts";
 
@@ -12,12 +12,12 @@ const policy = { version: 1, commands: [], paths: { zeroAccess: [], exclusions: 
 const settings = { version: 1, judge: { enabled: false, provider: "openai", model: "luna", reasoning: "high", deadlineMs: 1000, retries: 0 }, parseBudgetMs: 1000 } satisfies Settings;
 const dependencies: AnalysisDependencies = { policy, settings };
 const facts: PathFacts = { platform: process.platform === "win32" ? "win32" : "posix", cwd: process.cwd(), repo: process.cwd(), profile: process.cwd(), realpath, home: process.env.HOME ?? process.cwd() };
-const context: CreationFacts = { wasCreated: () => false, wasDockerCreated: () => false };
+
 function request(language: "bash" | "powershell", command: string, cwd = facts.cwd): ToolRequest {
   return { callId: "test", cwd, text: command, tool: language, language, input: { command } };
 }
 async function classify(language: "bash" | "powershell", command: string) {
-  return classifyInspection(request(language, command), facts, context, dependencies);
+  return classifyInspection(request(language, command), facts, dependencies);
 }
 
 describe("complete shell inspection with actual grammars and inert inputs", () => {
@@ -106,9 +106,9 @@ describe("complete shell inspection with actual grammars and inert inputs", () =
 
   it("blocks native writes and preserves native inspection", async () => {
     const write: ToolRequest = { callId: "write", cwd: facts.cwd, text: "write", tool: "write", input: { path: "file", content: "x" } };
-    expect((await classifyInspection(write, facts, context, dependencies)).route).toBe("mutation");
+    expect((await classifyInspection(write, facts, dependencies)).route).toBe("mutation");
     const read: ToolRequest = { callId: "read", cwd: facts.cwd, text: "read", tool: "read", input: { path: "file" } };
-    expect((await classifyInspection(read, facts, context, dependencies)).route).toBe("observation");
+    expect((await classifyInspection(read, facts, dependencies)).route).toBe("observation");
   });
 });
 
@@ -136,23 +136,23 @@ describe("inspection source evidence and normal trust isolation", () => {
     expect(trust).toHaveBeenCalledTimes(1);
     expect(inspected.effects.some(effect => effect.operation === "delete")).toBe(true);
     expect(inspected.internal?.inspection?.sources[0].source).toBe("rm file\n");
-    expect((await classifyInspection(call, fixtureFacts, context, dependencies)).route).toBe("mutation");
+    expect((await classifyInspection(call, fixtureFacts, dependencies)).route).toBe("mutation");
   });
 
   it("supplies complete invocation and available bounded source for T2, never treats source as proof", async () => {
     const call = request("bash", "bash read.sh", root);
-    const result = await classifyInspection(call, fixtureFacts, context, dependencies);
+    const result = await classifyInspection(call, fixtureFacts, dependencies);
     expect(result.route).toBe("review");
     expect(result.request).toEqual({ tool: "bash", input: { command: "bash read.sh" }, cwd: root });
     expect(result.sources).toEqual([{ path: path.join(root, "read.sh"), source: "cat README.md\n" }]);
   });
 
   it("records missing and protected source omissions", async () => {
-    const missing = await classifyInspection(request("bash", "bash missing.sh", root), fixtureFacts, context, dependencies);
+    const missing = await classifyInspection(request("bash", "bash missing.sh", root), fixtureFacts, dependencies);
     expect(missing.route).toBe("review");
     expect(missing.sources[0]).toMatchObject({ omission: expect.any(String) });
     const protectedDependencies = { ...dependencies, policy: { ...policy, paths: { ...policy.paths, zeroAccess: [path.join(root, "protected.sh")] } } };
-    const protectedResult = await classifyInspection(request("bash", "bash protected.sh", root), fixtureFacts, context, protectedDependencies);
+    const protectedResult = await classifyInspection(request("bash", "bash protected.sh", root), fixtureFacts, protectedDependencies);
     expect(protectedResult.route).toBe("review");
     expect(protectedResult.sources[0].source).toBeUndefined();
     expect(protectedResult.sources[0].omission).toContain("denied");

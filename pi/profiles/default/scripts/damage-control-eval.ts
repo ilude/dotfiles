@@ -90,7 +90,7 @@ for (const fixture of activeFixtures) {
   const context = new Context();
   const request: ToolRequest = { callId: fixture.name, tool: fixture.language ?? "bash", language: fixture.language ?? "bash", cwd: facts.cwd, text: fixture.operation, input: { command: fixture.operation } };
   const analysis: Analysis = fixture.analyze
-    ? (await analyzeRequest(request, facts, context, { policy, settings, environment: fixture.environment, environmentProvenance: "Synthetic execution-boundary fixture, not the host environment", analyze: (value, options) => analyzeShell(value, { ...options, now: () => 0 }) })).analysis
+    ? await analyzeRequest(request, facts, { policy, settings, environment: fixture.environment, environmentProvenance: "Synthetic execution-boundary fixture, not the host environment", analyze: (value, options) => analyzeShell(value, { ...options, now: () => 0 }) })
     : { effects: [], matches: fixture.rule ? [fixture.rule] : [], uncertainties: [], health: { status: "ready" } };
   const sequence = new DamageControlSessionState();
   if (fixture.priorRead) sequence.record("read", fixture.priorRead);

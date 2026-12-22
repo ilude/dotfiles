@@ -29,7 +29,7 @@ const main = async () => {
     const adapted = adapt(tool, typeof data.tool_use_id === "string" ? data.tool_use_id : "claude-hook", normalized, data.cwd);
     if (adapted.status !== "adapted") throw new Error(adapted.status === "unsupported" ? adapted.reason : `Unsupported tool ${adapted.tool}`);
     const facts: PathFacts = { platform: process.platform === "win32" ? "win32" : "posix", home: homedir(), cwd: resolve(data.cwd), profile, repo: resolve(data.cwd), realpath: nativeRealpath };
-    const { analysis } = await analyzeRequest(adapted.request, facts, { wasCreated: () => false, wasDockerCreated: () => false }, loaded);
+    const analysis = await analyzeRequest(adapted.request, facts, loaded);
     if (await isRepoRootRecursiveGrep(analysis)) { deny(ROOT_GREP_REASON); return; }
     const evidence: Evidence = { callId: adapted.request.callId, operation: tool, operator: [], pendingCall: { tool, input: adapted.request.input, cwd: adapted.request.cwd }, untrusted: { effects: analysis.effects, matches: analysis.matches, uncertainties: analysis.uncertainties }, omissions: [] };
     const decision = decide(analysis, evidence);

@@ -53,16 +53,16 @@ it.each(["closeout", "integrate", "cleanup"])("requires exact helper, argv and p
   const fixture = await authorizedFixture(false, operation);
   const request: ToolRequest = { callId: "bounded", cwd: fixture.cwd, text: fixture.command, tool: "bash", language: "bash", input: { command: fixture.command } };
   const source = { path: fixture.helper, sha256: createHash("sha256").update(await readFile(fixture.helper)).digest("hex"), range: { start: 0, end: fixture.command.length }, argv: [operation] };
-  const analysis: Analysis = { effects: [], matches: [], uncertainties: [], health: { status: "ready" }, internal: { docker: [], scripts: [source] } };
+  const analysis: Analysis = { effects: [], matches: [], uncertainties: [], health: { status: "ready" }, internal: { scripts: [source] } };
   const profile = join(fixture.cwd, "profile");
   expect(authorizedPlanIntegration(request, analysis, profile)).toBe(true);
   for (const command of [fixture.command + " extra", fixture.command + "; git status", fixture.command.replace(` ${operation}`, " inspect"), `node "${fixture.helper}.other" ${operation}`]) {
     expect(authorizedPlanIntegration({ ...request, input: { command } }, analysis, profile)).toBe(false);
   }
   for (const argv of [["inspect"], [operation, "extra"], [operation === "cleanup" ? "integrate" : "cleanup"]]) {
-    expect(authorizedPlanIntegration(request, { ...analysis, internal: { docker: [], scripts: [{ ...source, argv }] } }, profile)).toBe(false);
+    expect(authorizedPlanIntegration(request, { ...analysis, internal: { scripts: [{ ...source, argv }] } }, profile)).toBe(false);
   }
-  expect(authorizedPlanIntegration(request, { ...analysis, internal: { docker: [], scripts: [{ ...source, sha256: "0".repeat(64) }] } }, profile)).toBe(false);
+  expect(authorizedPlanIntegration(request, { ...analysis, internal: { scripts: [{ ...source, sha256: "0".repeat(64) }] } }, profile)).toBe(false);
   for (const authority of [
     { ...fixture.authority, parentId: "nested-parent" },
     { ...fixture.authority, delegates: ["developer"] },

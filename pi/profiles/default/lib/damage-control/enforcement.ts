@@ -21,7 +21,7 @@ import { promptDecision } from "./prompt.ts";
 import { analyzeShell, requireGrammars } from "./shell.ts";
 import { DamageControlSessionState } from "./sequence.ts";
 import type { ScriptReviewRequest } from "./script-review.ts";
-import type { Effect, PendingCall, ReviewResult, Settings, ToolRequest } from "./types.ts";
+import type { PendingCall, ReviewResult, Settings } from "./types.ts";
 
 export type Gate = { handle: (event: ToolCallEvent, ctx: ExtensionContext) => Promise<{ block: true; reason: string; terminate?: true } | undefined>; setBypass: (value: boolean) => void; setMode: (value: "default" | "noshell") => void; scan: (ctx: ExtensionContext) => Promise<unknown> };
 export type GateDependencies = AnalysisDependencies & {
@@ -61,7 +61,6 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
   const context = new Context();
   const sequence = new DamageControlSessionState();
   const breaker = new Breaker();
-  const completed = new Map<string, { request: ToolRequest; effects: Effect[]; created: string[]; generation: number }>();
   const watchdogCalls = new Map<string, { tool: string; input: unknown; cwd: string }>();
   const pending = new Map<string, AbortController>();
   const abortListeners = new Map<AbortSignal, () => void>();
@@ -99,7 +98,7 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
     context.restoreBrowserIntent({ sessionId: ctx.sessionManager.getSessionId(), branchId: ctx.sessionManager.getLeafId?.() ?? "root" }, branch.filter(e => e.type === "custom" && e.customType === BROWSER_INTENT_ENTRY).map(e => e.type === "custom" ? e.data : undefined));
     intentReady = Promise.resolve();
   };
-  const invalidate = () => { clearAbortListeners(); for (const controller of pending.values()) controller.abort(); pending.clear(); completed.clear(); watchdogCalls.clear(); deferred = []; dependencies.cancelScriptReviews?.(); context.invalidate(); sequence.reset(); };
+  const invalidate = () => { clearAbortListeners(); for (const controller of pending.values()) controller.abort(); pending.clear(); watchdogCalls.clear(); deferred = []; dependencies.cancelScriptReviews?.(); context.invalidate(); sequence.reset(); };
   const saveBreaker = () => pi.appendEntry(WATCHDOG_STATE, breaker.snapshot());
   const restoreBreaker = (ctx: ExtensionContext) => {
     breaker.reset();
@@ -132,15 +131,10 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
     }
   });
   pi.on("agent_settled", () => { clearAbortListeners(); });
-  pi.on("tool_result", async event => {
+  pi.on("tool_result", event => {
     const watchdogCall = watchdogCalls.get(event.toolCallId);
     watchdogCalls.delete(event.toolCallId);
     if (watchdogCall) { breaker.result(watchdogCall, event.isError); saveBreaker(); }
-    const record = completed.get(event.toolCallId);
-    completed.delete(event.toolCallId);
-    if (!record || record.generation !== context.generation) return;
-    if (event.isError) return;
-    context.recordSuccess(event.toolCallId, record.effects, Date.now(), record.created);
   });
   const gate = {
     setBypass: value => { bypassed = value; },
@@ -171,10 +165,6 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
         abortListeners.set(ctx.signal, invalidate);
         ctx.signal.addEventListener("abort", invalidate, { once: true });
       }
-      // Tool-result events also account for denied calls; failed calls never
-      // become creation evidence. No approval state is retained here.
-      completed.set(event.toolCallId, { request, effects: [], created: [], generation: context.generation });
-      while (completed.size > 50) completed.delete(completed.keys().next().value!);
       const controller = new AbortController();
       const signal = ctx.signal ? AbortSignal.any([ctx.signal, controller.signal]) : controller.signal;
       pending.set(event.toolCallId, controller);
@@ -182,11 +172,7 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
       const fresh = () => !signal.aborted && context.generation === call.generation && fingerprint(event.input) === call.fingerprint;
       const facts: PathFacts = { platform: process.platform === "win32" ? "win32" : "posix", home: homedir(), cwd: ctx.cwd, profile, repo, realpath };
       try {
-        const creationFacts = {
-          wasCreated: (target: string) => context.wasCreated(target),
-          wasDockerCreated: (daemonId: string, containerId: string) => context.wasDockerCreated(daemonId, containerId),
-        };
-        const inspectionEvidence = inspectionBound ? await classifyInspection(request, facts, creationFacts, dependencies) : undefined;
+        const inspectionEvidence = inspectionBound ? await classifyInspection(request, facts, dependencies) : undefined;
         if (!fresh()) return blocked("Pending call cancelled or changed; action not executed");
         if (inspectionEvidence?.route === "mutation") return blocked(`Explorer inspection blocks intentional mutation: ${inspectionEvidence.reason}`);
         if (inspectionEvidence?.route === "review") {
@@ -197,16 +183,12 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
         }
         // Reuse the inspection analysis, which retains protected reads and never
         // skips a source body because of normal script trust.
-        const { analysis, createdPaths: created } = inspectionEvidence
-          ? { analysis: inspectionEvidence.analysis, createdPaths: [] }
-          : await analyzeRequest(request, facts, creationFacts, dependencies);
+        const analysis = inspectionEvidence?.analysis ?? await analyzeRequest(request, facts, dependencies);
         if (!fresh()) return blocked("Pending call cancelled or changed; action not executed");
         const sequenceDecision = sequence.check(request.tool, request.text, analysis.effects);
         if (sequenceDecision) analysis.matches.push({ ruleId: sequenceDecision.name, action: sequenceDecision.action === "review" ? "review" : "block", applicability: "confirmed", reason: sequenceDecision.reason, effects: analysis.effects.map(effect => effect.id) });
         if (!inspectionBound && !sequenceDecision && authorizedPlanIntegration(request, analysis, profile, getSubagentAuthority(pi.events)?.closeout)) {
           sequence.record(request.tool, request.text);
-          completed.set(call.callId, { request, effects: analysis.effects, created, generation: context.generation });
-          while (completed.size > 50) completed.delete(completed.keys().next().value!);
           return undefined;
         }
         await intentReady;
@@ -266,8 +248,6 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
           }).catch(() => { if (current()) ctx.ui.notify("Damage Control: future review was not saved; runtime analysis remains active", "warning"); });
         }
         sequence.record(request.tool, request.text);
-        completed.set(call.callId, { request, effects: analysis.effects, created, generation: context.generation });
-        while (completed.size > 50) completed.delete(completed.keys().next().value!);
         return undefined;
       } catch (error) {
         return blocked(`Required analysis failed; action not executed. ${error instanceof Error ? error.message : "Unknown enforcement error"}`);

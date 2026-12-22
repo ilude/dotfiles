@@ -5,7 +5,7 @@ import type { Analysis, Decision, Effect, ToolRequest } from "../../lib/damage-c
 const request: ToolRequest = { tool: "bash", language: "bash", callId: "fixture", cwd: "/repo", text: "rm -rf output", input: { command: "rm -rf output" } };
 const decision: Decision = { outcome: "user", origin: "review", reviewDisposition: "ask", reason: "confirm" };
 const effect = (overrides: Partial<Effect> = {}): Effect => ({ id: "effect-1", kind: "filesystem", operation: "delete", sources: [], targets: [{ resolution: "static", path: "/repo/output" }], destinations: [], context: { cwd: "/repo", language: "bash", executable: "rm" }, range: { start: 0, end: 13 }, resolution: "static", ...overrides } as Effect);
-const analysis = (effects: Effect[], matches: Analysis["matches"] = []): Analysis => ({ effects, matches, uncertainties: [], health: { status: "ready" }, internal: { docker: [] } });
+const analysis = (effects: Effect[], matches: Analysis["matches"] = []): Analysis => ({ effects, matches, uncertainties: [], health: { status: "ready" } });
 const facts = { platform: "posix" as const, cwd: "/repo", home: "/home/operator", profile: "/profile", repo: "/repo", realpath: async (path: string) => path };
 
 it("allows only a valid contextual ask for a contained local rm", () => {

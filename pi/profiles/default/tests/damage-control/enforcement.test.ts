@@ -190,7 +190,7 @@ it("does not wait for current future-use review", async () => {
     analyze: async () => ({
       effects: [], uncertainties: [], health: { status: "ready" as const },
       matches: [{ ruleId: "git-push-force-with-lease", action: "user" as const, applicability: "confirmed" as const, reason: "force-with-lease changes remote history", effects: [] }],
-      internal: { docker: [], scripts: [{ path: "fixture.sh", sha256: "a".repeat(64), range: { start: 0, end: 1 }, argv: ["fixture.sh"] }] },
+      internal: { scripts: [{ path: "fixture.sh", sha256: "a".repeat(64), range: { start: 0, end: 1 }, argv: ["fixture.sh"] }] },
     }),
     scriptReview,
   });
@@ -214,7 +214,7 @@ it("drops late future-use notifications after the session changes", async () => 
     return { status: "approved", reason: "fixture", recordPath: "trust.yaml" };
   });
   const h = await harness({
-    analyze: async () => ({ effects: [], uncertainties: [], health: { status: "ready" as const }, matches: [{ ruleId: "git-push-force-with-lease", action: "user" as const, applicability: "confirmed" as const, reason: "force-with-lease changes remote history", effects: [] }], internal: { docker: [], scripts: [{ path: "fixture.sh", sha256: "b".repeat(64), range: { start: 0, end: 1 }, argv: ["fixture.sh"] }] } }),
+    analyze: async () => ({ effects: [], uncertainties: [], health: { status: "ready" as const }, matches: [{ ruleId: "git-push-force-with-lease", action: "user" as const, applicability: "confirmed" as const, reason: "force-with-lease changes remote history", effects: [] }], internal: { scripts: [{ path: "fixture.sh", sha256: "b".repeat(64), range: { start: 0, end: 1 }, argv: ["fixture.sh"] }] } }),
     scriptReview,
   });
   let session = "origin-a";

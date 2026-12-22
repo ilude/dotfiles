@@ -129,7 +129,6 @@ describe("bounded session environment evidence", () => {
     const expired = context.buildEvidence("pending", "down", [], [], []);
     expect(expired.operator).toEqual([]);
     expect(expired.omissions).toEqual([]);
-    expect(context.wasCreated("fixture")).toBe(false);
     context.recordDirectInput("interactive", "Local fixture");
     context.sessionStart();
     expect(context.directInputs()).toEqual([]);

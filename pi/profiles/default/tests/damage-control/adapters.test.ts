@@ -56,7 +56,7 @@ describe("actual native adapters", () => {
     for (const action of ["discover", "status", "stop"]) {
       const result = adapt("browser_session", action, { action }, "/cwd");
       if (result.status !== "adapted") throw new Error();
-      const { analysis } = await analyzeRequest(result.request, { platform: "posix", home: "/home/test", cwd: "/cwd", repo: "/cwd", realpath: async (path: string) => path } as never, { wasCreated: () => false, wasDockerCreated: () => false }, { policy, settings: { parseBudgetMs: 1 } as never });
+      const analysis = await analyzeRequest(result.request, { platform: "posix", home: "/home/test", cwd: "/cwd", repo: "/cwd", realpath: async (path: string) => path } as never, { policy, settings: { parseBudgetMs: 1 } as never });
       expect(analysis.matches).toHaveLength(0);
     }
   });

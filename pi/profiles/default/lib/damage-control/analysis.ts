@@ -5,10 +5,9 @@ import { analyzeShell } from "./shell.ts";
 import { findTrust } from "./script-trust.ts";
 import type { Analysis, EnvironmentEvidence, Policy, Settings, ToolRequest } from "./types.ts";
 
-export type CreationFacts = { wasCreated: (path: string) => boolean; wasDockerCreated: (daemonId: string, containerId: string) => boolean };
 export type AnalysisDependencies = { policy: Policy; settings: Settings; analyze?: typeof analyzeShell; environment?: EnvironmentEvidence; environmentProvenance?: string };
 
-export async function analyzeRequest(request: ToolRequest, facts: PathFacts, _context: CreationFacts, dependencies: AnalysisDependencies): Promise<{ analysis: Analysis; createdPaths: string[] }> {
+export async function analyzeRequest(request: ToolRequest, facts: PathFacts, dependencies: AnalysisDependencies): Promise<Analysis> {
   const analysis: Analysis = request.tool === "bash" || request.tool === "powershell"
     ? await (dependencies.analyze ?? analyzeShell)(request, {
         rules: dependencies.policy.commands,
@@ -80,5 +79,5 @@ export async function analyzeRequest(request: ToolRequest, facts: PathFacts, _co
   // The policy owns review authority. An explicitly configured scratch root
   // may suppress contextual deletion matches, never a human-only boundary.
   analysis.matches = analysis.matches.filter(match => !(match.effects.length && match.effects.every(id => scopedDeletes.has(id)) && match.action === "review"));
-  return { analysis, createdPaths: [] };
+  return analysis;
 }

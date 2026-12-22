@@ -105,14 +105,10 @@ export class Context {
     this.inputs.push({ source, text, timestamp: this.now() });
     this.prune();
   }
-  recordSuccess(_callId?: unknown, _effects?: unknown, _timestamp?: unknown, _created?: unknown): void {}
-  recordDockerCreation(_callId?: unknown, _daemon?: unknown, _container?: unknown): void {}
   directInputs(): Evidence["operator"] {
     this.prune();
     return this.inputs.map(({ source, text }) => ({ source, text }));
   }
-  wasCreated(_path?: unknown, _timestamp?: unknown): boolean { return false; }
-  wasDockerCreated(_daemon?: unknown, _container?: unknown, _timestamp?: unknown): boolean { return false; }
   buildEvidence(callId: string, operation: string, effects: Effect[], matches: RuleMatch[], uncertainties: string[], variables: VariableEvidence[] = [], sequence?: { priorEvents: SequenceEvidence[]; currentEvent: SequenceEvidence }, pendingCall?: PendingJudgeCall, branch?: readonly unknown[]): Evidence {
     const operator = this.directInputs();
     const conversation = branch === undefined ? undefined : activeConversation(branch);

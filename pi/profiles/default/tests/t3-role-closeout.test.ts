@@ -57,7 +57,7 @@ it("issues only runtime provenance, restores it, and authorizes only the unchang
   const f = fixture(); const prepared = await prepareT3Closeout(f.handoff, f.ctx); const bound = f.binding(prepared);
   const helper = resolve("scripts/plan-integration.mjs"); const command = `node "${helper}" closeout`;
   const request: ToolRequest = { callId: "closeout", cwd: f.root, tool: "bash", language: "bash", text: command, input: { command } };
-  const analysis: Analysis = { effects: [], matches: [], uncertainties: [], health: { status: "ready" }, internal: { docker: [], scripts: [{ path: helper, sha256: createHash("sha256").update(readFileSync(helper)).digest("hex"), argv: ["closeout"], range: { start: 0, end: command.length } }] } };
+  const analysis: Analysis = { effects: [], matches: [], uncertainties: [], health: { status: "ready" }, internal: { scripts: [{ path: helper, sha256: createHash("sha256").update(readFileSync(helper)).digest("hex"), argv: ["closeout"], range: { start: 0, end: command.length } }] } };
   vi.stubEnv("PI_T3_CLOSEOUT_ENDPOINT", JSON.stringify({ token: "forged", port: 1 }));
   expect(authorizedPlanIntegration(request, analysis, resolve("."))).toBe(false);
   await bindT3CloseoutAuthority(bound);

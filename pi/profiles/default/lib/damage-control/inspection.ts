@@ -1,4 +1,4 @@
-import { analyzeRequest, type AnalysisDependencies, type CreationFacts } from "./analysis.ts";
+import { analyzeRequest, type AnalysisDependencies } from "./analysis.ts";
 import type { InspectionEvidence, InspectionInvocation, InspectionRoute, ToolRequest } from "./types.ts";
 import type { PathFacts } from "./paths.ts";
 import { analyzeShell } from "./shell.ts";
@@ -136,8 +136,8 @@ function routeFor(request: ToolRequest, analysis: InspectionEvidence["analysis"]
 /** No approvals are consulted; source reads retain normal protected/repository bounds.
  * Evidence is local and unredacted. T2 must redact its explicit outbound projection.
  */
-export async function classifyInspection(request: ToolRequest, facts: PathFacts, context: CreationFacts, dependencies: AnalysisDependencies): Promise<InspectionEvidence> {
-  const { analysis } = await analyzeRequest(request, facts, context, {
+export async function classifyInspection(request: ToolRequest, facts: PathFacts, dependencies: AnalysisDependencies): Promise<InspectionEvidence> {
+  const analysis = await analyzeRequest(request, facts, {
     ...dependencies,
     analyze: async (shellRequest, shellDependencies) => analyzeShell(shellRequest, { ...shellDependencies, inspection: true, scriptTrust: undefined }),
   });

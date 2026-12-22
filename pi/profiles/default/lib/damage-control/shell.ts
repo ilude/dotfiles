@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import * as TreeSitter from "web-tree-sitter";
 import { parseSearchArguments, type SearchArgument } from "./search.ts";
 import { sqlExecutableText } from "./sql.ts";
-import type { Analysis, CompiledRule, DockerEndpoint, DockerEnvironmentKey, DockerInvocation, Effect, GitInvocation, InspectionInvocation, InspectionSource, Language, RuleMatch, ShellSearch, ScriptSourceIdentity, Target, ToolRequest, VariableEvidence } from "./types.ts";
+import type { Analysis, CompiledRule, DockerEnvironmentKey, Effect, GitInvocation, InspectionInvocation, InspectionSource, Language, RuleMatch, ShellSearch, ScriptSourceIdentity, Target, ToolRequest, VariableEvidence } from "./types.ts";
 
 const SCRIPT_BYTE_LIMIT = 64 * 1024;
 const NESTING_LIMIT = 8;
@@ -93,7 +93,6 @@ type State = {
   home: string;
   dependencies: ShellDependencies;
   repositoryRoot: string;
-  docker: DockerInvocation[];
   git: GitInvocation[];
   searches: ShellSearch[];
   semanticMatches: RuleMatch[];
@@ -392,7 +391,7 @@ function parseGit(args: Value[]): { subcommand?: string; operands: Value[]; dire
   return { subcommand: command.value.toLowerCase(), operands: args.slice(i + 1), directories };
 }
 
-type DockerFacts = { subcommand?: string; rest: Value[]; context?: string; uncertain?: string; dynamic: boolean; endpoint: DockerEndpoint };
+type DockerFacts = { subcommand?: string; rest: Value[]; context?: string; uncertain?: string; dynamic: boolean };
 const dockerEnvironmentKeys: DockerEnvironmentKey[] = ["DOCKER_CONTEXT", "DOCKER_HOST", "DOCKER_CONFIG", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"];
 
 function dockerEnvironment(scope?: Scope): { values: Partial<Record<DockerEnvironmentKey, string>>; unresolved?: string } {
@@ -422,16 +421,13 @@ function dockerFacts(args: Value[], defaultContext?: string, scope?: Scope): Doc
   let uncertain = environment.unresolved;
   let context = environment.values.DOCKER_CONTEXT || defaultContext;
   let host = environment.values.DOCKER_HOST || undefined;
-  const globalArgs: string[] = [];
   let i = 0;
   const valueOptions = new Set(["--context", "-c", "-H", "--host", "--config", "--log-level", "--tlscacert", "--tlscert", "--tlskey"]);
-  const forwarded = new Set(["--context", "-c", "-H", "--host", "--config", "--tls", "--tlsverify", "--tlscacert", "--tlscert", "--tlskey"]);
   while (i < args.length) {
     const item = args[i];
     if (!item.known) {
       uncertain = "Docker global option or context is dynamically resolved";
-      const endpoint: DockerEndpoint = { executable: "docker", cwd: scope?.cwd ?? process.cwd(), globalArgs, environment: environment.values, contextHint: context, hostOverride: host, unresolved: uncertain };
-      return { rest: args.slice(i), context, uncertain, dynamic: true, endpoint };
+      return { rest: args.slice(i), context, uncertain, dynamic: true };
     }
     const raw = item.value;
     if (!raw.startsWith("-") || raw === "-") break;
@@ -447,10 +443,6 @@ function dockerFacts(args: Value[], defaultContext?: string, scope?: Scope): Doc
         dynamic = true;
       }
     }
-    if (forwarded.has(key)) {
-      globalArgs.push(raw);
-      if (valueOptions.has(key) && attached === undefined && optionValue?.known) globalArgs.push(optionValue.value);
-    }
     if (optionValue?.known) {
       if (key === "--context" || key === "-c") context = optionValue.value;
       if (key === "--host" || key === "-H") host = optionValue.value;
@@ -458,13 +450,9 @@ function dockerFacts(args: Value[], defaultContext?: string, scope?: Scope): Doc
     i++;
   }
   if (!uncertain && !context && !host) uncertain = "Effective Docker context/daemon is not established";
-  const endpoint: DockerEndpoint = {
-    executable: "docker", cwd: scope?.cwd ?? process.cwd(), globalArgs, environment: environment.values,
-    contextHint: context, hostOverride: host, ...(dynamic ? { unresolved: uncertain } : {}),
-  };
   const command = args[i];
   const subcommand = command?.known ? command.value.toLowerCase() : undefined;
-  return { subcommand, rest: args.slice(i + 1), context: host ?? context, uncertain, dynamic, endpoint };
+  return { subcommand, rest: args.slice(i + 1), context: host ?? context, uncertain, dynamic };
 }
 
 function dockerOperation(subcommand: string, rest: Value[]): { subcommand: string; rest: Value[] } {
@@ -781,8 +769,7 @@ async function processInvocation(
     const recursive = parsed.recursive || (executable === "rg" && (metadataOnly || !pipedInput || executableName(rawExecutable.value, language) !== "rg"));
     if (files.length || recursive) {
       const effect = addEffect(state, "filesystem", metadataOnly ? "metadata" : "read", scope, language, executable, range, files.length ? targets(files, scope, state) : [staticTarget(".", scope.cwd, state.home)]);
-      if (executable === "rg") state.searches.push({ effectId: effect.id, executable: "rg", inventoryArgs: scope.variables.has("RIPGREP_CONFIG_PATH") || scope.unknownVariables.has("RIPGREP_CONFIG_PATH") ? undefined : parsed.inventoryArgs });
-      else if (parsed.recursive) state.searches.push({ effectId: effect.id, executable: "grep" });
+      if (parsed.recursive) state.searches.push({ effectId: effect.id, executable: "grep" });
     }
     if (patternFiles.length) addEffect(state, "filesystem", "read", scope, language, executable, range, targets(patternFiles, scope, state));
     if (!hasPattern) addUnknown(state, scope, language, executable, range, `${executable} is missing a search pattern`, "<missing>");
@@ -931,9 +918,6 @@ async function processInvocation(
       const subcommand = operation.subcommand;
       const rest = operation.rest;
       const metadataOnly = /^(?:ps|images|info|version|container ls|volume ls)$/.test(subcommand);
-      const create = /^(?:create|container create|run|container run)$/.test(subcommand);
-      const detachedRun = /^(?:run|container run)$/.test(subcommand) && rest.some(item => item.known && (/^-[^-]*d/.test(item.value) || /^--detach(?:=(?:true|1))?$/i.test(item.value)));
-      const nativeCreationResult = /^(?:create|container create)$/.test(subcommand) || detachedRun;
       const containerDelete = /^(?:rm|container rm)$/.test(subcommand);
       const volumeDelete = /^(?:volume (?:rm|prune)|compose down)$/.test(subcommand)
         && (subcommand !== "compose down" || rest.some(item => item.known && ["-v", "--volumes"].includes(item.value.toLowerCase())));
@@ -952,11 +936,8 @@ async function processInvocation(
       if (identities.length === 1 && identities[0].known) effect.context.resourceId = identities[0].value;
       if (dockerReason) state.uncertainties.push(dockerReason);
 
-      let invocationOperation: DockerInvocation["operation"] = metadataOnly ? "metadata" : create ? "create" : containerDelete ? "delete-container" : volumeDelete ? "delete-volume" : "other";
       let resources = identities.filter((item): item is Extract<Value, { known: true }> => item.known).map(item => item.value);
-      const nestedEffectIds: string[] = [];
       if (subcommand === "exec") {
-        invocationOperation = "exec";
         let at = 0;
         let workdir: Value | undefined;
         const valueOptions = new Set(["-e", "--env", "--env-file", "-u", "--user", "-w", "--workdir", "--detach-keys"]);
@@ -982,9 +963,7 @@ async function processInvocation(
         } else {
           const nestedScope = cloneScope(scope);
           nestedScope.cwd = workdir?.known && workdir.value.startsWith("/") ? workdir.value : UNKNOWN_CONTAINER_CWD;
-          const beforeNested = state.effects.length;
           await processInvocation(command, nestedArgs, [], language, state, nestedScope, depth + 1, range, [command, ...nestedArgs].map(valueText).join(" "));
-          nestedEffectIds.push(...state.effects.slice(beforeNested).map(item => item.id));
         }
       }
       effect.targets = resources.map(item => resourceTarget(`${facts.context ?? "<unknown>"}/${subcommand}/${item}`, "docker"));
@@ -993,11 +972,6 @@ async function processInvocation(
         if (effect.resolution === "unknown") delete (effect as Effect & { reason?: string }).reason;
         effect.resolution = "static";
       }
-      const invocation: DockerInvocation = {
-        effectId: effect.id, operation: invocationOperation, resources, endpoint: facts.endpoint,
-        nestedEffectIds, removesVolumes: removeVolumes, directCreation: nativeCreationResult && wrappers.length === 0,
-      };
-      if (executable === "docker") state.docker.push(invocation);
     }
   } else if (["psql", "mysql", "mariadb", "sqlite3", "sqlcmd"].includes(executable)) {
     if (actualArgs.length === 1 && actualArgs[0].known && ["--version", "--help"].includes(actualArgs[0].value)) {
@@ -1368,13 +1342,13 @@ export async function analyzeShell(request: ToolRequest, dependencies: ShellDepe
     home: dependencies.home ?? os.homedir(),
     dependencies,
     repositoryRoot: path.resolve(dependencies.repositoryRoot ?? request.cwd),
-    docker: [], git: [], searches: [], semanticMatches: [], scripts: [], variables: new Map(), inspection: { invocations: [], sources: [] },
+    git: [], searches: [], semanticMatches: [], scripts: [], variables: new Map(), inspection: { invocations: [], sources: [] },
   };
   try {
     const parsed = await parse(request.language, request.input.command, state);
     if (!parsed.tree) {
       addUnknown(state, { cwd: request.cwd, variables: new Map(), unknownVariables: new Set(), functions: new Map(), inheritedVariables: new Set(), variableEvidence: state.variables }, request.language, "parser", { start: 0, end: request.input.command.length }, `Parsing valid or unresolved ${request.language} input exceeded the ${state.budget} ms budget`, "<parse deadline>");
-      return { effects: state.effects, matches: [], uncertainties: state.uncertainties, health: { status: "ready" }, internal: { docker: [], git: state.git, scripts: state.scripts, variables: [...state.variables.values()] } };
+      return { effects: state.effects, matches: [], uncertainties: state.uncertainties, health: { status: "ready" }, internal: { git: state.git, scripts: state.scripts, variables: [...state.variables.values()] } };
     }
     const parseHadError = parsed.tree.rootNode.hasError;
     try {
@@ -1410,10 +1384,8 @@ export async function analyzeShell(request: ToolRequest, dependencies: ShellDepe
       reason: rule.reason,
       effects: record.effects,
     }] : []));
-    const directCreation = state.docker.length === 1 && state.records.length === 1 && state.effects.length === 1 && !parseHadError;
-    for (const invocation of state.docker) invocation.directCreation &&= directCreation;
-    return { effects: state.effects, matches: [...matches, ...state.semanticMatches], uncertainties: [...new Set(state.uncertainties)], health: { status: "ready" }, internal: { docker: state.docker, git: state.git, searches: state.searches, scripts: state.scripts, variables: [...state.variables.values()], ...(dependencies.inspection ? { inspection: state.inspection } : {}) } };
+    return { effects: state.effects, matches: [...matches, ...state.semanticMatches], uncertainties: [...new Set(state.uncertainties)], health: { status: "ready" }, internal: { git: state.git, searches: state.searches, scripts: state.scripts, variables: [...state.variables.values()], ...(dependencies.inspection ? { inspection: state.inspection } : {}) } };
   } catch (error) {
-    return { effects: [], matches: [], uncertainties: [], health: { status: "failed", reason: error instanceof Error ? error.message : String(error) }, internal: { docker: [], git: state.git, scripts: state.scripts, variables: [...state.variables.values()] } };
+    return { effects: [], matches: [], uncertainties: [], health: { status: "failed", reason: error instanceof Error ? error.message : String(error) }, internal: { git: state.git, scripts: state.scripts, variables: [...state.variables.values()] } };
   }
 }
