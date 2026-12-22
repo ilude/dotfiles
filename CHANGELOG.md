@@ -2,7 +2,7 @@
 
 ## 2026-12-21: Install PowerShell on macOS
 
-- Add the `powershell` cask to the Brewfile. The Personal Onboard Observer updater (`update.ps1`) needs PowerShell 7.4 or later on the MacBook.
+- Add the `powershell` formula to the Brewfile; Homebrew no longer has a `powershell` cask. The Personal Onboard Observer updater (`update.ps1`) needs PowerShell 7.4 or later on the MacBook.
 
 ## 2026-12-21: Hide Fable on the personal Claude Pro provider
 
