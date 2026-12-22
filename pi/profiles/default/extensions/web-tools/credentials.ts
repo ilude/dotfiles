@@ -83,10 +83,10 @@ type ProviderKey = "FIRECRAWL_API_KEY" | "BROWSERBASE_API_KEY";
 const providerKeys = new Map<ProviderKey, string>();
 const providerPending = new Map<ProviderKey, Promise<string>>();
 
-async function namedProviderKey(name: ProviderKey, signal?: AbortSignal): Promise<string> {
+async function namedProviderKey(name: ProviderKey): Promise<string> {
 	// The source checkout owns the ignored workstation locator. Never copy it
 	// into an execution worktree or create a provider-specific credential store.
-	const value: unknown = JSON.parse(await readFile(join(directory, "../../../../../config/bws/settings.local.json"), { encoding: "utf8", signal }));
+	const value: unknown = JSON.parse(await readFile(join(directory, "../../../../../config/bws/settings.local.json"), { encoding: "utf8" }));
 	if (!value || typeof value !== "object" || !("bws" in value) || !value.bws || typeof value.bws !== "object"
 		|| !("project_id" in value.bws) || typeof value.bws.project_id !== "string" || !value.bws.project_id
 		|| !("api_server" in value.bws) || typeof value.bws.api_server !== "string") throw new Error("BWS workstation locator unavailable");
@@ -94,10 +94,9 @@ async function namedProviderKey(name: ProviderKey, signal?: AbortSignal): Promis
 	const server = new URL(value.bws.api_server);
 	if (!["https:", "http:"].includes(server.protocol) || server.username || server.password) throw new Error("Invalid BWS workstation locator");
 	const stdout = await new Promise<string>((resolve, reject) => {
-		// A direct child can be cancelled without leaving a uv/Python/BWS
-		// grandchild. Environment changes remain child-local.
+		// A direct child avoids a uv/Python/BWS grandchild. Environment changes remain child-local.
 		execFile("bws", ["secret", "list", project, "--output", "json"], {
-			encoding: "utf8", signal, timeout: 20_000, maxBuffer: 2 * 1024 * 1024,
+			encoding: "utf8", timeout: 20_000, maxBuffer: 2 * 1024 * 1024,
 			env: { ...process.env, BWS_ACCESS_TOKEN: process.env.BITWARDEN_ACCESS_KEY, BWS_SERVER_URL: server.href.replace(/\/$/, "").replace(/\/api$/, "") },
 		}, (error, stdout) => error ? reject(new Error(`BWS ${name} unavailable`)) : resolve(stdout));
 	});
@@ -121,13 +120,16 @@ export async function providerApiKey(name: ProviderKey, signal?: AbortSignal): P
 	if (cached) return cached;
 	let pending = providerPending.get(name);
 	if (!pending) {
-		pending = namedProviderKey(name, signal).catch(() => { throw new Error(`BWS ${name} unavailable; check the workstation locator and CLI`); });
+		// Shared by concurrent callers, so it must not inherit any one caller's
+		// signal; each caller still stops waiting at its own deadline.
+		const lookup: Promise<string> = namedProviderKey(name)
+			.then(key => { providerKeys.set(name, key); return key; })
+			.catch(() => { throw new Error(`BWS ${name} unavailable; check the workstation locator and CLI`); })
+			.finally(() => { if (providerPending.get(name) === lookup) providerPending.delete(name); });
+		pending = lookup;
 		providerPending.set(name, pending);
 	}
-	try {
-		const key = signal ? await withinSignal(pending, signal) : await pending;
-		providerKeys.set(name, key); return key;
-	} finally { if (providerPending.get(name) === pending) providerPending.delete(name); }
+	return signal ? await withinSignal(pending, signal) : await pending;
 }
 
 export function resetGatewayCredentialCacheForTest(): void {

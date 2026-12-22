@@ -27,7 +27,7 @@ it("selects one exact record with child-local BWS settings and caches only succe
 	expect(String(read.mock.calls[0][0]).endsWith(join("config", "bws", "settings.local.json"))).toBe(true);
 	expect(run).toHaveBeenCalledOnce();
 	expect(run.mock.calls[0].slice(0, 2)).toEqual(["bws", ["secret", "list", "project-fixture", "--output", "json"]]);
-	expect(run.mock.calls[0][2]).toMatchObject({ signal, timeout: 20_000, env: { BWS_ACCESS_TOKEN: "machine-fixture", BWS_SERVER_URL: "https://vault.example" } });
+	expect(run.mock.calls[0][2]).toMatchObject({ timeout: 20_000, env: { BWS_ACCESS_TOKEN: "machine-fixture", BWS_SERVER_URL: "https://vault.example" } });
 	expect(process.env.BWS_ACCESS_TOKEN).toBe("prior-token"); expect(process.env.BWS_SERVER_URL).toBe("https://prior.example");
 	invalidateProviderApiKey("FIRECRAWL_API_KEY", "fixture-firecrawl");
 	expect(await providerApiKey("FIRECRAWL_API_KEY")).toBe("fixture-firecrawl");
@@ -39,13 +39,20 @@ it("does not retain duplicate-record failures or expose captured private records
 	expect(await providerApiKey("FIRECRAWL_API_KEY")).toBe("fixture-firecrawl");
 	expect(run).toHaveBeenCalledTimes(2);
 });
-it("releases an aborted pending lookup so a later call can succeed without reload", async () => {
-	run.mockImplementationOnce(() => {});
+it("keeps a shared lookup alive for other callers when one caller's deadline aborts", async () => {
+	let finish: () => void = () => {};
+	// Like execFile, the mocked child is killed if it was given a signal that aborts.
+	run.mockImplementationOnce((_command: string, _args: string[], options: { signal?: AbortSignal }, done: Done) => {
+		options.signal?.addEventListener("abort", () => done(new Error("killed"), ""));
+		finish = () => done(null, JSON.stringify(records));
+	});
 	const controller = new AbortController();
-	const pending = providerApiKey("FIRECRAWL_API_KEY", controller.signal);
-	// Resolve the file-read microtask so the uncooperative mocked child starts.
-	await Promise.resolve(); await Promise.resolve();
+	const probe = providerApiKey("FIRECRAWL_API_KEY", controller.signal);
+	const request = providerApiKey("FIRECRAWL_API_KEY", new AbortController().signal);
+	await vi.waitFor(() => expect(run).toHaveBeenCalledOnce());
 	controller.abort();
-	await expect(pending).rejects.toMatchObject({ name: "AbortError" });
-	expect(await providerApiKey("FIRECRAWL_API_KEY")).toBe("fixture-firecrawl");
+	await expect(probe).rejects.toMatchObject({ name: "AbortError" });
+	finish();
+	expect(await request).toBe("fixture-firecrawl");
+	expect(run).toHaveBeenCalledOnce();
 });
