@@ -1,5 +1,6 @@
 import { AcquisitionError, AllowanceBackoff, acquisitionBudget, readJsonResponse, retryAfterMilliseconds, withinSignal } from "./acquisition.ts";
 import { invalidateProviderApiKey, providerApiKey } from "./credentials.ts";
+import { loadFirecrawlReaderAccess, readFirecrawlAvailability } from "./firecrawl-onclave.ts";
 import type { Extraction } from "./structured.ts";
 import type { FetchReceipt } from "./fetch-result.ts";
 import type { SearchResponse, SearchResult, SearchKind } from "./search.ts";
@@ -16,15 +17,12 @@ export async function firecrawlQuotaExhausted(budget: Budget): Promise<boolean> 
 	if (!(endpoint && token) && !process.env.ONCLAVE_BWS_PROJECT_ID) return false;
 	const signal = budget.attempt(2_000);
 	try {
-		let access = endpoint && token ? { endpoint, token } : undefined;
-		if (!access) {
-			const { loadPrivateOnclaveAccessFromBws } = await import("../../../../../modules/onclave/extensions/onclave-pi/src/lib/bws.ts");
-			access = await withinSignal(loadPrivateOnclaveAccessFromBws("firecrawl-reader", undefined, undefined, signal), signal);
-		}
+		const access = endpoint && token
+			? { endpoint, token }
+			: await withinSignal(loadFirecrawlReaderAccess(signal), signal);
 		if (!access) return false;
 		const key = await withinSignal(providerApiKey("FIRECRAWL_API_KEY", signal), signal);
 		if (!key) return false;
-		const { readFirecrawlAvailability } = await import("../../../../../modules/onclave/packages/client/src/firecrawl-availability.ts");
 		const result = await withinSignal(readFirecrawlAvailability({ ...access, apiKey: key, signal }), signal);
 		return result.binding === "matched" && result.snapshot?.freshness === "exhausted";
 	} catch {

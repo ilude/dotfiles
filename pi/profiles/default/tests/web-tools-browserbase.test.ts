@@ -1,10 +1,16 @@
-import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import webTools from "../extensions/web-tools/index.ts";
 import { acquisitionBudget } from "../extensions/web-tools/acquisition.ts";
 import { requestBrowserbase } from "../extensions/web-tools/browserbase.ts";
 import { resetGatewayCredentialCacheForTest } from "../extensions/web-tools/credentials.ts";
-const complete = vi.hoisted(() => vi.fn());
+const { complete, readFirecrawlAvailability } = vi.hoisted(() => ({
+	complete: vi.fn(),
+	readFirecrawlAvailability: vi.fn(),
+}));
+vi.mock("../extensions/web-tools/firecrawl-onclave.ts", async original => ({
+	...await original<typeof import("../extensions/web-tools/firecrawl-onclave.ts")>(),
+	readFirecrawlAvailability,
+}));
 vi.mock("@earendil-works/pi-coding-agent", async original => ({
 	...await original(), getAgentDir: () => "/test-profile",
 	ModelRuntime: { create: async () => ({
@@ -47,15 +53,18 @@ describe("Browserbase schema extraction", () => {
 		vi.stubEnv("FIRECRAWL_API_KEY", firecrawlKey);
 		vi.stubEnv("ONCLAVE_API_BASE", "https://onclave.invalid/api/v1");
 		vi.stubEnv("ONCLAVE_FIRECRAWL_READER_TOKEN", "fixture-availability-reader");
+		readFirecrawlAvailability.mockResolvedValueOnce({ binding: "matched", snapshot: { freshness: "exhausted" } });
 		const fetch = vi.fn()
-			.mockResolvedValueOnce(json({ provider: "firecrawl", freshness: "exhausted", accountId: createHash("sha256").update(firecrawlKey).digest("hex") }))
 			.mockResolvedValueOnce(json({ statusCode: 200, content: { title: "Fallback value" } }))
 			.mockResolvedValueOnce(json({ success: true, data: { json: { title: "Explicit value" } } }));
 		vi.stubGlobal("fetch", fetch);
 		const { page } = tools();
 		expect((await page({ backend: "auto", format: "json", schema })).structuredContent).toMatchObject({ backend: "browserbase-static", recovery: "firecrawl:quota" });
 		expect((await page({ backend: "firecrawl", format: "json", schema })).structuredContent).toMatchObject({ backend: "firecrawl", data: { title: "Explicit value" } });
-		expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["onclave.invalid", "api.browserbase.com", "api.firecrawl.dev"]);
+		expect(readFirecrawlAvailability).toHaveBeenCalledExactlyOnceWith({
+			endpoint: "https://onclave.invalid/api/v1", token: "fixture-availability-reader", apiKey: firecrawlKey, signal: expect.any(AbortSignal),
+		});
+		expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["api.browserbase.com", "api.firecrawl.dev"]);
 	});
 	it("leaves raw retrieval usable when the Extract allowance is unavailable", async () => {
 		const fetch = vi.fn().mockResolvedValueOnce(json({}, 402)).mockResolvedValueOnce(json({ statusCode: 200, contentType: "text/plain", content: "Raw readable text" })); vi.stubGlobal("fetch", fetch);

@@ -27,11 +27,12 @@ def test_fresh_setup_is_idempotent_and_leaves_trust_alone(tmp_path):
     hooks = json.loads((tmp_path / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
     assert [g["matcher"] for g in hooks] == ["Bash|apply_patch"]
     assert ours(hooks[0])[0]["onFailure"] == "block"
-    assert "/hooks" in first.stdout
+    trust_instruction = "Review and trust it once with /hooks in Codex; untrusted hooks do not run."
+    assert trust_instruction in first.stdout
 
     second = run_setup(tmp_path)
     assert "unchanged" in second.stdout
-    assert "/hooks" not in second.stdout
+    assert trust_instruction not in second.stdout
     assert not (tmp_path / "config.toml").exists()
 
 
