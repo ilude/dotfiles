@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getBuiltinModels } from "@earendil-works/pi-ai/providers/all";
-import { appendRecord, createBaseline, formatStatus, formatUsage, makeRecord, readBaseline, readRecords, summarize } from "../lib/bedrock/ledger.ts";
-import { parseCaller, parseResults, queryArgs } from "../lib/bedrock/cloudwatch-snapshot.ts";
+import { appendRecord, BASELINE_FILE, formatStatus, formatUsage, makeRecord, readRecords, summarize } from "../lib/bedrock/ledger.ts";
 import { estimateUsage, PRICING_BASIS } from "../lib/bedrock/pricing.ts";
 import { accountBedrockMessage } from "../lib/bedrock/accounting.ts";
 import { VERSION } from "@earendil-works/pi-coding-agent";
@@ -21,55 +20,6 @@ afterEach(() => { vi.unstubAllEnvs(); for (const dir of dirs.splice(0)) rmSync(d
 function temp() { const dir = mkdtempSync(join(tmpdir(), "bedrock-ledger-")); dirs.push(dir); vi.stubEnv("PI_CODING_AGENT_DIR", dir); return dir; }
 
 describe("Bedrock accounting", () => {
-	it("accepts personal AWS caller identities for cross-sign-in reconciliation", () => {
-		const ssoArn = "arn:aws:sts::058264305403:assumed-role/AWSReservedSSO_ccb-bedrock-developer_be76b6b5ed07216e/mike.glenn";
-		expect(parseCaller(JSON.stringify({ Arn: ssoArn }))).toBe(ssoArn);
-		expect(parseCaller(JSON.stringify({ Arn: "arn:aws:iam::058264305403:user/mike.glenn" }))).toBe("arn:aws:iam::058264305403:user/mike.glenn");
-		expect(parseCaller(JSON.stringify({ Arn: "arn:aws:iam::058264305403:user/team/platform/mike.glenn" }))).toBe("arn:aws:iam::058264305403:user/team/platform/mike.glenn");
-		expect(parseCaller(JSON.stringify({ Arn: "arn:aws:sts::058264305403:assumed-role/OtherRole/mike.glenn" }))).toContain("OtherRole");
-		for (const Arn of ["not-an-arn", "arn:aws:iam::invalid:user/mike.glenn"]) {
-			expect(() => parseCaller(JSON.stringify({ Arn }))).toThrow();
-		}
-	});
-	it.each([
-		"arn:aws:iam::058264305403:user/mike.glenn",
-		"arn:aws:sts::058264305403:assumed-role/AWSReservedSSO_ccb-bedrock-developer_be76b6b5ed07216e/mike.glenn",
-	])("aggregates only the same person across sign-ins using %s", principal => {
-		const dashboard = JSON.stringify({ DashboardBody: JSON.stringify({ widgets: [{ properties: {
-			title: "Estimated Bedrock Cost by User",
-			query: "SOURCE '/aws/bedrock/ccb'\n| fields identity.arn as userArn\n| stats coalesce(sum(inputCost), 0) + coalesce(sum(outputCost), 0) + coalesce(sum(cacheWriteCost), 0) + coalesce(sum(cacheReadCost), 0) as estimatedCost, count() as invocations by userArn\n| sort estimatedCost desc\n| limit 50",
-		} }] }) });
-		const args = queryArgs(dashboard, principal, new Date("2026-10-27T12:00:00Z"), "bedrock");
-		const query = args[args.indexOf("--query-string") + 1];
-		expect(query).not.toContain("by userArn");
-		expect(query).toContain("filter userArn like");
-		const pattern = query.split("filter userArn like /")[1].split("/ | stats")[0];
-		const matcher = new RegExp(pattern);
-		for (const arn of [
-			"arn:aws:iam::058264305403:user/mike.glenn",
-			"arn:aws:iam::058264305403:user/team/platform/mike.glenn",
-			"arn:aws:sts::058264305403:assumed-role/AWSReservedSSO_ccb-bedrock-developer_be76b6b5ed07216e/mike.glenn",
-			"arn:aws:sts::058264305403:assumed-role/OtherRole/mike.glenn",
-		]) expect(matcher.test(arn)).toBe(true);
-		for (const arn of [
-			"arn:aws:iam::058264305403:user/alex.bays",
-			"arn:aws:iam::058264305403:user/BedrockAPIKey-7lh9",
-			"arn:aws:sts::058264305403:assumed-role/OtherRole/alex.bays",
-			"arn:aws:iam::058264305403:user/mikeXglenn",
-			"arn:aws:iam::058264305403:user/mike.glenn.extra",
-			"arn:aws:iam::999999999999:user/mike.glenn",
-		]) expect(matcher.test(arn)).toBe(false);
-		expect(query).not.toContain("SOURCE");
-		expect(query).toContain("as estimatedCost, count() as invocations | sort");
-		expect(args).toContain("/aws/bedrock/ccb");
-		expect(args[args.indexOf("--start-time") + 1]).toBe(String(Date.parse("2026-10-01T00:00:00Z") / 1000));
-	});
-	it("rejects sign-in-grouped results rather than saving only one sign-in's cost", () => {
-		const principal = "arn:aws:iam::058264305403:user/mike.glenn";
-		const row = [{ field: "userArn", value: principal }, { field: "estimatedCost", value: "1" }, { field: "invocations", value: "2" }];
-		expect(() => parseResults(JSON.stringify({ status: "Complete", results: [row] }), principal, "2026-10-27T12:00:00Z")).toThrow("grouped by sign-in identity");
-		expect(() => parseResults(JSON.stringify({ status: "Complete", results: [row, row] }), principal, "2026-10-27T12:00:00Z")).toThrow("not a personal total");
-	});
 	it("keeps unknown targets unpriced", () => {
 		expect(estimateUsage("openai.gpt-5.6-luna", { input: 1_000_000 }).total).toBeCloseTo(0.22);
 		expect(estimateUsage("unknown", { input: 10 }).status).toBe("unpriced");
@@ -169,12 +119,13 @@ describe("Bedrock accounting", () => {
 		writeFileSync(join(dir, "operator-footer-usage.json"), JSON.stringify({ [records[0].month]: 1.25 }));
 		const summary = await summarize(records[0].month); expect(summary.records).toHaveLength(3); expect(summary.unpriced).toBe(3); expect(summary.baseline).toBe(1.25); expect(formatStatus(summary)).toContain("unpriced");
 	});
-	it("uses a cross-sign-in personal CloudWatch snapshot and counts only later local records", async () => {
-		temp(); const capturedAt = new Date(); const before = makeRecord({ timestamp: capturedAt.getTime() - 1, provider: "amazon-bedrock", model: "openai.gpt-5.6-luna", usage: { input: 100 } }); const after = makeRecord({ timestamp: capturedAt.getTime() + 1, provider: "amazon-bedrock", model: "openai.gpt-5.6-luna", usage: { input: 200 } }); await appendRecord(before); await appendRecord(after);
-		const principal = parseCaller(JSON.stringify({ Arn: "arn:aws:iam::058264305403:user/mike.glenn" }));
-		const row = [[{ field: "estimatedCost", value: "2.50" }, { field: "invocations", value: "4" }]];
-		const baseline = parseResults(JSON.stringify({ status: "Complete", results: row }), principal, capturedAt.toISOString()).baseline!; expect(await createBaseline(baseline)).toBe(true);
-		expect(baseline).toMatchObject({ scope: "user", accountId: "058264305403", userName: "mike.glenn", invocations: 4 });
+	it("uses an existing CloudWatch baseline and counts only later local records", async () => {
+		const dir = temp(); const capturedAt = new Date(); const before = makeRecord({ timestamp: capturedAt.getTime() - 1, provider: "amazon-bedrock", model: "openai.gpt-5.6-luna", usage: { input: 100 } }); const after = makeRecord({ timestamp: capturedAt.getTime() + 1, provider: "amazon-bedrock", model: "openai.gpt-5.6-luna", usage: { input: 200 } }); await appendRecord(before); await appendRecord(after);
+		const baseline = {
+			schemaVersion: 1, month: before.month, principal: "synthetic-user",
+			amount: 2.5, invocations: 4, capturedAt: capturedAt.toISOString(), source: "cloudwatch-bedrock-invocation-logs",
+		};
+		writeFileSync(join(dir, BASELINE_FILE), JSON.stringify(baseline));
 		const summary = await summarize(baseline.month); expect(summary.baseline).toBe(2.5); expect(summary.records.map(record => record.id)).toEqual([after.id]);
 		expect(formatUsage(summary)).toBe("Bedrock:        $2.50 this month\n  AWS reported: $2.50\n  Cache-read:    0.0%");
 	});
@@ -212,21 +163,5 @@ describe("Bedrock accounting", () => {
 			"  opus-5:     $0.17 Tokens:  8 in,  4.5K out",
 			"  fable-5-1: $12.67 Tokens: 14 in, 10.2K out",
 		]);
-	});
-	it("publishes exactly one competing baseline and never alters existing state", async () => {
-		const dir = temp(); const file = join(dir, "baseline.json");
-		const first = { schemaVersion: 1, month: "2026-09", principal: "first", amount: 1, invocations: 1, capturedAt: "2026-09-01T00:00:00.000Z", source: "cloudwatch-bedrock-invocation-logs" } as const;
-		const second = { ...first, month: "2026-10", principal: "second", amount: 2 };
-		const results = await Promise.all([createBaseline(first, file), createBaseline(second, file)]);
-		expect(results.sort()).toEqual([false, true]);
-		const published = readFileSync(file, "utf8"); expect([first.principal, second.principal]).toContain((await readBaseline(file))?.principal);
-		expect(await createBaseline(first, file)).toBe(false); expect(readFileSync(file, "utf8")).toBe(published);
-		writeFileSync(file, "malformed"); expect(await createBaseline(second, file)).toBe(false); expect(readFileSync(file, "utf8")).toBe("malformed");
-		expect(readdirSync(dir).filter(name => name.endsWith(".tmp"))).toEqual([]);
-	});
-	it("validates before publication without leaving blocking state", async () => {
-		const dir = temp(); const file = join(dir, "baseline.json");
-		await expect(createBaseline({ schemaVersion: 1 } as any, file)).rejects.toThrow("Invalid Bedrock cost baseline");
-		expect(readdirSync(dir)).toEqual([]);
 	});
 });

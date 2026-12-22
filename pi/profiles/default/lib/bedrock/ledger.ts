@@ -56,24 +56,6 @@ export async function readBaseline(file = baselinePath()): Promise<CostBaseline 
 	try { return validateBaseline(JSON.parse(await fs.readFile(file, "utf8")), file); }
 	catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined; throw error; }
 }
-export async function createBaseline(baseline: CostBaseline, file = baselinePath()): Promise<boolean> {
-	validateBaseline(baseline, file);
-	await fs.mkdir(path.dirname(file), { recursive: true });
-	const release = await lock(`${file}.creation`, { realpath: false, retries: { retries: 40, minTimeout: 10, maxTimeout: 25 } });
-	let temporary: string | undefined;
-	try {
-		try { await fs.lstat(file); return false; }
-		catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-		temporary = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`;
-		await fs.writeFile(temporary, `${JSON.stringify(baseline, null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
-		try { await fs.link(temporary, file); }
-		catch (error) { if ((error as NodeJS.ErrnoException).code === "EEXIST") return false; throw error; }
-		return true;
-	} finally {
-		if (temporary) await fs.rm(temporary, { force: true });
-		await release();
-	}
-}
 export async function summarize(month = monthKey(), billing?: { amount: number; capturedAt?: string }): Promise<UsageSummary> {
 	const baselineDetails = billing ? undefined : await readBaseline();
 	const cutoff = billing ? (billing.capturedAt ? Date.parse(billing.capturedAt) : undefined) : baselineDetails?.month === month ? Date.parse(baselineDetails.capturedAt) : undefined;
