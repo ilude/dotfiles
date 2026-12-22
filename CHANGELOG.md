@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22: Pin audit fixes in Onclave and Hatchery
+
+- Onclave (`cc3278a`) attributes Pi channel posts to the sending session, persists channel posts before exposing them (a failed write is no longer later reported as already recorded), returns `write_unavailable` only when native delivery needs the broker, requires a credit balance on successful Firecrawl observations, returns 413 for oversized ones, and drops redundant checks and assertions.
+- Hatchery (`cfb45a2`) lets `secondary-host` share `primary`'s VMID range on a separate host, rejects `cpu` on template targets instead of ignoring it, and removes the retired scratch VM resource.
+
 ## 2026-12-22: Pin Bedrock Sonnet default in ccyl --bedrock
 
 - Set `ANTHROPIC_DEFAULT_SONNET_MODEL=us.anthropic.claude-sonnet-4-6` in the Bedrock branch of `ccyl` (`powershell/profile.ps1` and `zsh/rc.d/06-aliases.zsh`) so Bedrock sessions do not fall back to the retired Sonnet 4.5 inference profile. Shared `claude/settings.json` and subscription `ccyl` remain free of provider-specific model pins.
