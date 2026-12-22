@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22: Pin Bedrock Sonnet default in ccyl --bedrock
+
+- Set `ANTHROPIC_DEFAULT_SONNET_MODEL=us.anthropic.claude-sonnet-4-6` in the Bedrock branch of `ccyl` (`powershell/profile.ps1` and `zsh/rc.d/06-aliases.zsh`) so Bedrock sessions do not fall back to the retired Sonnet 4.5 inference profile. Shared `claude/settings.json` and subscription `ccyl` remain free of provider-specific model pins.
+
 ## 2026-12-21: Pin Onclave with split archive tests
 
 - Onclave (`45b587f`) checks archive validation, chunk upload, ranged reads and search as fast unit tests, and keeps one smaller full-stack suite (PGlite, signed HTTP, client) in the integration run. The default `pnpm test` no longer boots Postgres for the archive.

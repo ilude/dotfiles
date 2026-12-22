@@ -43,7 +43,9 @@ if ! is_wsl; then
         clear
         printf '\033]0;%s\007' "${PWD:t}"
         if (( bedrock )); then
-            DOTFILES_CLAUDE_PROVIDER=bedrock CLAUDE_CODE_USE_BEDROCK=1 AWS_REGION=us-east-2 ANTHROPIC_DEFAULT_OPUS_MODEL='us.anthropic.claude-opus-5-5[1m]' \
+            DOTFILES_CLAUDE_PROVIDER=bedrock CLAUDE_CODE_USE_BEDROCK=1 AWS_REGION=us-east-2 \
+                ANTHROPIC_DEFAULT_OPUS_MODEL='us.anthropic.claude-opus-5-5[1m]' \
+                ANTHROPIC_DEFAULT_SONNET_MODEL='us.anthropic.claude-sonnet-4-6' \
                 _run_claude --dangerously-skip-permissions --chrome "$@"
         else
             ( unset CLAUDE_CODE_USE_BEDROCK ANTHROPIC_MODEL ANTHROPIC_DEFAULT_OPUS_MODEL \

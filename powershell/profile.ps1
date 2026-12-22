@@ -226,6 +226,7 @@ function ccyl {
             $env:CLAUDE_CODE_USE_BEDROCK = '1'
             $env:AWS_REGION = 'us-east-2'
             $env:ANTHROPIC_DEFAULT_OPUS_MODEL = 'us.anthropic.claude-opus-5-5[1m]'
+            $env:ANTHROPIC_DEFAULT_SONNET_MODEL = 'us.anthropic.claude-sonnet-4-6'
         } else {
             $env:DOTFILES_CLAUDE_PROVIDER = 'subscription'
             Remove-Item Env:CLAUDE_CODE_USE_BEDROCK, Env:ANTHROPIC_MODEL, Env:ANTHROPIC_DEFAULT_OPUS_MODEL, Env:ANTHROPIC_DEFAULT_SONNET_MODEL, Env:ANTHROPIC_DEFAULT_HAIKU_MODEL, Env:ANTHROPIC_SMALL_FAST_MODEL -ErrorAction SilentlyContinue
