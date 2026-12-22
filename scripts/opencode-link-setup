@@ -27,6 +27,16 @@ mkdir -p "$OPENCODE_COMMANDS"
 
 linked=0
 skipped=0
+failed=0
+
+# Native Windows symlinks need Developer Mode or elevation.
+link() {
+    if is_windows; then
+        MSYS=winsymlinks:nativestrict ln -sf "$1" "$2"
+    else
+        ln -sf "$1" "$2"
+    fi
+}
 
 for file in "$CLAUDE_COMMANDS"/*.md; do
     [[ -f "$file" ]] || continue
@@ -43,12 +53,12 @@ for file in "$CLAUDE_COMMANDS"/*.md; do
     # platform-specific absolute paths as changes.
     link_target="../../claude/commands/${filename}"
     rm -f "$target"
-    if is_windows; then
-        MSYS=winsymlinks:nativestrict ln -sf "$link_target" "$target" 2>/dev/null
+    if link "$link_target" "$target"; then
+        ((linked++))
     else
-        ln -sf "$link_target" "$target"
+        echo "  Failed to link $target" >&2
+        ((failed++))
     fi
-    ((linked++))
 done
 
 # Symlink subdirectories (e.g., yt/) unless a real override directory exists
@@ -65,12 +75,12 @@ for dir in "$CLAUDE_COMMANDS"/*/; do
 
     link_target="../../claude/commands/${dirname}"
     rm -f "$target"
-    if is_windows; then
-        MSYS=winsymlinks:nativestrict ln -sf "$link_target" "$target" 2>/dev/null
+    if link "$link_target" "$target"; then
+        ((linked++))
     else
-        ln -sf "$link_target" "$target"
+        echo "  Failed to link $target" >&2
+        ((failed++))
     fi
-    ((linked++))
 done
 
 # Clean up stale symlinks (commands removed from claude/commands)
@@ -81,5 +91,6 @@ for file in "$OPENCODE_COMMANDS"/*.md; do
     fi
 done
 
-echo "  ~/.config/opencode/commands: ${linked} shared, ${skipped} overridden"
+echo "  ~/.config/opencode/commands: ${linked} shared, ${skipped} overridden, ${failed} failed"
+[[ $failed -eq 0 ]] || exit 1
 echo "  Done"
