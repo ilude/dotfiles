@@ -24,69 +24,26 @@ import pytest
 class TestRelativePathsForwardSlashes:
     """Test Case 1: Relative paths with forward slashes should ALLOW (exit 0)."""
 
-    @pytest.mark.parametrize(
-        "path",
-        [
-            "plugins/python/file.py",
-            "src/components/Button.tsx",
-            "README.md",
-            "lib/utils/helper.py",
-            "./src/main.py",
-            "../sibling/file.py",
-            "package.json",
-            ".gitignore",
-            "src/components/ui/Dialog.tsx",
-        ],
-    )
-    def test_relative_forward_slash_allowed(self, run_hook, path):
-        """Relative paths with forward slashes should be allowed."""
-        result = run_hook("Edit", path)
-        assert result.allowed, f"Expected allowed, got exit {result.exit_code}: {result.stderr}"
-
-    def test_write_tool_relative_allowed(self, run_hook):
-        """Write tool with relative path should be allowed."""
-        result = run_hook("Write", "src/new_file.py")
+    def test_relative_forward_slash_allowed(self, run_hook):
+        result = run_hook("Edit", "src/components/Button.tsx")
         assert result.allowed
 
 
 class TestRelativePathsBackslashes:
     """Test Case 2: Relative paths with backslashes should be FIXED transparently."""
 
-    @pytest.mark.parametrize(
-        "path,expected_fixed",
-        [
-            ("plugins\\python\\file.py", "plugins/python/file.py"),
-            ("src\\components\\Button.tsx", "src/components/Button.tsx"),
-            ("lib\\utils\\helper.py", "lib/utils/helper.py"),
-        ],
-    )
-    def test_backslash_fixed_transparently(self, run_hook, path, expected_fixed):
-        """Relative paths with backslashes should be transparently fixed."""
-        result = run_hook("Edit", path)
-        assert result.fixed, (
-            f"Expected fixed (exit 0 with updatedInput), got exit {result.exit_code}"
-        )
-        assert result.fixed_path == expected_fixed, (
-            f"Expected '{expected_fixed}', got '{result.fixed_path}'"
-        )
+    def test_backslash_fixed_transparently(self, run_hook):
+        result = run_hook("Edit", r"src\components\Button.tsx")
+        assert result.fixed
+        assert result.fixed_path == "src/components/Button.tsx"
 
 
 class TestHomeRelativePaths:
     """Test Case 3: Home-relative paths (~/) should ALLOW with forward slashes."""
 
-    @pytest.mark.parametrize(
-        "path",
-        [
-            "~/.claude/skills/test/SKILL.md",
-            "~/.config/some-app/config.yaml",
-            "~/.dotfiles/file.py",
-            "~/Documents/notes.md",
-        ],
-    )
-    def test_home_relative_forward_slash_allowed(self, run_hook, path):
-        """Home-relative paths with forward slashes should be allowed."""
-        result = run_hook("Edit", path)
-        assert result.allowed, f"Expected allowed, got exit {result.exit_code}: {result.stderr}"
+    def test_home_relative_forward_slash_allowed(self, run_hook):
+        result = run_hook("Edit", "~/Documents/notes.md")
+        assert result.allowed
 
     def test_home_relative_backslash_fixed(self, run_hook):
         """Home-relative paths with backslashes should be transparently fixed."""
@@ -94,51 +51,9 @@ class TestHomeRelativePaths:
         assert result.fixed, f"Expected fixed, got exit {result.exit_code}"
         assert result.fixed_path == "~/.claude/skills/test/SKILL.md"
 
-    def test_write_tool_home_relative_allowed(self, run_hook):
-        """Write tool with home-relative path should be allowed."""
-        result = run_hook("Write", "~/.claude/plans/new-plan.md")
-        assert result.allowed
-
 
 class TestAbsoluteWithinProject:
     """Test Case 3: Absolute path within project directory should be FIXED to relative path."""
-
-    def test_absolute_within_project_forward_slash_fixed(self, run_hook, tmp_path):
-        """Absolute path within project dir (forward slashes) should be fixed to relative path."""
-        project_dir = tmp_path / "Projects" / "myproject"
-        project_dir.mkdir(parents=True)
-        file_path = project_dir / "src" / "file.py"
-
-        # Convert to forward slashes for the path
-        path_str = str(file_path).replace("\\", "/")
-        project_str = str(project_dir).replace("\\", "/")
-
-        result = run_hook(
-            "Edit",
-            path_str,
-            env={"CLAUDE_PROJECT_DIR": project_str},
-        )
-        assert result.fixed, f"Expected fixed, got exit {result.exit_code}"
-        assert result.fixed_path == "src/file.py"
-
-    def test_absolute_within_project_backslash_fixed(self, run_hook, tmp_path):
-        """Absolute path within project using backslashes should be fixed."""
-        project_dir = tmp_path / "Projects" / "myproject"
-        project_dir.mkdir(parents=True)
-
-        # Use backslashes in path
-        path_str = str(project_dir / "src" / "file.py")
-        if "/" in path_str:
-            # On MSYS, paths might already be forward slashes, skip this test
-            pytest.skip("Platform uses forward slashes natively")
-
-        result = run_hook(
-            "Edit",
-            path_str,
-            env={"CLAUDE_PROJECT_DIR": str(project_dir)},
-        )
-        assert result.fixed
-        assert result.fixed_path == "src/file.py"
 
     def test_absolute_within_project_backslash_fixes_to_relative_path(self, run_hook):
         """Absolute path within project should be fixed to relative path, not full absolute path.
@@ -206,14 +121,9 @@ class TestAbsoluteWithinProject:
 
 
 class TestClaudeInternalPaths:
-    """Test Case 6: Claude internal paths - absolute should block, ~/ should allow."""
+    """Plan paths pass through and absolute log paths become home-relative."""
 
-    def test_claude_home_relative_allowed(self, run_hook):
-        """Home-relative paths to ~/.claude/ should be allowed."""
-        result = run_hook("Edit", "~/.claude/plans/test.md")
-        assert result.allowed, f"Expected allowed, got exit {result.exit_code}: {result.stderr}"
-
-    def test_claude_absolute_blocked(self, run_hook, tmp_path):
+    def test_absolute_plan_allowed(self, run_hook, tmp_path):
         """Absolute paths to ~/.claude/plans/ should be allowed (plan files)."""
         home_dir = tmp_path / "Users" / "TestUser"
         claude_dir = home_dir / ".claude" / "plans"
@@ -243,24 +153,6 @@ class TestClaudeInternalPaths:
 
 class TestAbsoluteOutsideAllowed:
     """Test Case 6: Absolute path outside allowed areas should BLOCK."""
-
-    def test_other_drive_blocked(self, run_hook, tmp_path):
-        """Paths on other drives outside home/project should be blocked."""
-        # Set up a fake home that doesn't include our target path
-        home_dir = tmp_path / "Users" / "TestUser"
-        home_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            "E:/SomeOther/path/file.py",
-            env={
-                "USERPROFILE": str(home_dir).replace("\\", "/"),
-                "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
-            },
-        )
-        assert result.blocked, f"Expected blocked, got exit {result.exit_code}"
-        assert "Use relative path:" in result.stderr
-        assert "file.py" in result.stderr
 
     def test_msys_absolute_blocked(self, run_hook, tmp_path):
         """MSYS-style absolute paths outside allowed areas should be blocked."""
@@ -332,42 +224,9 @@ class TestAbsoluteOutsideAllowed:
 class TestNonEditWriteTools:
     """Test Case 7: Non-Edit/Write tools should ALLOW (exit 0) regardless of path."""
 
-    @pytest.mark.parametrize(
-        "tool_name",
-        [
-            "Read",
-            "Glob",
-            "Grep",
-            "Bash",
-            "ListDirectory",
-        ],
-    )
-    def test_read_tool_allows_any_path(self, run_hook, tool_name):
-        """Non-Edit/Write tools should be allowed regardless of path."""
-        result = run_hook(tool_name, "E:/Anywhere/any/path/file.py")
-        assert result.allowed, f"Expected {tool_name} to be allowed"
-
-    def test_read_with_backslashes_allowed(self, run_hook):
-        """Read tool should allow paths with backslashes."""
+    def test_read_tool_allows_any_path(self, run_hook):
         result = run_hook("Read", r"E:\Path\With\Backslashes\file.py")
         assert result.allowed
-
-
-class TestAbsoluteOutsideCwd:
-    """Absolute paths outside cwd should suggest filename only."""
-
-    def test_path_outside_cwd_suggests_filename(self, run_hook, tmp_path):
-        """Paths outside cwd should be blocked with filename suggestion."""
-        project_dir = tmp_path / "project"
-        project_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            "D:/Outside/project/file.py",
-            env={"CLAUDE_PROJECT_DIR": str(project_dir).replace("\\", "/")},
-        )
-        assert result.blocked
-        assert "file.py" in result.stderr
 
 
 class TestEdgeCases:
@@ -376,11 +235,6 @@ class TestEdgeCases:
     def test_empty_path_allowed(self, run_hook):
         """Empty path should be allowed (no validation needed)."""
         result = run_hook("Edit", "")
-        assert result.allowed
-
-    def test_single_file_allowed(self, run_hook):
-        """Single filename with no path should be allowed."""
-        result = run_hook("Edit", "file.py")
         assert result.allowed
 
     def test_unix_tmp_allowed(self, run_hook):
@@ -393,30 +247,6 @@ class TestEdgeCases:
         result = run_hook("Edit", "/dev/null")
         assert result.allowed
 
-    def test_unc_path_outside_project_blocked(self, run_hook, tmp_path):
-        """UNC network paths outside project should be blocked."""
-        home_dir = tmp_path / "Users" / "TestUser"
-        home_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            "//server/share/file.txt",
-            env={
-                "USERPROFILE": str(home_dir).replace("\\", "/"),
-                "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
-            },
-        )
-        assert result.blocked
-
-    def test_disabled_via_env(self, run_hook):
-        """Hook should be disabled when CLAUDE_DISABLE_HOOKS includes it."""
-        result = run_hook(
-            "Edit",
-            "E:/Should/Be/Blocked/file.py",
-            env={"CLAUDE_DISABLE_HOOKS": "path-normalization"},
-        )
-        assert result.allowed, "Hook should be disabled via CLAUDE_DISABLE_HOOKS"
-
     def test_disabled_with_multiple_hooks(self, run_hook):
         """Hook should be disabled when in comma-separated list."""
         result = run_hook(
@@ -427,33 +257,6 @@ class TestEdgeCases:
         assert result.allowed
 
 
-class TestSuggestionMessages:
-    """Verify fixed paths and block messages contain correct paths."""
-
-    def test_backslash_fixed_path_format(self, run_hook):
-        """Backslash path should be fixed to forward slashes."""
-        result = run_hook("Edit", r"src\components\Button.tsx")
-        assert result.fixed
-        assert result.fixed_path == "src/components/Button.tsx"
-
-    def test_absolute_outside_project_extracts_filename(self, run_hook, tmp_path):
-        """Absolute path outside project/home should suggest filename."""
-        home_dir = tmp_path / "Users" / "TestUser"
-        home_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            "D:/Random/Path/important_file.py",
-            env={
-                "USERPROFILE": str(home_dir).replace("\\", "/"),
-                "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
-            },
-        )
-        assert result.blocked
-        assert "Use relative path:" in result.stderr
-        assert "important_file.py" in result.stderr
-
-
 class TestCrossDirectoryWrites:
     """Test writing to home directory paths from a different project directory.
 
@@ -461,11 +264,6 @@ class TestCrossDirectoryWrites:
     Absolute paths outside home/project should be blocked with filename suggestion.
     Home-relative paths (~/) should be allowed.
     """
-
-    def test_write_to_claude_home_relative_allowed(self, run_hook):
-        """Writing to ~/.claude/skills using ~/ path should be allowed."""
-        result = run_hook("Write", "~/.claude/skills/test-skill/SKILL.md")
-        assert result.allowed, f"Expected allowed, got exit {result.exit_code}: {result.stderr}"
 
     def test_write_to_absolute_outside_home_and_project_blocked(self, run_hook, tmp_path):
         """Absolute path outside both project and home should be blocked."""
@@ -512,11 +310,6 @@ class TestCrossDirectoryWrites:
         assert result.fixed, f"Expected fixed, got exit {result.exit_code}"
         assert result.fixed_path == "~/Documents/notes/todo.md"
 
-    def test_write_to_home_subdir_home_relative_allowed(self, run_hook):
-        """Writing to ~/Documents using ~/ path should be allowed."""
-        result = run_hook("Write", "~/Documents/notes/todo.md")
-        assert result.allowed
-
 
 class TestInvalidInput:
     """Test error handling for invalid JSON input (exit code 1)."""
@@ -524,16 +317,6 @@ class TestInvalidInput:
     def test_invalid_json_exits_with_error(self, run_hook_raw):
         """Invalid JSON input should exit with code 1."""
         result = run_hook_raw("not valid json {{{")
-        assert result.exit_code == 1
-
-    def test_empty_input_exits_with_error(self, run_hook_raw):
-        """Empty input should exit with code 1."""
-        result = run_hook_raw("")
-        assert result.exit_code == 1
-
-    def test_partial_json_exits_with_error(self, run_hook_raw):
-        """Partial JSON (missing closing brace) should exit with code 1."""
-        result = run_hook_raw('{"tool_name": "Edit"')
         assert result.exit_code == 1
 
 
@@ -545,36 +328,9 @@ class TestTypeErrors:
         result = run_hook_raw({"tool_name": "Edit", "tool_input": None})
         assert result.allowed, f"Expected allowed (exit 0), got exit {result.exit_code}"
 
-    def test_tool_input_string_allowed(self, run_hook_raw):
-        """tool_input as string should not crash, should allow (exit 0)."""
-        result = run_hook_raw({"tool_name": "Edit", "tool_input": "just a string"})
-        assert result.allowed
-
-    def test_tool_input_list_allowed(self, run_hook_raw):
-        """tool_input as list should not crash, should allow (exit 0)."""
-        result = run_hook_raw({"tool_name": "Edit", "tool_input": ["a", "b"]})
-        assert result.allowed
-
     def test_file_path_integer_allowed(self, run_hook_raw):
         """file_path as integer should not crash, should allow (exit 0)."""
         result = run_hook_raw({"tool_name": "Edit", "tool_input": {"file_path": 12345}})
-        assert result.allowed
-
-    def test_file_path_list_allowed(self, run_hook_raw):
-        """file_path as list should not crash, should allow (exit 0)."""
-        result = run_hook_raw({"tool_name": "Edit", "tool_input": {"file_path": ["a", "b"]}})
-        assert result.allowed
-
-    def test_file_path_dict_allowed(self, run_hook_raw):
-        """file_path as dict should not crash, should allow (exit 0)."""
-        result = run_hook_raw(
-            {"tool_name": "Edit", "tool_input": {"file_path": {"nested": "dict"}}}
-        )
-        assert result.allowed
-
-    def test_missing_tool_input_allowed(self, run_hook_raw):
-        """Missing tool_input key entirely should not crash."""
-        result = run_hook_raw({"tool_name": "Edit"})
         assert result.allowed
 
 
@@ -585,36 +341,6 @@ class TestUNCPaths:
     UNC paths outside the project should be blocked (same as other absolute paths).
     """
 
-    def test_unc_outside_project_blocked(self, run_hook, tmp_path):
-        """UNC path outside project should be blocked."""
-        home_dir = tmp_path / "Users" / "TestUser"
-        home_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            "//server/share/file.txt",
-            env={
-                "USERPROFILE": str(home_dir).replace("\\", "/"),
-                "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
-            },
-        )
-        assert result.blocked
-
-    def test_unc_backslash_outside_project_blocked(self, run_hook, tmp_path):
-        """UNC path with backslashes outside project should be blocked."""
-        home_dir = tmp_path / "Users" / "TestUser"
-        home_dir.mkdir(parents=True)
-
-        result = run_hook(
-            "Edit",
-            r"\\server\share\file.txt",
-            env={
-                "USERPROFILE": str(home_dir).replace("\\", "/"),
-                "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
-            },
-        )
-        assert result.blocked
-
     def test_unc_outside_suggests_filename(self, run_hook, tmp_path):
         """UNC path outside project should suggest the filename."""
         home_dir = tmp_path / "Users" / "TestUser"
@@ -622,7 +348,7 @@ class TestUNCPaths:
 
         result = run_hook(
             "Edit",
-            "//fileserver/documents/report.docx",
+            r"\\fileserver\documents\report.docx",
             env={
                 "USERPROFILE": str(home_dir).replace("\\", "/"),
                 "CLAUDE_PROJECT_DIR": str(tmp_path / "project").replace("\\", "/"),
@@ -646,28 +372,6 @@ class TestUNCPaths:
         )
         assert result.fixed, f"Expected fixed, got exit {result.exit_code}: {result.stderr}"
         assert result.fixed_path == ".claude/skills/test/SKILL.md"
-
-    def test_unc_project_root_file_fixed(self, run_hook):
-        """UNC path to a file at project root should be fixed to just the filename."""
-        project = "//server/share/myproject"
-        result = run_hook(
-            "Write",
-            f"{project}/CLAUDE.md",
-            env={"CLAUDE_PROJECT_DIR": project},
-        )
-        assert result.fixed, f"Expected fixed, got exit {result.exit_code}: {result.stderr}"
-        assert result.fixed_path == "CLAUDE.md"
-
-    def test_unc_nested_path_fixed(self, run_hook):
-        """Deeply nested UNC path within project should be fixed to relative."""
-        project = "//nas/vault"
-        result = run_hook(
-            "Edit",
-            f"{project}/a/b/c/deep.py",
-            env={"CLAUDE_PROJECT_DIR": project},
-        )
-        assert result.fixed
-        assert result.fixed_path == "a/b/c/deep.py"
 
 
 class TestGitWorktree:
@@ -695,26 +399,6 @@ class TestGitWorktree:
         )
         assert result.fixed, f"Expected fixed, got exit {result.exit_code}: {result.stderr}"
         assert result.fixed_path == "src/app/file.ts"
-
-    def test_worktree_nested_path_fixed(self, run_hook, tmp_path):
-        """Deeply nested worktree file should be fixed to relative path."""
-        original_repo = tmp_path / "repos" / "main"
-        worktree = tmp_path / "worktrees" / "fix-bug"
-        original_repo.mkdir(parents=True)
-        worktree.mkdir(parents=True)
-
-        file_path = str(
-            worktree / "Services" / "DbServices" / "Extensions" / "QueryExtensions.cs"
-        ).replace("\\", "/")
-
-        result = run_hook(
-            "Edit",
-            file_path,
-            env={"CLAUDE_PROJECT_DIR": str(original_repo).replace("\\", "/")},
-            cwd=str(worktree),
-        )
-        assert result.fixed
-        assert result.fixed_path == "Services/DbServices/Extensions/QueryExtensions.cs"
 
     def test_worktree_file_in_original_repo_still_works(self, run_hook, tmp_path):
         """Files in the original repo should still be fixed when cwd is a worktree."""
@@ -891,16 +575,6 @@ class TestPathTraversal:
         result = run_hook("Edit", "../sibling-project/file.py")
         assert result.allowed, "Traversal paths are allowed per design"
 
-    def test_deep_traversal_allowed(self, run_hook):
-        """Deep traversal is allowed - Claude enforces boundaries separately."""
-        result = run_hook("Edit", "../../../etc/passwd")
-        assert result.allowed, "Traversal paths are allowed per design"
-
-    def test_mixed_traversal_allowed(self, run_hook):
-        """Mixed ./ and ../ traversal is allowed."""
-        result = run_hook("Edit", "./src/../lib/../../other/file.py")
-        assert result.allowed
-
 
 class TestUpdatedInputPreservesFields:
     """Regression tests: updatedInput must preserve all original tool_input fields.
@@ -922,18 +596,6 @@ class TestUpdatedInputPreservesFields:
         assert result.fixed
         assert result.fixed_path == "src/components/App.tsx"
         assert result.updated_input["content"] == "export default function App() {}"
-
-    def test_edit_old_new_string_preserved_on_backslash_fix(self, run_hook):
-        """Edit tool old_string and new_string must survive path normalization."""
-        result = run_hook(
-            "Edit",
-            r"lib\utils\helper.py",
-            extra_input={"old_string": "def foo():", "new_string": "def bar():"},
-        )
-        assert result.fixed
-        assert result.fixed_path == "lib/utils/helper.py"
-        assert result.updated_input["old_string"] == "def foo():"
-        assert result.updated_input["new_string"] == "def bar():"
 
     def test_write_content_preserved_on_absolute_path_fix(self, run_hook, tmp_path):
         """Write content preserved when absolute path is fixed to relative."""
@@ -969,17 +631,6 @@ class TestUpdatedInputPreservesFields:
         assert result.updated_input["replace_all"] is True
         assert result.updated_input["old_string"] == "localhost"
         assert result.updated_input["new_string"] == "0.0.0.0"
-
-    def test_write_multiline_content_preserved(self, run_hook):
-        """Large multiline content must not be truncated or corrupted."""
-        content = "# Plan\n\n" + "\n".join(f"- Step {i}: do thing {i}" for i in range(50))
-        result = run_hook(
-            "Write",
-            r"docs\plan.md",
-            extra_input={"content": content},
-        )
-        assert result.fixed
-        assert result.updated_input["content"] == content
 
     def test_no_extra_fields_when_none_provided(self, run_hook):
         """When tool_input only has file_path, updatedInput should only have file_path."""

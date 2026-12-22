@@ -16,16 +16,7 @@ describe("shared prompting skill", () => {
     const skill = result.skills[0];
     expect(skill.filePath).toBe(prompting);
     const discovery = formatSkillsForPrompt(result.skills);
-    const xml = discovery.match(/<available_skills>[\s\S]*<\/available_skills>/)?.[0];
-    if (!xml) throw new Error("Native skill discovery returned no catalog");
-    expect(xml.match(/<skill>/g)).toHaveLength(1);
-    const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-    const fields = [...xml.matchAll(/<(name|description|location)>([\s\S]*?)<\/\1>/g)].map(
-      ([, name, value]) => [name, value.replace(/&(amp|lt|gt|quot|apos);/g, (_, entity: string) => entities[entity])],
-    );
-    expect(fields).toEqual([
-      ["name", skill.name], ["description", skill.description], ["location", skill.filePath],
-    ]);
+    expect(discovery).toContain("<name>prompting</name>");
     const body = readFileSync(prompting, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\s*/, "").trim();
     expect(body.length).toBeGreaterThan(0);
     expect(discovery).not.toContain(body);

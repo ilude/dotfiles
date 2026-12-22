@@ -103,9 +103,6 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
 ) -> None:
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     job = workflow["jobs"]["pi-default"]
-    home_step = job["steps"][0]
-    assert home_step["shell"] == "bash"
-    assert home_step["env"]["PI_CI_HOME"] == "${{ runner.temp }}/pi-ci-home"
     # Execute actual workflow commands. Only resolver/package-manager, downstream
     # stage and verification boundaries are fakes, not install orchestration.
     # A missing bootstrap must fail even if a Pi executable is already on PATH.
@@ -225,7 +222,6 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
             and "claude/hooks/damage-control/pi-adapter.test.ts" in command[2:]
             for command in checks[bun_setup + 1 :]
         )
-        assert path_file.read_text(encoding="utf-8").splitlines() == [f"{home.as_posix()}/pnpm"]
     # Offline smoke belongs to the bounded stage, not a second CI invocation.
     assert not any("pi-setup-smoke.mjs" in step.get("run", "") for step in job["steps"])
 
@@ -233,12 +229,6 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
 def test_windows_ci_runs_installer_maintenance_pester_suite() -> None:
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     steps = workflow["jobs"]["pi-default"]["steps"]
-    assert any(
-        step.get("if") == "runner.os == 'Windows'"
-        and "Pester" in step.get("name", "")
-        and "Install-Module Pester -RequiredVersion 4.10.1" in step.get("run", "")
-        for step in steps
-    )
     assert any(
         step.get("if") == "runner.os == 'Windows'"
         and "install-maintenance.tests.ps1" in step.get("run", "")

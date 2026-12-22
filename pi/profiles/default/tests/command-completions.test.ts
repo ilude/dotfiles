@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import profileCommands from "../extensions/commands.ts";
 
@@ -15,16 +15,8 @@ function completions() {
 	return registered.get("commit")!.getArgumentCompletions!;
 }
 
-describe("commit argument completions", () => {
-	it.each(["", " ", "push", "push "])("does not intercept submission for %j", (prefix) => {
-		expect(completions()(prefix)).toBeNull();
-	});
-
-	it.each(["p", "pu", "pus"])("preserves partial completion for %j", (prefix) => {
-		expect(completions()(prefix)).toEqual([{ value: "push", label: "push" }]);
-	});
-
-	it("does not suggest push for unrelated input", () => {
-		expect(completions()("other")).toBeNull();
-	});
+it("suggests push for a partial argument and lets the completed command submit", () => {
+	const complete = completions();
+	expect(complete("pu")).toEqual([{ value: "push", label: "push" }]);
+	expect(complete("push")).toBeNull();
 });

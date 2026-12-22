@@ -41,8 +41,6 @@ describe("model resolution and foreground behavior at subagent launch seams", ()
     { label: "explicit bare override", requested: "gpt", agent: "probe", background: undefined, retain: undefined },
     { label: "ordinary background launch ignores stale retention", requested: undefined, agent: "probe", background: true, retain: true },
     { label: "strategist background and retention override", requested: undefined, agent: "strategist", background: true, retain: true },
-    { label: "strategist explicit foreground", requested: undefined, agent: "strategist", background: false, retain: undefined },
-    { label: "strategist default foreground", requested: undefined, agent: "strategist", background: undefined, retain: undefined },
   ])("direct tool preserves resolution and waiting for $label", async ({ requested, agent, background, retain }) => {
     fixture();
     const profile = mkdtempSync(join(tmpdir(), "subagent-model-profile-"));

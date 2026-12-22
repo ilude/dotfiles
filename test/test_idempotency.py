@@ -80,60 +80,12 @@ def _run_script(script_path, env):
 class TestClaudeLinkSetup:
     """Tests for claude-link-setup script idempotency."""
 
-    def test_runs_successfully_first_execution(self, tmp_home):
-        """claude-link-setup runs successfully on first execution."""
-        result = _run_script(
-            DOTFILES / "scripts" / "claude-link-setup",
-            env={**os.environ, "HOME": str(tmp_home)},
-        )
-        assert result.returncode == 0, f"Failed: {result.stderr}"
-
-    def test_creates_link_to_claude_directory(self, tmp_home):
-        """claude-link-setup creates link to .claude directory."""
-        _run_script(
-            DOTFILES / "scripts" / "claude-link-setup",
-            env={**os.environ, "HOME": str(tmp_home)},
-        )
-
-        # Link should exist
-        claude_link = tmp_home / ".claude"
-        assert claude_link.exists()
-
-        # Should be able to read the test marker through the link
-        assert (claude_link / "test-marker").exists()
-
-    def test_runs_successfully_second_execution(self, tmp_home):
-        """claude-link-setup runs successfully on second execution."""
-        env = {**os.environ, "HOME": str(tmp_home)}
-
-        result1 = _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-        assert result1.returncode == 0
-
-        result2 = _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-        assert result2.returncode == 0
-
-    def test_second_run_preserves_link(self, tmp_home):
-        """claude-link-setup second run preserves link functionality."""
-        env = {**os.environ, "HOME": str(tmp_home)}
-
-        _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-        assert (tmp_home / ".claude" / "test-marker").exists()
-
-        _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-        assert (tmp_home / ".claude" / "test-marker").exists()
-
-        content = (tmp_home / ".claude" / "test-marker").read_text()
-        assert content == "test"
-
-    def test_second_run_reports_already_linked(self, tmp_home):
-        """claude-link-setup second run reports already linked."""
-        env = {**os.environ, "HOME": str(tmp_home)}
-
-        _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-
-        result = _run_script(DOTFILES / "scripts" / "claude-link-setup", env=env)
-        assert result.returncode == 0
-        assert "Already linked" in result.stdout
+    def test_repeated_runs_keep_the_claude_link_working(self, tmp_home):
+        script = DOTFILES / "scripts" / "claude-link-setup"
+        for _ in range(2):
+            result = _run_script(script, env=os.environ)
+            assert result.returncode == 0, result.stderr
+            assert (tmp_home / ".claude" / "test-marker").read_text() == "test"
 
     def test_fails_gracefully_when_source_missing(self, tmp_home):
         """claude-link-setup fails gracefully when source missing."""

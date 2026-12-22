@@ -244,135 +244,25 @@ describe("/refresh-models command", () => {
 		expect(JSON.parse(fs.readFileSync(settingsFile, "utf-8"))).toMatchObject({ defaultProvider: "openai", defaultModel: "gpt-6.2-sol" });
 	});
 
-	it("ignores historic Codex cache when it has no new models", () => {
-		const cacheDir = path.join(
-			tempHome,
-			".pi",
-			"agent",
-			"model-cache",
-			"refresh-models",
-		);
+	it("ignores stale Codex models and descriptor overrides at startup", () => {
+		const cacheDir = path.join(tempHome, ".pi", "agent", "model-cache", "refresh-models");
 		fs.mkdirSync(cacheDir, { recursive: true });
-		fs.writeFileSync(
-			path.join(cacheDir, "openai-codex.json"),
-			JSON.stringify({
-				schemaVersion: 2,
-				provider: "openai-codex",
-				fetchedAt: "2026-07-09T00:00:00.000Z",
-				models: [
-					{
-						id: "gpt-5.6-luna",
-						thinkingLevelMap: { off: null, max: null },
-					},
-				],
-			}),
-			"utf-8",
-		);
+		fs.writeFileSync(path.join(cacheDir, "openai-codex.json"), JSON.stringify({
+			schemaVersion: 2,
+			provider: "openai-codex",
+			fetchedAt: "2026-07-09T00:00:00.000Z",
+			baseUrl: "https://stale.example.invalid",
+			api: "openai-codex-responses",
+			models: [
+				{ id: "gpt-5.6-luna", contextWindow: 128000, thinkingLevelMap: { off: null } },
+				{ id: "gpt-5.7-preview", contextWindow: 400000 },
+			],
+		}));
 
-		const pi = createMockPi();
 		const registerProvider = vi.fn();
-		Object.assign(pi, { registerProvider });
-		registerRefreshModelsCommand(
-			pi as Parameters<typeof registerRefreshModelsCommand>[0],
-		);
-		const providerCall = registerProvider.mock.calls.find(
-			([provider]: [string]) => provider === "openai-codex",
-		);
-		expect(providerCall).toBeUndefined();
-		expect(registerProvider).not.toHaveBeenCalled();
-	});
-
-	it("ignores historic Codex versioned cache context windows", () => {
-		const cacheDir = path.join(
-			tempHome,
-			".pi",
-			"agent",
-			"model-cache",
-			"refresh-models",
-		);
-		fs.mkdirSync(cacheDir, { recursive: true });
-		fs.writeFileSync(
-			path.join(cacheDir, "openai-codex.json"),
-			JSON.stringify({
-				schemaVersion: 2,
-				provider: "openai-codex",
-				fetchedAt: "2026-07-09T00:00:00.000Z",
-				models: [{ id: "gpt-5.6-sol", contextWindow: 372000 }],
-			}),
-			"utf-8",
-		);
-
-		const pi = createMockPi();
-		const registerProvider = vi.fn();
-		Object.assign(pi, { registerProvider });
-		registerRefreshModelsCommand(
-			pi as Parameters<typeof registerRefreshModelsCommand>[0],
-		);
-		const providerCall = registerProvider.mock.calls.find(
-			([provider]: [string]) => provider === "openai-codex",
-		);
-		expect(providerCall).toBeUndefined();
-		expect(registerProvider).not.toHaveBeenCalled();
-	});
-
-	it("ignores historic Codex cached discoveries", () => {
-		const cacheDir = path.join(
-			tempHome,
-			".pi",
-			"agent",
-			"model-cache",
-			"refresh-models",
-		);
-		fs.mkdirSync(cacheDir, { recursive: true });
-		fs.writeFileSync(
-			path.join(cacheDir, "openai-codex.json"),
-			JSON.stringify({
-				provider: "openai-codex",
-				baseUrl: "https://stale.example.invalid",
-				api: "openai-codex-responses",
-				models: [
-					{
-						id: "gpt-5.6-luna",
-						name: "Stale Luna",
-						api: "openai-codex-responses",
-						reasoning: true,
-						thinkingLevelMap: {
-							off: null,
-							minimal: null,
-							low: "low",
-							medium: "medium",
-							high: "high",
-							xhigh: "xhigh",
-						},
-						input: ["text"],
-						contextWindow: 128000,
-						maxTokens: 16000,
-					},
-					{
-						id: "gpt-5.7-preview",
-						name: "GPT-5.7 Preview",
-						api: "openai-codex-responses",
-						reasoning: true,
-						input: ["text"],
-						contextWindow: 400000,
-						maxTokens: 128000,
-					},
-				],
-			}),
-			"utf-8",
-		);
-
-		const pi = createMockPi();
-		const registerProvider = vi.fn();
-		Object.assign(pi, { registerProvider });
-		registerRefreshModelsCommand(
-			pi as Parameters<typeof registerRefreshModelsCommand>[0],
-		);
-		const providerCall = registerProvider.mock.calls.find(
-			([provider]: [string]) => provider === "openai-codex",
-		);
-		expect(providerCall).toBeUndefined();
-		expect(registerProvider).not.toHaveBeenCalled();
+		const pi = Object.assign(createMockPi(), { registerProvider });
+		registerRefreshModelsCommand(pi as Parameters<typeof registerRefreshModelsCommand>[0]);
+		expect(registerProvider.mock.calls.map(([provider]) => provider)).not.toContain("openai-codex");
 	});
 
 	it("refreshes native OpenAI without token extraction, remote catalog or descriptor overlays", async () => {

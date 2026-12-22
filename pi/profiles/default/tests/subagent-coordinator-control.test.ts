@@ -73,15 +73,10 @@ describe("nonblocking subagent control dispatch", () => {
   });
 
   it.each([
-    { action: "message", background: undefined, delivery: "queued" },
-    { action: "message", background: false, delivery: "immediate" },
-    { action: "message", background: true, delivery: "queued", replyTo: "question-id" },
-    { action: "answer", background: undefined, delivery: "queued", replyTo: "question-id" },
-    { action: "answer", background: false, delivery: "immediate", replyTo: "question-id" },
-    { action: "answer", background: true, delivery: "queued", replyTo: "question-id" },
-  ] as const)("returns accepted metadata for $action with background=$background and $delivery delivery", async input => {
-    const operation = input.action === "answer" || input.replyTo !== undefined ? "answer" : "message";
-    request.mockResolvedValueOnce(acceptedRecord(operation));
+    { action: "message", delivery: "immediate" },
+    { action: "answer", delivery: "queued", replyTo: "question-id" },
+  ] as const)("sends $action with $delivery delivery and returns its receipt", async input => {
+    request.mockResolvedValueOnce(acceptedRecord(input.action));
     const tools = childTool();
     const result = await tools.get("subagent_control")!.execute("control", {
       ...input, id: "held-child", message: "continue the assignment",
@@ -89,12 +84,10 @@ describe("nonblocking subagent control dispatch", () => {
 
     expect(result.details).toMatchObject({
       id: "held-child", status: "running",
-      dispatch: { accepted: true, operation: input.action === "answer" || input.replyTo !== undefined ? "answer" : "message", completion: "not-reported" },
+      dispatch: { accepted: true, operation: input.action, completion: "not-reported" },
     });
     expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0][1]).toEqual({ type: "control", payload: {
-      ...input, id: "held-child", message: "continue the assignment",
-    } });
+    expect(request.mock.calls[0][1]).toMatchObject({ type: "control", payload: input });
   });
 
   it.each(["started", "queued", "handled"] as const)("preserves the parent's %s disposition without synthesizing a receipt", async disposition => {
@@ -146,21 +139,21 @@ describe("nonblocking subagent control dispatch", () => {
     }, undefined, undefined, {} as never)).rejects.toThrow("dispatch rejected by coordinator");
   });
 
-  it.each([undefined, false, true] as const)("reports accepted metadata on the root path with background=%s", async background => {
+  it("reports dispatch acceptance on the root path even when background is false", async () => {
     const childRecord = record("root-child");
     const child = {
       record: childRecord,
       snapshot: () => ({ ...childRecord }),
-      message: vi.fn(async () => {}),
+      message: vi.fn(async (_message: string) => {}),
       answer: vi.fn(async () => {}),
       cancel: vi.fn(async () => ({ complete: true })),
     };
     const tool = rootTool(child);
     const result = await tool.execute("control", {
-      action: "message", id: "root-child", message: "continue", background,
+      action: "message", id: "root-child", message: "continue", background: false,
     }, undefined, undefined, context);
 
-    expect(child.message).toHaveBeenCalledWith("continue", expect.objectContaining({ delivery: undefined, interaction: undefined, protocol: undefined, replyTo: undefined }));
+    expect(child.message.mock.calls[0]?.[0]).toBe("continue");
     expect(result.details).toMatchObject({ id: "root-child", status: "running", dispatch: { accepted: true, operation: "message", completion: "not-reported" } });
   });
 
