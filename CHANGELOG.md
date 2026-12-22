@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Skip Firecrawl when its shared allowance is exhausted
+
+- Automatic web fetch, page extraction and search routing ask the optional Onclave Firecrawl availability reader before trying Firecrawl. When Onclave reports the account matching the local key as exhausted, routing records `firecrawl:quota` and moves to the next backend. Explicit `backend: "firecrawl"` requests still go to Firecrawl, and a missing `ONCLAVE_API_BASE`, reader token, key, or a failed lookup leaves routing unchanged.
+
 ## 2026-12-21: Install PowerShell on macOS
 
 - Add the `powershell` formula to the Brewfile; Homebrew no longer has a `powershell` cask. The Personal Onboard Observer updater (`update.ps1`) needs PowerShell 7.4 or later on the MacBook.

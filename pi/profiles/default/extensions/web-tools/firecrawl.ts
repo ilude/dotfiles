@@ -10,6 +10,24 @@ const backoff = new AllowanceBackoff<"credits" | "/scrape" | "/search" | "json">
 function record(value: unknown): Record<string, unknown> | undefined {
 	return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
+/** Only automatic routing consults the optional Onclave observation. */
+export async function firecrawlQuotaExhausted(budget: Budget): Promise<boolean> {
+	const endpoint = process.env.ONCLAVE_API_BASE, token = process.env.ONCLAVE_FIRECRAWL_READER_TOKEN;
+	if (!endpoint || !token) return false;
+	const signal = budget.attempt(2_000);
+	try {
+		const key = await withinSignal(providerApiKey("FIRECRAWL_API_KEY", signal), signal);
+		if (!key) return false;
+		const { readFirecrawlAvailability } = await import("../../../../../modules/onclave/packages/client/src/firecrawl-availability.ts");
+		const result = await withinSignal(readFirecrawlAvailability({ endpoint, token, apiKey: key, signal }), signal);
+		return result.binding === "matched" && result.snapshot?.freshness === "exhausted";
+	} catch {
+		return false;
+	} finally {
+		budget.signal.throwIfAborted();
+	}
+}
+
 /** API requests only; no Interact, actions, crawler, profile, proxy retries or account changes. */
 export async function requestFirecrawl(path: "/scrape" | "/search", input: Record<string, unknown>, budget: Budget): Promise<Record<string, unknown>> {
 	const credentialSignal = budget.attempt(10_000);

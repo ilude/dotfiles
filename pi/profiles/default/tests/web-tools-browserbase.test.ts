@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import webTools from "../extensions/web-tools/index.ts";
 import { acquisitionBudget } from "../extensions/web-tools/acquisition.ts";
@@ -39,6 +40,21 @@ describe("Browserbase schema extraction", () => {
 		const result = await tools().page({ backend: "auto", format: "json", schema });
 		expect(result.structuredContent).toMatchObject({ backend: "browserbase-static", data: { title: "Fallback value" }, recovery: "firecrawl:quota" });
 		expect(result.structuredContent.attempts.map((value: { backend: string }) => value.backend)).toEqual(["firecrawl", "browserbase-static"]); expect(fetch).toHaveBeenCalledTimes(2);
+	});
+	it("skips shared Firecrawl exhaustion for automatic schema extraction, not explicit selection", async () => {
+		const firecrawlKey = `fixture-shared-allowance-${key}`;
+		vi.stubEnv("FIRECRAWL_API_KEY", firecrawlKey);
+		vi.stubEnv("ONCLAVE_API_BASE", "https://onclave.invalid/api/v1");
+		vi.stubEnv("ONCLAVE_FIRECRAWL_READER_TOKEN", "fixture-availability-reader");
+		const fetch = vi.fn()
+			.mockResolvedValueOnce(json({ provider: "firecrawl", freshness: "exhausted", accountId: createHash("sha256").update(firecrawlKey).digest("hex") }))
+			.mockResolvedValueOnce(json({ statusCode: 200, content: { title: "Fallback value" } }))
+			.mockResolvedValueOnce(json({ success: true, data: { json: { title: "Explicit value" } } }));
+		vi.stubGlobal("fetch", fetch);
+		const { page } = tools();
+		expect((await page({ backend: "auto", format: "json", schema })).structuredContent).toMatchObject({ backend: "browserbase-static", recovery: "firecrawl:quota" });
+		expect((await page({ backend: "firecrawl", format: "json", schema })).structuredContent).toMatchObject({ backend: "firecrawl", data: { title: "Explicit value" } });
+		expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual(["onclave.invalid", "api.browserbase.com", "api.firecrawl.dev"]);
 	});
 	it("leaves raw retrieval usable when the Extract allowance is unavailable", async () => {
 		const fetch = vi.fn().mockResolvedValueOnce(json({}, 402)).mockResolvedValueOnce(json({ statusCode: 200, contentType: "text/plain", content: "Raw readable text" })); vi.stubGlobal("fetch", fetch);

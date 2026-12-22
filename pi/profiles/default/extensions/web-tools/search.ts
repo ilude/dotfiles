@@ -2,7 +2,7 @@ import { AcquisitionError as SearchAcquisitionError, acquisitionBudget, retryAft
 export { AcquisitionError as SearchAcquisitionError } from "./acquisition.ts";
 import { searchApiKey } from "./credentials.ts";
 import { searchBrowserbase } from "./browserbase.ts";
-import { searchFirecrawl } from "./firecrawl.ts";
+import { firecrawlQuotaExhausted, searchFirecrawl } from "./firecrawl.ts";
 
 type ExistingSearchProvider = "searxng" | "serper" | "brave";
 export type SearchProvider = ExistingSearchProvider | "browserbase" | "firecrawl";
@@ -149,6 +149,7 @@ export function createSearch(exec: Exec) {
 			const cloud = [{ name: "firecrawl", acquire: () => searchFirecrawl(input, budget) }, { name: "browserbase", acquire: () => searchBrowserbase(input, budget) }];
 			for (const provider of cloud) {
 				budget.signal.throwIfAborted();
+				if (provider.name === "firecrawl" && await firecrawlQuotaExhausted(budget)) { failures.push("firecrawl:quota"); continue; }
 				try { const result = await provider.acquire(); return { ...result, recovery: failures.join("; ") }; }
 				catch (cause) {
 					budget.signal.throwIfAborted();

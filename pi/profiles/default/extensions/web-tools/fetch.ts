@@ -6,7 +6,7 @@ import { gatewayCredentials } from "./credentials.ts";
 import { GatewayError, gatewayText, requestGateway } from "./gateway.ts";
 import { classifyUrl } from "./destinations.js";
 import { fetchAttempts, parseLocalFetch, type FetchReceipt, type FetchAttempt } from "./fetch-result.ts";
-import { fetchFirecrawl } from "./firecrawl.ts";
+import { fetchFirecrawl, firecrawlQuotaExhausted } from "./firecrawl.ts";
 import { fetchBrowserbase } from "./browserbase.ts";
 import { renderBrowserbase } from "./browserbase-render.ts";
 import { prepareExtraction } from "./structured.ts";
@@ -43,6 +43,7 @@ export function createFetch(exec: Exec) {
 			if (!input.render) candidates.push({ backend: "browserbase-static", acquire: () => fetchBrowserbase(input.url, input.maxChars, budget, extraction) });
 			const failures: string[] = [], trace: FetchAttempt[] = [];
 			for (const provider of candidates) {
+				if (provider.backend === "firecrawl" && await firecrawlQuotaExhausted(budget)) { failures.push("firecrawl:quota"); continue; }
 				const started = performance.now();
 				try { const result = await provider.acquire(); return { ...result, attempts: [...trace, ...result.attempts], ...(failures.length ? { recovery: failures.join("; ") } : {}) }; }
 				catch (cause) {
@@ -103,7 +104,9 @@ export function createFetch(exec: Exec) {
 		providers.push({ backend: "firecrawl", acquire: () => fetchFirecrawl(input.url, input.maxChars, budget) });
 		providers.push({ backend: "browserbase-rendered", acquire: () => renderBrowserbase(input.url, input.maxChars, budget) });
 		for (const provider of providers) {
-			budget.signal.throwIfAborted(); const started = performance.now();
+			budget.signal.throwIfAborted();
+			if (provider.backend === "firecrawl" && await firecrawlQuotaExhausted(budget)) { reasons.push("firecrawl:quota"); continue; }
+			const started = performance.now();
 			try { return attach(await provider.acquire()); }
 			catch (cause) {
 				budget.signal.throwIfAborted();
