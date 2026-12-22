@@ -108,11 +108,9 @@ describe("native subagent message boundaries", () => {
     instance.record.status = "running";
     await instance.message("visible queued message", { delivery: "queued" });
     expect(instance.snapshot().notice).toBe("Queued message accepted for delivery; consumption is not confirmed.");
-    const queued = instance.parentMessage({ type: "app-poll" }) as { commands: Array<{ type: string; message?: string; delivery?: string }> };
-    expect(queued.commands).toContainEqual(expect.objectContaining({ type: "message", message: "visible queued message", delivery: "queued" }));
+    expect(instance.pendingCommands()).toContainEqual(expect.objectContaining({ type: "message", message: "visible queued message", delivery: "queued" }));
     await instance.message("visible redirect", { delivery: "immediate" });
-    const redirected = instance.parentMessage({ type: "app-poll" }) as { commands: Array<{ type: string; message?: string; delivery?: string }> };
-    expect(redirected.commands).toContainEqual(expect.objectContaining({ type: "redirect", message: "visible redirect", delivery: "immediate" }));
+    expect(instance.pendingCommands()).toContainEqual(expect.objectContaining({ type: "redirect", message: "visible redirect", delivery: "immediate" }));
   });
 
   it("counts visible question yields so a second question and final reply remain valid", async () => {
@@ -172,7 +170,7 @@ describe("native subagent message boundaries", () => {
     instance.parentMessage({ type: "operator-input", payload: { text: "new operator turn" } });
     expect(instance.snapshot()).toMatchObject({ status: "running", assignment: "new operator turn", userOwned: false, outcome: undefined, result: undefined });
     await instance.message("parent still controls", { delivery: "queued" });
-    const commands=(instance.parentMessage({ type: "app-poll" }) as any).commands;
+    const commands=instance.pendingCommands();
     expect(commands).toContainEqual(expect.objectContaining({type:"message",message:"queued parent message"}));
     expect(commands).toContainEqual(expect.objectContaining({type:"message",message:"parent still controls"}));
     instance.parentMessage({type:"intervene"});

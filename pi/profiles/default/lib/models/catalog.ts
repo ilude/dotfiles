@@ -1,31 +1,8 @@
-import { asString, asStringArray, asNumber, asReasoningLevelArray } from "./values.ts";
-import type { InputKind, ThinkingLevelMap, RemoteModelInfo } from "./types.ts";
+import { asString, asNumber } from "./values.ts";
+import type { RemoteModelInfo } from "./types.ts";
 
 function normalizeBaseUrl(raw: string): string {
 	return raw.replace(/\/+$/, "");
-}
-
-const PI_THINKING_LEVELS = [
-	"off",
-	"minimal",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-	"max",
-] as const;
-
-function buildThinkingLevelMap(
-	supportedLevels: string[],
-): ThinkingLevelMap | undefined {
-	const supported = new Set(supportedLevels.filter(Boolean));
-	if (supported.size === 0) return undefined;
-	return Object.fromEntries(
-		PI_THINKING_LEVELS.map((level) => [
-			level,
-			supported.has(level) ? level : null,
-		]),
-	) as ThinkingLevelMap;
 }
 
 function extractModelIds(payload: unknown): string[] {
@@ -132,48 +109,6 @@ export async function fetchProviderCatalog(params: {
 	return fetchJson(catalogUrl, headers);
 }
 
-function parseOpenAICodexRemoteModels(payload: unknown): RemoteModelInfo[] {
-	if (!payload || typeof payload !== "object") return [];
-	const models = (payload as Record<string, unknown>).models;
-	if (!Array.isArray(models)) return [];
-
-	const parsed: RemoteModelInfo[] = [];
-	for (const item of models) {
-		if (!item || typeof item !== "object") continue;
-		const record = item as Record<string, unknown>;
-		const id =
-			asString(record.slug) ?? asString(record.id) ?? asString(record.model);
-		if (!id) continue;
-
-		const visibility = asString(record.visibility)?.toLowerCase();
-		if (visibility === "hide" || visibility === "hidden") continue;
-		if (record.supported_in_api === false) continue;
-
-		const inputModalities = asStringArray(record.input_modalities);
-		const input: InputKind[] = inputModalities.includes("image")
-			? ["text", "image"]
-			: ["text"];
-		const supportedReasoning = asReasoningLevelArray(
-			record.supported_reasoning_levels,
-		);
-		const reasoning =
-			supportedReasoning.length > 0 ||
-			!!asString(record.default_reasoning_level);
-
-		parsed.push({
-			id,
-			name: asString(record.display_name) ?? asString(record.name),
-			api: "openai-codex-responses",
-			reasoning,
-			input,
-			contextWindow:
-				asNumber(record.context_window) ?? asNumber(record.max_context_window),
-			thinkingLevelMap: buildThinkingLevelMap(supportedReasoning),
-		});
-	}
-	return parsed;
-}
-
 function parseAnthropicRemoteModels(payload: unknown): RemoteModelInfo[] {
 	if (!payload || typeof payload !== "object") return [];
 	const data = (payload as Record<string, unknown>).data;
@@ -219,7 +154,6 @@ export function parseRemoteModels(
 	provider: string,
 	payload: unknown,
 ): RemoteModelInfo[] {
-	if (provider === "openai-codex") return parseOpenAICodexRemoteModels(payload);
 	if (provider === "anthropic") return parseAnthropicRemoteModels(payload);
 	return parseGenericRemoteModels(payload);
 }

@@ -1,5 +1,5 @@
 import type { HerdrCli } from "../herdr-cli.ts";
-import { compactPane, inspectLayout, inspectPane, result } from "../herdr-cli.ts";
+import { inspectLayout, inspectPane, result } from "../herdr-cli.ts";
 import { createPaneFocus, focusedPane, inspectTab, tabTitle, type FocusPane } from "./herdr-layout-api.ts";
 import { desiredLayout, layoutCapacity, PANES_PER_ROW, type DesiredLayoutSlot, type LayoutMember, type LayoutTab } from "./layout-model.ts";
 
@@ -476,13 +476,4 @@ export class SubagentLayout {
     if (title !== tab.title) await this.cli(["tab","rename",tab.id,title]);
     tab.title = title;
   }
-}
-
-/** Maximum-capacity allocation for callers inspecting the default contract. */
-export function layoutSlot(occupied: Array<Pick<LayoutChild,"tabIndex"|"row"|"column">>) {
-  const used = new Set(occupied.map(child => child.tabIndex*CHILDREN_PER_TAB+child.column));
-  for (let ordinal = 0; ; ordinal++) if (!used.has(ordinal)) return {tabIndex:Math.floor(ordinal/CHILDREN_PER_TAB),row:0,column:ordinal%CHILDREN_PER_ROW};
-}
-export function compactLayoutChild(child: LayoutChild) {
-  return {...compactPane({pane_id:child.paneId,tab_id:child.tabId,workspace_id:child.workspaceId}),childId:child.childId,tabIndex:child.tabIndex,row:child.row,column:child.column};
 }

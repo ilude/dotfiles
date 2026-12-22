@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import subagents from "../extensions/subagents.ts";
 import childAuthority from "../extensions/subagent-child.ts";
 import { getSubagentRuntime, resetSubagentRuntime } from "../lib/subagents/runtime.ts";
-import { ChildTransport, requestParent } from "../lib/subagents/transport.ts";
+import { ChildTransport, requestParent, waitForParentEvents } from "../lib/subagents/transport.ts";
 import { RpcChild, type ChildRecord } from "../lib/subagents/rpc.ts";
 import { VisibleChild } from "../lib/subagents/visible.ts";
 import type { AgentDefinition } from "../lib/subagents/definitions.ts";
@@ -134,12 +134,19 @@ describe("combined subagent messaging lifecycle", () => {
 
       // B's first result crosses the runtime mailbox through the same authenticated
       // native adapter a coordinator child uses. It is acknowledged exactly once.
-      const firstB = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
+      const firstB = await waitForParentEvents(parentEndpoint, "headless-app") as any;
       expect(firstB.delivery).toMatchObject({ id: b.id, deliveryKind: "outcome", result: "first answer" });
       const firstDeliveryId = firstB.delivery.deliveryId;
       await requestParent(parentEndpoint, { type: "outcome-ack", payload: firstDeliveryId });
-      const afterAck = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
-      expect(afterAck.delivery).toBeUndefined();
+      const controller = new AbortController();
+      const afterAck = waitForParentEvents(parentEndpoint, "headless-app", controller.signal);
+      const cancelled = expect(afterAck).rejects.toThrow();
+      try {
+        await vi.waitFor(() => expect((runtime as any).eventWaiters.size).toBe(1));
+      } finally {
+        controller.abort();
+      }
+      await cancelled;
       expect(runtime.get(b.id).snapshot()).toMatchObject({ status: "settled", retained: false, processState: "exited" });
 
       // A handled steer crosses the real child wrapper, authenticated socket,
@@ -161,7 +168,7 @@ describe("combined subagent messaging lifecycle", () => {
         type: "question", payload: { message: "Need the release decision", protocol: "question-answer" },
       }) as any;
       expect(question.id).toEqual(expect.any(String));
-      const questionDelivery = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
+      const questionDelivery = await waitForParentEvents(parentEndpoint, "headless-app") as any;
       expect(questionDelivery.delivery).toMatchObject({ deliveryKind: "question", requestId: question.id });
       const answered = await controls.subagent_control.execute("answer", {
         action: "answer", id: a.id, message: "[hold]", replyTo: question.id,
@@ -170,7 +177,7 @@ describe("combined subagent messaging lifecycle", () => {
         subagentId: a.id, id: a.id, sessionId: expect.any(String), status: "running", dispatch: { accepted: true, operation: "answer", disposition: "started", completion: "not-reported" },
       });
       expect(answered.details).not.toHaveProperty("sessionFile");
-      const resolution = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
+      const resolution = await waitForParentEvents(parentEndpoint, "headless-app") as any;
       expect(resolution.delivery).toMatchObject({ deliveryKind: "question-resolution", questionResolution: { requestId: question.id, outcome: "answered" } });
       await requestParent(parentEndpoint, { type: "outcome-ack", payload: resolution.delivery.deliveryId });
 
@@ -203,7 +210,7 @@ describe("combined subagent messaging lifecycle", () => {
       const originalCopy = inspected.details.originalAssignment;
       originalCopy.result = "mutated response copy";
       expect(runtime.get(b.id).snapshot().originalAssignment?.result).toBe("first answer");
-      const followDelivery = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
+      const followDelivery = await waitForParentEvents(parentEndpoint, "headless-app") as any;
       expect(followDelivery.delivery).toMatchObject({ id: b.id, result: "second answer", exchangeKind: "follow-up" });
       expect(followDelivery.delivery.originalAssignment).toMatchObject({ result: "first answer" });
       expect(followDelivery.delivery.result).not.toBe("first answer");
@@ -216,7 +223,7 @@ describe("combined subagent messaging lifecycle", () => {
       const release = await controls.subagent_control.execute("message", { action: "message", id: a.id, message: "release A", background: true });
       expect(release.details).toMatchObject({ id: a.id, dispatch: { accepted: true, disposition: "queued", completion: "not-reported" } });
       await waitForRecord(runtime, a.id, { status: "settled", outcome: "complete" });
-      const aDelivery = await requestParent(parentEndpoint, { type: "heartbeat" }) as any;
+      const aDelivery = await waitForParentEvents(parentEndpoint, "headless-app") as any;
       expect(aDelivery.delivery).toMatchObject({ id: a.id, outcome: "complete" });
       await requestParent(parentEndpoint, { type: "outcome-ack", payload: aDelivery.delivery.deliveryId });
       await controls.subagent_control.execute("finish", { action: "finish", id: a.id });
@@ -253,7 +260,7 @@ describe("combined subagent messaging lifecycle", () => {
     }
   }, 25_000);
 
-  it("uses the visible surface's app-poll and operator-input boundaries without claiming headless coverage", async () => {
+  it("queues visible commands and routes operator input", async () => {
     const instance = new VisibleChild({
       definition: probe, instructions: "visible original", cwd: here, model: "openai-codex/test", effort: "low",
       skills: [], origin: "visible-origin", retained: true, surface: "visible",
@@ -261,8 +268,7 @@ describe("combined subagent messaging lifecycle", () => {
     (instance as any).appReady = true;
     instance.record.processState = "running";
     await instance.message("queued visible direction", { delivery: "queued" });
-    const poll = instance.parentMessage({ type: "app-poll" }) as any;
-    expect(poll.commands).toContainEqual(expect.objectContaining({ type: "message", message: "queued visible direction", delivery: "queued" }));
+    expect(instance.pendingCommands()).toContainEqual(expect.objectContaining({ type: "message", message: "queued visible direction", delivery: "queued" }));
 
     expect(instance.parentMessage({ type: "turn", payload: { turn: 1, text: "VISIBLE ORIGINAL" } })).toEqual({ accepted: true });
     const original = instance.snapshot();

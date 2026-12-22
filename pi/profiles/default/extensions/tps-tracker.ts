@@ -13,14 +13,12 @@ export default function tpsTracker(pi: ExtensionAPI): void {
   let samples = 0;
   let official = 0;
   let interrupted = false;
-  let publishedStream = false;
   let timer: ReturnType<typeof setInterval> | undefined;
   const stopTimer = () => { clearInterval(timer); timer = undefined; };
   function reset(): void {
     stopTimer(); messageStart = streamStart = undefined;
     estimate = output = streamMs = latencyMs = samples = official = 0;
     interrupted = false;
-    publishedStream = false;
   }
   function show(ctx: ExtensionContext): void {
     if (!ctx.hasUI || messageStart === undefined) return;
@@ -45,7 +43,7 @@ export default function tpsTracker(pi: ExtensionAPI): void {
   });
   pi.on("message_start", (event, ctx) => {
     if (event.message.role !== "assistant") return;
-    messageStart = performance.now(); streamStart = undefined; estimate = official = 0; publishedStream = false;
+    messageStart = performance.now(); streamStart = undefined; estimate = official = 0;
     stopTimer();
     if (ctx.hasUI) {
       show(ctx);
@@ -64,9 +62,8 @@ export default function tpsTracker(pi: ExtensionAPI): void {
     }
     estimate += delta.delta.length / 4;
     official = event.message.usage?.output ?? 0;
-    if (firstToken || !publishedStream) {
+    if (firstToken) {
       show(ctx);
-      publishedStream = true;
     }
   });
   pi.on("message_end", (event, ctx) => {

@@ -110,16 +110,16 @@ describe("process-local descendant ownership",()=>{
    expect(runtime.get(parent.id).record.processState).toBe("running");expect(delivered).toEqual([]);
    // Exercise the authenticated dispatch's ownership/routing after the separately
    // tested transport identity check. Do not mock the runtime or native RPC child.
-   const dispatch=(identity:any,message:any)=>(runtime as any).dispatch(identity,message);
+   const dispatch=(identity:any,message:any)=>(runtime as any).dispatch(identity,message,new AbortController().signal);
    const identity={child:parent.id,origin:input.origin,run:"fixture"};
-   const response=await dispatch(identity,{type:"heartbeat"});
+   const response=await dispatch(identity,{type:"parent-events",payload:{consumer:"headless-app"}});
    expect(response.delivery).toMatchObject({id:leaf.id,outcome:"failed"});
    await expect(dispatch(identity,{type:"control",payload:{action:"inspect",id:runtime.get(leaf.id).record.displayName!.toUpperCase()}})).rejects.toThrow(/direct children/);
    expect(await dispatch(identity,{type:"control",payload:{action:"inspect",id:leaf.id}})).toMatchObject({id:leaf.id});
    await expect(dispatch({...identity,child:leaf.id},{type:"outcome-ack",payload:response.delivery.deliveryId})).rejects.toThrow(/ownership/);
    await dispatch(identity,{type:"outcome-ack",payload:response.delivery.deliveryId});
    await dispatch(identity,{type:"outcome-ack",payload:response.delivery.deliveryId});
-   expect((await dispatch(identity,{type:"heartbeat"})).delivery).toBeUndefined();
+   expect((runtime as any).pending.has(response.delivery.deliveryId)).toBe(false);
    await runtime.get(parent.id).command("prompt",{message:"follow-up"});
    await vi.waitFor(()=>expect(delivered).toHaveLength(1),{timeout:7000});
    expect(delivered[0]).toMatchObject({id:parent.id,outcome:"complete",result:"second answer",processState:"exited"});
@@ -141,13 +141,13 @@ describe("process-local descendant ownership",()=>{
   const original={...leaf.snapshot(),parentId:parent.record.id,exchangeId:originalExchange,exchangeKind:"original" as const,id:leaf.record.id,deliveryId:"original-outcome"};
   const followUp={...leaf.snapshot(),parentId:parent.record.id,exchangeId:followUpExchange,exchangeKind:"follow-up" as const,id:leaf.record.id,deliveryId:"follow-up-outcome"};
   (runtime as any).pending.set(original.deliveryId,original);(runtime as any).pending.set(followUp.deliveryId,followUp);
-  const dispatch=(message:any)=>(runtime as any).dispatch({child:parent.record.id,origin:input.origin,run:"fixture"},message);
+  const dispatch=(message:any)=>(runtime as any).dispatch({child:parent.record.id,origin:input.origin,run:"fixture"},message,new AbortController().signal);
 
   await dispatch({type:"operator-input",payload:{text:"new operator turn"}});
   expect(parent.snapshot()).toMatchObject({status:"running",assignment:"new operator turn",outcome:undefined,result:undefined});
-  const polled=await dispatch({type:"app-poll"});
-  expect(polled.delivery).toMatchObject({deliveryId:original.deliveryId,exchangeId:originalExchange});
-  polled.delivery.originalAssignment.result="mutated delivery copy";
+  const batch=await dispatch({type:"parent-events",payload:{consumer:"visible-app"}});
+  expect(batch.delivery).toMatchObject({deliveryId:original.deliveryId,exchangeId:originalExchange});
+  batch.delivery.originalAssignment.result="mutated delivery copy";
   expect((runtime as any).pending.get(original.deliveryId).originalAssignment.result).toBe("original result");
   expect((runtime as any).pending.has(original.deliveryId)).toBe(true);
   expect((runtime as any).pending.has(followUp.deliveryId)).toBe(true);

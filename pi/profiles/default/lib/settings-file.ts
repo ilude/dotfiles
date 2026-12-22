@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { check, lock } from "proper-lockfile";
+import { lock } from "proper-lockfile";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 export type JsonObject = Record<string, unknown>;
@@ -142,13 +142,7 @@ export async function writeJsonObjectAtomic(
 	}
 }
 
-async function acquireLock(
-	filePath: string,
-	onContention?: () => void | Promise<void>,
-): Promise<() => Promise<void>> {
-	if (onContention && (await check(filePath, { realpath: false }))) {
-		await onContention();
-	}
+function acquireLock(filePath: string): Promise<() => Promise<void>> {
 	return lock(filePath, {
 		realpath: false,
 		stale: LOCK_STALE_MS,
@@ -163,19 +157,12 @@ async function acquireLock(
 	});
 }
 
-export interface UpdateJsonObjectOptions {
-	beforeRead?: () => void | Promise<void>;
-	onLockContention?: () => void | Promise<void>;
-}
-
 export async function updateJsonObjectAtomic(
 	filePath: string,
 	update: (current: JsonObject) => JsonObject,
-	options: UpdateJsonObjectOptions = {},
 ): Promise<boolean> {
-	const release = await acquireLock(filePath, options.onLockContention);
+	const release = await acquireLock(filePath);
 	try {
-		await options.beforeRead?.();
 		const raw = fs.readFileSync(filePath, "utf-8");
 		const current: unknown = JSON.parse(raw);
 		assertJsonObject(current, filePath);

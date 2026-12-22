@@ -8,7 +8,7 @@ vi.mock("../lib/subagents/herdr-layout-api.ts", async importOriginal => ({
 import type { HerdrCli } from "../lib/herdr-cli.ts";
 import * as herdrCli from "../lib/herdr-cli.ts";
 import { SubagentRuntime } from "../lib/subagents/runtime.ts";
-import { LayoutReconciliationError, SubagentLayout, layoutSlot } from "../lib/subagents/layout.ts";
+import { LayoutReconciliationError, SubagentLayout } from "../lib/subagents/layout.ts";
 
 class LayoutFixture {
   calls: string[][] = [];
@@ -172,12 +172,6 @@ class LayoutFixture {
   }
 }
 
-function allocations(count: number) {
-  const occupied: Array<{ tabIndex: number; row: number; column: number }> = [];
-  for (let i = 0; i < count; i++) occupied.push(layoutSlot(occupied));
-  return occupied;
-}
-
 describe("subagent layout contract", () => {
   it("routes a nested caller's companions through the runtime's existing visible-child owner", async () => {
     const fixture=new LayoutFixture();
@@ -337,20 +331,6 @@ describe("subagent layout contract", () => {
     expect(layout.snapshot("origin")).toEqual([]);
     expect(fixture.calls.some(args => args.slice(0, 3).join(" ") === "plugin pane close")).toBe(false);
   });
-  it.each([
-    [1,0,0,0], [2,0,0,1], [3,1,0,0], [4,1,0,1], [5,2,0,0], [17,8,0,0],
-  ])("allocates child %i at tab %i row %i column %i", (child, tab, row, column) => {
-    const slots = allocations(child);
-    expect(slots[child - 1]).toEqual({ tabIndex: tab, row, column });
-  });
-
-  it("reuses the first vacated slot without renumbering occupied slots", () => {
-    expect(layoutSlot([
-      { tabIndex: 0, row: 0, column: 0 },
-      { tabIndex: 1, row: 0, column: 0 },
-    ])).toEqual({ tabIndex: 0, row: 0, column: 1 });
-  });
-
   it("distinguishes successful pane closure from a subsequent reconciliation failure", async () => {
     const fixture = new LayoutFixture();
     const layout = new SubagentLayout(fixture.cli);

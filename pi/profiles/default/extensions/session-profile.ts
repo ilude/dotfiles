@@ -1,7 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
 import { Container, Text } from "@earendil-works/pi-tui";
-import { Type, type Static } from "typebox";
+import { Type } from "typebox";
 import { Check } from "typebox/value";
 import { activeProfileName } from "../lib/profile.ts";
 import { createSessionMessages, type SessionMessagesInput } from "../lib/session-messages.ts";
@@ -17,7 +17,6 @@ export const sessionMessagesSchema = Type.Object({
 	session_id: Type.String({ minLength: 1, maxLength: 256, description: "Native Pi sessionId, including the sessionId returned for a subagent. Do not use subagentId here." }),
 	profile: Type.Optional(StringEnum(PROFILE_IDS)),
 }, { additionalProperties: false });
-export type SessionMessagesToolInput = Static<typeof sessionMessagesSchema>;
 
 /** Register the history projection separately so tests and offline callers can inject the profile registry. */
 export function registerSessionMessages(

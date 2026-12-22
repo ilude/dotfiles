@@ -5,9 +5,6 @@ import { formatContextReport } from "../lib/context-report.ts";
 import { completePartialArgument } from "../lib/argument-completions.ts";
 import { registerProfileCommand } from "../lib/profile-command.ts";
 import { createHostPresentation } from "../lib/host-presentation.ts";
-// Preserve existing analysis exports for consumers of this extension.
-export { buildContextBuckets, buildContextFileDetailBuckets, buildSkillPromptDetailBuckets,
-	buildInjectedContextDetailBuckets, buildToolSchemaBuckets, type Bucket } from "../lib/context-analysis.ts";
 
 function buildReport(pi: ExtensionAPI, ctx: ExtensionCommandContext): string[] {
 	const branch = ctx.sessionManager.getBranch() as AnyEntry[];

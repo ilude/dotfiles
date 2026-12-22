@@ -125,11 +125,10 @@ class ParentConnectionError extends Error {
   constructor(reason: string) { super(`Parent connection failed: ${reason}`); this.reason = reason; }
 }
 
-// Only idempotent reads are safe to replay. Commands, bootstrap and final turns
-// may have been accepted before their response was lost; never retry them implicitly.
+// Commands, bootstrap and final turns may have been accepted before losing the response.
 export async function requestParent(endpoint: ChildEndpoint, message: ApplicationMessage): Promise<unknown> {
   return requestWithRetry(endpoint, message, {
-    attempts: ["host-poll", "app-poll", "heartbeat"].includes(message.type) ? 3 : 1,
+    attempts: 1,
     timeout: DEADLINE,
   });
 }

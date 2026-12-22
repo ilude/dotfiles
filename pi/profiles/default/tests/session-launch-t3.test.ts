@@ -5,7 +5,7 @@ import { Type } from "typebox";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { ExtensionToolContext, ToolInfo } from "@earendil-works/pi-coding-agent";
 import register from "../extensions/session-launch.ts";
-import { forkT3Thread, launchT3Thread } from "../lib/session-launch-t3.ts";
+import { launchT3Thread } from "../lib/session-launch-t3.ts";
 
 function fixture(worktreePath: string | null = null) {
   const env = { T3_PI_MCP_EXTENSION_PATH: "/bridge.ts" };
@@ -55,13 +55,9 @@ it("rejects mismatched workspace metadata without a launch or terminal fallback"
   expect(executeTool.mock.calls.some(call => call[0].endsWith("t3_thread_launch"))).toBe(false);
 });
 
-it("forks at the supported latest stable point and does not infer native session identity", async () => {
-  const f = fixture();
-  await forkT3Thread(f.pi, f.ctx, { title: "branch" });
-  expect(f.calls[0]?.args).toEqual({ action: "fork", title: "branch", sourcePoint: { type: "latest_stable" } });
-});
-
 it("refuses unsupported T3 resume and restart commands without terminal or shutdown actions", async () => {
+  vi.stubEnv("T3_PI_MCP_EXTENSION_PATH", "/bridge.ts");
+  vi.stubEnv("PI_SUBAGENT_AUTHORITY", "");
   const commands: Record<string, { handler: (args: string, ctx: unknown) => Promise<void> }> = {};
   const handoffs: string[] = [];
   const pi = {

@@ -45,7 +45,6 @@ it("keeps permission input local and reports ordinary interactive input without 
   await emit("ui_prompt_end");await emit("input",{source:"interactive",text:"continue normally"});
   expect(requests).toContainEqual(expect.objectContaining({type:"operator-input",payload:expect.objectContaining({text:"continue normally"})}));
   expect(requests.some(message=>message.type==="intervene")).toBe(false);
-  expect(requests.some(message=>message.type==="app-poll")).toBe(false);
  }finally{
   await emit("session_shutdown",{reason:"quit"});vi.useRealTimers();
   if(before===undefined)delete process.env.PI_SUBAGENT_ENDPOINT;else process.env.PI_SUBAGENT_ENDPOINT=before;
@@ -86,14 +85,14 @@ it("acknowledges original and follow-up deliveries by their existing delivery ID
  process.env.PI_SUBAGENT_ENDPOINT=JSON.stringify({child:"exchange-coordinator",origin:"origin",run:"run",port:1,token:"inert"});
  const original={id:"leaf",agent:"probe",origin:"origin",parentId:"exchange-coordinator",deliveryId:"original-outcome",exchangeId:"original-exchange",exchangeKind:"original",status:"settled",outcome:"complete",result:"original result",originalAssignment:{exchangeId:"original-exchange",assignment:"original assignment",outcome:"complete",result:"original result",startedAt:"2026-01-01T00:00:00.000Z",finishedAt:"2026-01-01T00:01:00.000Z"}};
  const followUp={...original,deliveryId:"follow-up-outcome",exchangeId:"follow-up-exchange",exchangeKind:"follow-up",result:"follow-up result"};
- const pending=[original,followUp];const acks:string[]=[];const messages:any[]=[];
+ const acks:string[]=[];const messages:any[]=[];
  const handlers:Record<string,Function[]>={};
  const pi:any={on:(name:string,handler:Function)=>(handlers[name]??=[]).push(handler),registerCommand:()=>{},sendMessage:(message:any)=>messages.push(message)};
  const ctx:any={isIdle:()=>true,ui:{setStatus:()=>{},notify:()=>{}},abort:vi.fn(),shutdown:vi.fn()};
  const emit=async(name:string,event:any={})=>{for(const handler of handlers[name]??[])await handler(event,ctx)};
  request.mockImplementation(async(_endpoint,message)=>{
-  if(message.type==="outcome-ack"){acks.push(message.payload);const index=pending.findIndex(delivery=>delivery.deliveryId===message.payload);if(index>=0)pending.splice(index,1);return{accepted:true}}
-  return{alive:true,delivery:pending[0]};
+  if(message.type==="outcome-ack"){acks.push(message.payload);return{accepted:true}}
+  return{accepted:true};
  });
  try{
   bindChildSurface(pi,false);await emit("session_start");
@@ -104,25 +103,24 @@ it("acknowledges original and follow-up deliveries by their existing delivery ID
   await vi.waitFor(()=>expect(messages).toHaveLength(2));expect(messages[1].details).toMatchObject({deliveryId:followUp.deliveryId,exchangeId:followUp.exchangeId,result:"follow-up result"});
   await emit("message_end",{message:{role:"custom",...messages[1]}});
   expect(acks).toEqual([original.deliveryId,followUp.deliveryId]);
-  expect(request.mock.calls.some(([,message])=>["heartbeat","app-poll"].includes(message.type))).toBe(false);
  }finally{
   await emit("session_shutdown",{reason:"quit"});vi.useRealTimers();
   if(before===undefined)delete process.env.PI_SUBAGENT_ENDPOINT;else process.env.PI_SUBAGENT_ENDPOINT=before;
  }
 });
 
-it("coordinator forwards outcomes, never heartbeat progress, and acknowledges only journaled messages across reload",async()=>{
+it("coordinator forwards outcomes and acknowledges only journaled messages across reload",async()=>{
  vi.useFakeTimers();
  request.mockClear();
  const before=process.env.PI_SUBAGENT_ENDPOINT;
  process.env.PI_SUBAGENT_ENDPOINT=JSON.stringify({child:"coordinator",origin:"origin",run:"run",port:1,token:"inert"});
  const delivery={id:"leaf",agent:"probe",origin:"origin",parentId:"coordinator",deliveryId:"outcome-1",status:"settled",outcome:"failed",error:"fixture failure"};
- let pending:any=delivery,idle=false;const messages:any[]=[];
+ let idle=false;const messages:any[]=[];
  const handlers:Record<string,Function[]>={};
  const pi:any={on:(name:string,handler:Function)=>(handlers[name]??=[]).push(handler),registerCommand:()=>{},sendMessage:(message:any)=>messages.push(message)};
  const ctx:any={isIdle:()=>idle,ui:{setStatus:()=>{},notify:()=>{}},abort:vi.fn(),shutdown:vi.fn()};
  const emit=async(name:string,event:any={})=>{for(const handler of handlers[name]??[])await handler(event,ctx)};
- request.mockImplementation(async(_endpoint,message)=>{if(message.type==="outcome-ack"){pending=undefined;return{accepted:true}}return{alive:true,delivery:pending}});
+ request.mockResolvedValue({accepted:true});
  try{
   bindChildSurface(pi,false);await emit("session_start");
   await publish({consumer:"headless-app",delivery});
@@ -131,8 +129,7 @@ it("coordinator forwards outcomes, never heartbeat progress, and acknowledges on
   expect(request.mock.calls.some(([,m])=>m.type==="outcome-ack")).toBe(false);
   await emit("message_end",{message:{role:"custom",...messages[0]}});
   expect(request.mock.calls.some(([,m])=>m.type==="outcome-ack"&&m.payload==="outcome-1")).toBe(true);
-  expect(request.mock.calls.some(([,message])=>["heartbeat","app-poll"].includes(message.type))).toBe(false);
-  await emit("session_shutdown",{reason:"reload"});await emit("session_start");pending=delivery;
+  await emit("session_shutdown",{reason:"reload"});await emit("session_start");
   await publish({consumer:"headless-app",delivery});
   await vi.waitFor(()=>expect(messages).toHaveLength(1));expect(ctx.shutdown).not.toHaveBeenCalled();
  }finally{

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { RpcChild, type ChildRecord, type LaunchSpec } from "./rpc.ts";
-import type { ChildEndpoint, ApplicationMessage, MessageOptions } from "./transport.ts";
+import type { ChildEndpoint, ApplicationMessage, MessageOptions, ParentCommand } from "./transport.ts";
 import { createHerdrCli, result } from "../herdr-cli.ts";
 import { currentPaneIdentity } from "./herdr-layout-api.ts";
 import { LayoutPlacementError, LayoutReconciliationError, SubagentLayout } from "./layout.ts";
@@ -32,9 +32,9 @@ export class VisibleChild extends RpcChild {
  private closed=false;
  private bootstrapped=false;
  private interventionReady=false;
- private commands:Array<{id:string;type:string;message?:string;delivery?:"queued"|"immediate"}>=[];
+ private commands:ParentCommand[]=[];
  constructor(spec:LaunchSpec,childExtension:string,profileDir:string,layout?:SubagentLayout){super(spec,childExtension,profileDir);this.layout=layout??new SubagentLayout(this.cli)}
- private enqueue(command:{type:string;message?:string;delivery?:"queued"|"immediate"}){this.commands.push({id:randomUUID(),...command});this.onParentEvent?.("visible-app")}
+ private enqueue(command:Omit<ParentCommand,"id">){this.commands.push({id:randomUUID(),...command});this.onParentEvent?.("visible-app")}
  private startup?:ReturnType<typeof setTimeout>;
  private launchDone?:Promise<void>;
  override start(endpoint?:ChildEndpoint):Promise<ChildRecord>{
@@ -61,6 +61,14 @@ export class VisibleChild extends RpcChild {
   });
   return waiting;
  }
+ hostStopState(){
+  if(this.closed)throw new Error("Visible child is closed");
+  return{stop:this.stopping,force:this.forceStop};
+ }
+ pendingCommands(){
+  if(this.closed)throw new Error("Visible child is closed");
+  return this.record.userOwned?this.commands.filter(c=>c.type==="handback"||c.type==="intervene"):this.commands;
+ }
  override parentMessage(message:ApplicationMessage):unknown{
   if(this.closed)throw new Error("Visible child is closed");
   if(message.type==="bootstrap"){if(this.bootstrapped||this.closed)throw new Error("Bootstrap already consumed");this.bootstrapped=true;return{spec:this.spec,profile:this.profileDir}}
@@ -70,7 +78,6 @@ export class VisibleChild extends RpcChild {
    if(this.hostPid||!Number.isSafeInteger(pid)||(pid as number)<=0)throw new Error("Invalid or duplicate host identity");
    this.hostPid=pid as number;this.record.launcherState="running";return{accepted:true};
   }
-  if(message.type==="host-poll")return{stop:this.stopping,force:this.forceStop};
   if(message.type==="host-exit"){
    if(this.hostExited)throw new Error("Duplicate process settlement");
    this.hostExited=true;this.record.processState="exited";
@@ -87,11 +94,6 @@ export class VisibleChild extends RpcChild {
   }
   if(message.type==="app-ready"){
    this.record.readyCount=(this.record.readyCount??0)+1;this.appReady=true;this.record.processState="running";if(this.startup)clearTimeout(this.startup);return{accepted:true,turns:this.record.turns};
-  }
-  if(message.type==="app-poll"){
-   const progress=message.payload as {phase?:unknown;toolName?:unknown}|undefined;
-   if(this.record.status!=="settled"&&(progress?.phase==="model"||progress?.phase==="tool"))this.activity(progress.phase,typeof progress.toolName==="string"?progress.toolName.slice(0,128):undefined);
-   return{commands:this.record.userOwned?this.commands.filter(c=>c.type==="handback"||c.type==="intervene"):this.commands};
   }
   if(message.type==="app-ack"){this.commands=this.commands.filter(c=>c.id!==message.payload);return{accepted:true}}
   if(message.type==="operator-input"){

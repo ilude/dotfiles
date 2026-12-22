@@ -49,7 +49,7 @@ vi.mock("@earendil-works/pi-ai/compat", () => ({
 }));
 
 import registerRefreshModelsCommand, {
-	getCurrentSubscriptionProviders,
+	getCurrentRefreshableProviders,
 	orderProviderModels,
 	parseRefreshModelsArgs,
 	syncCuratedModelScope,
@@ -86,7 +86,7 @@ describe("parseRefreshModelsArgs", () => {
 	});
 });
 
-describe("getCurrentSubscriptionProviders", () => {
+describe("getCurrentRefreshableProviders", () => {
 	it("returns providers with oauth or api-key credentials", () => {
 		const modelRegistry = {
 			authStorage: {
@@ -103,7 +103,7 @@ describe("getCurrentSubscriptionProviders", () => {
 				},
 			},
 		};
-		expect(getCurrentSubscriptionProviders(modelRegistry)).toEqual([
+		expect(getCurrentRefreshableProviders(modelRegistry)).toEqual([
 			"openai-codex",
 			"openrouter",
 		]);

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { statSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { ChildTransport, type ChildIdentity, type ApplicationMessage, type MessageOptions, type ParentActivity, type ParentCommand, type ParentEventBatch, type ParentEventConsumer } from "./transport.ts";
+import { ChildTransport, type ChildIdentity, type ApplicationMessage, type MessageOptions, type ParentActivity, type ParentEventBatch, type ParentEventConsumer } from "./transport.ts";
 import type { AgentDefinition, AgentEffort } from "./definitions.ts";
 import { VisibleChild } from "./visible.ts";
 import { RpcChild, type ChildRecord, type LaunchSpec } from "./rpc.ts";
@@ -153,21 +153,22 @@ export class SubagentRuntime {
  private parentEvent(identity:Readonly<ChildIdentity>,consumer:ParentEventConsumer):ParentEventBatch|undefined{
   const child=this.children.get(identity.child),context=this.contexts.get(identity.child);
   if(!child||!context||child.record.origin!==identity.origin)throw new Error("Child owner unavailable");
-  const visible=child.record.surface==="visible";
-  if((consumer==="visible-app"||consumer==="visible-host")!==visible)throw new Error("Parent event consumer does not match child surface");
   if(consumer==="visible-host"){
-   const state=child.parentMessage({type:"host-poll"}) as {stop:boolean;force:boolean};
+   if(!(child instanceof VisibleChild))throw new Error("Parent event consumer does not match child surface");
+   const state=child.hostStopState();
    return state.stop?{consumer,stop:true,force:state.force}:undefined;
   }
   const delivery=child.record.userOwned?undefined:[...this.pending.values()].find(record=>record.parentId===identity.child);
   if(consumer==="headless-app"){
+   if(child instanceof VisibleChild)throw new Error("Parent event consumer does not match child surface");
    if(delivery){this.queued.add(delivery.deliveryId);this.markQuestionExposed(delivery.deliveryId);return{consumer,delivery:cloneDelivery(delivery)}}
    return undefined;
   }
-  const response=child.parentMessage({type:"app-poll"}) as {commands:ParentCommand[]};
+  if(!(child instanceof VisibleChild))throw new Error("Parent event consumer does not match child surface");
+  const commands=child.pendingCommands();
   if(delivery){this.queued.add(delivery.deliveryId);this.markQuestionExposed(delivery.deliveryId)}
-  if(!response.commands.length&&!delivery)return undefined;
-  return{consumer,commands:response.commands.map(command=>({...command})),delivery:delivery?cloneDelivery(delivery):undefined};
+  if(!commands.length&&!delivery)return undefined;
+  return{consumer,commands:commands.map(command=>({...command})),delivery:delivery?cloneDelivery(delivery):undefined};
  }
  private wakeParentEvents(child:string,consumer:ParentEventConsumer){
   const key=this.eventKey(child,consumer),waiter=this.eventWaiters.get(key);
@@ -242,9 +243,8 @@ if(this.pending.get(id)?.origin!==origin)return;this.pending.delete(id);this.que
   if(delivery.parentId){this.wakeParentEvents(delivery.parentId,"headless-app");this.wakeParentEvents(delivery.parentId,"visible-app")}
   this.flush(record.origin);
  }
- private recordActivity(child:RpcChild,payload:unknown,required=false){
+ private recordActivity(child:RpcChild,payload:unknown){
   if(child.record.status==="settled")return;
-  if(payload===undefined&&!required)return;
   if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Invalid child activity");
   const value=payload as Record<string,unknown>;
   if(value.phase!=="model"&&value.phase!=="tool")throw new Error("Invalid child activity phase");
@@ -281,7 +281,7 @@ if(this.pending.get(id)?.origin!==origin)return;this.pending.delete(id);this.que
   }
   if(message.type==="app-activity"){
    if(child.record.surface!=="visible")throw new Error("Only visible children report app activity");
-   this.recordActivity(child,message.payload,true);
+   this.recordActivity(child,message.payload);
    return{accepted:true};
   }
   if(message.type==="session-identity"){
@@ -300,16 +300,6 @@ if(this.pending.get(id)?.origin!==origin)return;this.pending.delete(id);this.que
    child.record.updatedAt=new Date().toISOString();
    this.publish(identity.origin);
    return {accepted:true,parentSessionId};
-  }
-  const delivery=child.record.userOwned?undefined:[...this.pending.values()].find(r=>r.parentId===identity.child);
-  if(message.type==="heartbeat"){
-   if(delivery){this.queued.add(delivery.deliveryId);this.markQuestionExposed(delivery.deliveryId)}
-   return{alive:true,delivery:delivery?cloneDelivery(delivery):undefined};
-  }
-  if(message.type==="app-poll"){
-   this.recordActivity(child,message.payload);
-   if(delivery){this.queued.add(delivery.deliveryId);this.markQuestionExposed(delivery.deliveryId)}
-   return{...child.parentMessage({type:"app-poll"}) as object,delivery:delivery?cloneDelivery(delivery):undefined};
   }
   if(message.type==="operator-input"){
    // Direct input starts a later exchange; it is not a receipt for any earlier

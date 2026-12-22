@@ -36,19 +36,6 @@ export async function launchT3Thread(
   return result;
 }
 
-export async function forkT3Thread(
-  pi: ToolRegistry,
-  ctx: Pick<ExtensionToolContext, "mode" | "tools" | "executeTool">,
-  input: { title?: string } = {},
-  options: ExecuteToolOptions = {},
-): Promise<Record<string, unknown>> {
-  return callT3HostTool(pi, ctx, "t3_thread_transfer", {
-    action: "fork",
-    ...(input.title ? { title: input.title } : {}),
-    sourcePoint: { type: "latest_stable" },
-  }, options);
-}
-
 export function t3SessionActionAvailable(pi: ToolRegistry, operation: typeof T3_SESSION_LAUNCH_OPERATIONS[number]): boolean {
   const bridge = process.env.T3_PI_MCP_EXTENSION_PATH;
   return !!bridge && pi.getAllTools().some(tool => samePlatformPath(tool.sourceInfo.path, bridge)

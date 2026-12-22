@@ -93,8 +93,6 @@ export function getCurrentRefreshableProviders(
 		.sort();
 }
 
-export const getCurrentSubscriptionProviders = getCurrentRefreshableProviders;
-
 async function refreshProviderAvailability(
 	ctx: Pick<ExtensionContext, "modelRegistry">,
 	provider: string,

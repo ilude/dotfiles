@@ -9,14 +9,6 @@ const CODEX_PROXY_PROVIDER = "cliproxy-codex";
 const GROK_PROXY_PROVIDER = "cliproxy-grok";
 const GPT_PROVIDER_LADDER = [["openai"], [CODEX_PROXY_PROVIDER], ["openai-codex"], ...AWS_PROVIDER_LADDER] as const;
 
-const MODEL_ALIASES: Readonly<Record<string, string>> = {
-	astra: "astra",
-	fable: "claude-fable",
-	luna: "luna",
-	opus: "claude-opus",
-	sol: "sol",
-	terra: "terra",
-};
 const CODEX_PROVIDER = "openai";
 const GPT_FAMILIES = ["astra", "sol", "terra", "luna"] as const;
 type OpenAIFamily = typeof GPT_FAMILIES[number];
@@ -250,8 +242,4 @@ export function resolveLatestShortcutModel(
 	registry: Pick<ModelRegistry, "getAll" | "hasConfiguredAuth">,
 ): Model<Api> {
 	return resolveLatestFamilyModel(family, registry, preferredProviders(family));
-}
-
-export function modelAliasNames(): readonly string[] {
-	return Object.keys(MODEL_ALIASES);
 }
