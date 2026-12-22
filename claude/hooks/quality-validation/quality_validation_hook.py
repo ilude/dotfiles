@@ -145,35 +145,6 @@ def filter_validators_by_detection(validators: list[dict], project_root: str) ->
     return detected if detected else fallbacks
 
 
-def detect_package_manager() -> Optional[str]:
-    """Detect available system package manager."""
-    if shutil.which("winget"):
-        return "winget"
-    if shutil.which("brew"):
-        return "brew"
-    if shutil.which("apt"):
-        return "apt"
-    return None
-
-
-def get_install_suggestion(lang_config: dict[str, Any], validator_name: str) -> Optional[str]:
-    """Get install command for the current platform."""
-    install_config = lang_config.get("install", {})
-    if not install_config:
-        return None
-
-    pkg_mgr = detect_package_manager()
-    if pkg_mgr and install_config.get(pkg_mgr):
-        return install_config[pkg_mgr]
-
-    # Check for language-specific installers (pip, npm)
-    for key in ("pip", "npm"):
-        if install_config.get(key):
-            return install_config[key]
-
-    return None
-
-
 def build_command(cmd_template: list[str], file_path: str, project_root: str = "") -> list[str]:
     """Replace {file} and {project_root} placeholders in command list safely."""
     result = []
@@ -273,10 +244,10 @@ def matching_immutable_pattern(
     return None
 
 
-def check_validator_available(validator: dict, lang_config: dict[str, Any]) -> bool:
+def check_validator_available(validator: dict) -> bool:
     """Return True if the validator's tool is installed (or no check is required).
 
-    On missing tools, prints an install hint to stderr and returns False.
+    On missing tools, prints a message to stderr and returns False.
     """
     check_tool = validator.get("check", "")
     if not check_tool:
@@ -285,11 +256,7 @@ def check_validator_available(validator: dict, lang_config: dict[str, Any]) -> b
         return True
 
     name = validator.get("name", "unknown")
-    hint = f"[quality-validation] {check_tool} not found, skipping {name}."
-    install_suggestion = get_install_suggestion(lang_config, name)
-    if install_suggestion:
-        hint += f" Install with: {install_suggestion}"
-    print(hint, file=sys.stderr)
+    print(f"[quality-validation] {check_tool} not found, skipping {name}.", file=sys.stderr)
     return False
 
 
@@ -303,7 +270,6 @@ def format_validator_error(name: str, file_path: str, output: str) -> str:
 def _filter_runnable_validators(
     validators: list[dict],
     file_path: str,
-    lang_config: dict[str, Any],
     skip_list: set,
 ) -> list[dict]:
     """Return the subset of validators that should actually run on this file."""
@@ -316,7 +282,7 @@ def _filter_runnable_validators(
             continue
         if is_path_excluded(validator, file_path):
             continue
-        if not check_validator_available(validator, lang_config):
+        if not check_validator_available(validator):
             continue
         runnable.append(validator)
     return runnable
@@ -351,11 +317,10 @@ def run_validator_suite(
     validators: list[dict],
     file_path: str,
     project_root: str,
-    lang_config: dict[str, Any],
     skip_list: set,
 ) -> list[str]:
     """Filter and run all applicable validators (parallel when more than one)."""
-    runnable = _filter_runnable_validators(validators, file_path, lang_config, skip_list)
+    runnable = _filter_runnable_validators(validators, file_path, skip_list)
     if not runnable:
         return []
     if len(runnable) == 1:
@@ -365,7 +330,7 @@ def run_validator_suite(
 
 
 def _cli_runnable_validators(
-    validators: list[dict], file_path: str, lang_config: dict[str, Any]
+    validators: list[dict], file_path: str
 ) -> tuple[list[dict], list[str]]:
     """Return runnable validators and missing-tool diagnostics for the CLI."""
     runnable = []
@@ -376,11 +341,7 @@ def _cli_runnable_validators(
         check_tool = validator.get("check") or validator["command"][0]
         if not shutil.which(check_tool):
             name = validator.get("name", "unknown")
-            message = f"{name}: required tool not found: {check_tool}"
-            suggestion = get_install_suggestion(lang_config, name)
-            if suggestion:
-                message += f". Install with: {suggestion}"
-            missing_tools.append(message)
+            missing_tools.append(f"{name}: required tool not found: {check_tool}")
             continue
         runnable.append(validator)
     return runnable, missing_tools
@@ -409,7 +370,7 @@ def _build_changed_file_jobs(
             )
             continue
         validators = filter_validators_by_detection(lang_config.get("validators", []), project_root)
-        runnable, missing = _cli_runnable_validators(validators, normalized_path, lang_config)
+        runnable, missing = _cli_runnable_validators(validators, normalized_path)
         missing_tools.extend(f"{normalized_path}: {message}" for message in missing)
         jobs.extend((validator, normalized_path, project_root) for validator in runnable)
     return jobs, missing_tools, immutable_notices
@@ -497,7 +458,7 @@ def main() -> None:
 
     _, lang_config, project_root = match
     validators = filter_validators_by_detection(lang_config.get("validators", []), project_root)
-    errors = run_validator_suite(validators, file_path, project_root, lang_config, load_skip_list())
+    errors = run_validator_suite(validators, file_path, project_root, load_skip_list())
 
     if errors:
         print(json.dumps({"decision": "block", "reason": "\n\n".join(errors)}))

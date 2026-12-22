@@ -97,9 +97,12 @@ export function resolvePreferredModel(
 	}
 
 	const alias = trimmed.toLowerCase();
-	if (isGptFamily(alias)) return resolveLatestFamilyModel(alias, registry, GPT_PROVIDER_LADDER);
-	if (alias === "fable") return resolveLatestFamilyModel("fable", registry);
-	if (alias === "opus") return resolveLatestFamilyModel("opus", registry, AWS_PROVIDER_LADDER);
+	if (isGptFamily(alias) || alias === "fable" || alias === "opus") {
+		const model = resolveLatestShortcutModel(alias, registry);
+		if (model) return model;
+		const routes = alias === "opus" ? "AWS Bedrock" : "subscription or AWS";
+		throw new Error(`No configured ${routes} model matches "${alias}"`);
+	}
 	const target = trimmed;
 	const authenticated = registry.getAll().filter(model => registry.hasConfiguredAuth(model));
 	if (alias === "grok" || alias === "grok-build") {
@@ -198,19 +201,6 @@ function latestFamilyModel(family: OpenAIFamily | "fable" | "opus", models: read
 		|| left.model.id.localeCompare(right.model.id))[0]?.model;
 }
 
-function resolveLatestFamilyModel(
-	family: OpenAIFamily | "fable" | "opus",
-	registry: Pick<ModelRegistry, "getAll" | "hasConfiguredAuth">,
-	providers: readonly (readonly string[])[] = PROVIDER_LADDER,
-): Model<Api> {
-	const authenticated = registry.getAll().filter(model => registry.hasConfiguredAuth(model));
-	for (const providerTier of providers) {
-		const model = latestFamilyModel(family, authenticated.filter(candidate => providerTier.includes(candidate.provider)));
-		if (model) return model;
-	}
-	throw new Error(`No configured ${providers === AWS_PROVIDER_LADDER ? "AWS Bedrock" : "subscription or AWS"} model matches "${family}"`);
-}
-
 function latestCodexModel(family: OpenAIFamily, models: readonly Model<Api>[]): Model<Api> {
 	const model = latestFamilyModel(family, models.filter(candidate => candidate.provider === CODEX_PROVIDER));
 	if (!model) throw new Error(`No authenticated ${CODEX_PROVIDER} ${family} model is available`);
@@ -238,8 +228,13 @@ export async function resolveLatestCodexModelFromRuntime(
 }
 
 export function resolveLatestShortcutModel(
-	family: "astra" | "sol" | "terra" | "luna" | "fable" | "opus",
+	family: OpenAIFamily | "fable" | "opus",
 	registry: Pick<ModelRegistry, "getAll" | "hasConfiguredAuth">,
-): Model<Api> {
-	return resolveLatestFamilyModel(family, registry, preferredProviders(family));
+): Model<Api> | undefined {
+	const authenticated = registry.getAll().filter(model => registry.hasConfiguredAuth(model));
+	for (const providerTier of preferredProviders(family)) {
+		const model = latestFamilyModel(family, authenticated.filter(candidate => providerTier.includes(candidate.provider)));
+		if (model) return model;
+	}
+	return undefined;
 }

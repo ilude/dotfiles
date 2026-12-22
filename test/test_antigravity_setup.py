@@ -265,7 +265,6 @@ def test_defaults_use_curated_skills_from_script_checkout(setup):
                     "repo-setup",
                     "skill-creation",
                     "testing",
-                    "typescript",
                 ],
             }
         ],

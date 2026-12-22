@@ -51,18 +51,13 @@ BASH_COMMAND_MAPPING = {
     "git branch": "git-workflow",
     "git status": "git-workflow",
     "git log": "git-workflow",
-    "docker": "container-projects",
-    "docker-compose": "container-projects",
-    "docker compose": "container-projects",
-    "kubectl": "container-projects",
-    "npm": "web-projects",
-    "yarn": "web-projects",
-    "pnpm": "web-projects",
-    "python": "python-workflow",
-    "pip": "python-workflow",
-    "uv": "python-workflow",
-    "pytest": "testing-workflow",
-    "make test": "testing-workflow",
+    "docker": "docker",
+    "docker-compose": "docker",
+    "docker compose": "docker",
+    "python": "python",
+    "pip": "python",
+    "uv": "python",
+    "pytest": "python",
 }
 
 
@@ -334,11 +329,10 @@ _INTENT_PATTERNS = {
     "planning": {
         "medium": ["planning"],
     },
-    "container-projects": {
-        "high": ["docker compose", "kubernetes", "container"],
-        "medium": ["docker", "deploy", "orchestration"],
+    "docker": {
+        "high": ["docker compose"],
+        "medium": ["docker"],
     },
-
 }
 
 

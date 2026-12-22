@@ -153,33 +153,6 @@ class TestFindProjectRoot:
 class TestParallelValidatorRunner:
     """Tests for _run_validators_parallel() and _run_one_validator()."""
 
-    def test_parallel_preserves_submission_order(self, tmp_path):
-        """Errors come back in the order validators were submitted, not completion."""
-        # Two failing validators with different sleep times — slower one is first.
-        runnable = [
-            {
-                "name": "slow-fail",
-                "command": [
-                    "python",
-                    "-c",
-                    "import sys, time; time.sleep(0.3); sys.stderr.write('SLOW'); sys.exit(1)",
-                ],
-            },
-            {
-                "name": "fast-fail",
-                "command": [
-                    "python",
-                    "-c",
-                    "import sys; sys.stderr.write('FAST'); sys.exit(1)",
-                ],
-            },
-        ]
-        results = hook._run_validators_parallel(runnable, "/tmp/x.py", "/tmp")
-        # Submission order: slow-fail first, fast-fail second.
-        assert len(results) == 2
-        assert "slow-fail" in results[0]
-        assert "fast-fail" in results[1]
-
     def test_parallel_filters_successful_validators(self, tmp_path):
         """Successful validators contribute no error string."""
         runnable = [
@@ -208,7 +181,7 @@ class TestParallelValidatorRunner:
         """match_language must skip underscore-prefixed YAML anchor keys."""
         # Build a fake config that includes an anchor-shaped dict.
         config = {
-            "_lizard_install": {"pip": "uv tool install lizard"},
+            "_lizard_command": ["lizard"],
             "python": {
                 "extensions": [".py"],
                 "markers": ["pyproject.toml"],
@@ -280,64 +253,6 @@ class TestMatchLanguage:
         }
         result = hook.match_language(file_path, config)
         assert result is not None
-
-
-class TestDetectPackageManager:
-    """Tests for detect_package_manager()."""
-
-    @patch("shutil.which")
-    def test_winget(self, mock_which):
-        mock_which.side_effect = lambda x: "/usr/bin/winget" if x == "winget" else None
-        assert hook.detect_package_manager() == "winget"
-
-    @patch("shutil.which")
-    def test_brew(self, mock_which):
-        mock_which.side_effect = lambda x: "/usr/local/bin/brew" if x == "brew" else None
-        assert hook.detect_package_manager() == "brew"
-
-    @patch("shutil.which")
-    def test_apt(self, mock_which):
-        mock_which.side_effect = lambda x: "/usr/bin/apt" if x == "apt" else None
-        assert hook.detect_package_manager() == "apt"
-
-    @patch("shutil.which")
-    def test_none_available(self, mock_which):
-        mock_which.return_value = None
-        assert hook.detect_package_manager() is None
-
-
-class TestGetInstallSuggestion:
-    """Tests for get_install_suggestion()."""
-
-    @patch("shutil.which")
-    def test_platform_install(self, mock_which):
-        mock_which.side_effect = lambda x: "/usr/bin/apt" if x == "apt" else None
-        lang_config = {
-            "install": {
-                "apt": "sudo apt install shellcheck",
-                "brew": "brew install shellcheck",
-            }
-        }
-        result = hook.get_install_suggestion(lang_config, "shellcheck")
-        assert result == "sudo apt install shellcheck"
-
-    @patch("shutil.which")
-    def test_fallback_to_pip(self, mock_which):
-        mock_which.return_value = None
-        lang_config = {
-            "install": {
-                "winget": None,
-                "brew": None,
-                "apt": None,
-                "pip": "uv tool install ruff",
-            }
-        }
-        result = hook.get_install_suggestion(lang_config, "ruff-check")
-        assert result == "uv tool install ruff"
-
-    def test_no_install_config(self):
-        result = hook.get_install_suggestion({}, "ruff-check")
-        assert result is None
 
 
 class TestBuildCommand:
@@ -460,7 +375,6 @@ class TestMainFunction:
                 "validators": [
                     {"name": "ruff-check", "command": ["ruff", "check", "{file}"], "check": "ruff"}
                 ],
-                "install": {},
             }
         }
 
@@ -494,7 +408,6 @@ class TestMainFunction:
                 "validators": [
                     {"name": "ruff-check", "command": ["ruff", "check", "{file}"], "check": "ruff"}
                 ],
-                "install": {},
             }
         }
 

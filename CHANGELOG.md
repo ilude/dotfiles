@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 - Simplify shell and agent setup
+
+- Skip Pi defaults and agent wrappers in WSL so shared shell startup matches its shell and editor setup. Install WSL packages in one pass with apt diagnostics visible.
+- Stop provisioning the MinIO rclone remote now that storage uses SeaweedFS. Keep installing rclone on Windows.
+- Remove the Claude code reviewer and Rust specialty agents and the retired OpenCode Sonnet and Opus presets. The Claude Rust generalist remains available.
+- Keep missing-tool messages in Claude's quality hook and drop the package installation recipes.
+- Rely on Pi and Claude defaults where they match the existing settings. Keep Claude commit and pull request attribution disabled using the current setting.
+
 ## 2026-12-21 - Remove unused dotfiles code
 
 - Remove Pi's retired browser approval and observation hooks, Damage Control search inventory and creation tracking, and unused Bedrock baseline creation. Browser snapshots, native Damage Control enforcement, Onclave message review, and reading existing Bedrock baselines remain supported.

@@ -20,7 +20,7 @@ import {
 	validateBrowserConfig,
 	writeBrowserConfig,
 } from "../lib/browser-control";
-import { browserLaunchArgs, cdpRetryDelay, inspectCdpVersion, processMatches, windowsArgv } from "../lib/browser-runtime";
+import { browserLaunchArgs, inspectCdpVersion, processMatches, windowsArgv } from "../lib/browser-runtime";
 
 const temporary: string[] = [];
 afterEach(() => {
@@ -357,14 +357,6 @@ describe("session and page boundaries", () => {
 		const optedIn = browserLaunchArgs({ ...input, allowLocalhostTlsErrors: true });
 		expect(optedIn).toContain("--allow-insecure-localhost");
 		expect(optedIn).not.toContain("--ignore-certificate-errors");
-	});
-
-	it("slows CDP startup polling at the configured elapsed-time thresholds", () => {
-		expect(cdpRetryDelay(0)).toBe(250);
-		expect(cdpRetryDelay(14_999)).toBe(250);
-		expect(cdpRetryDelay(15_000)).toBe(500);
-		expect(cdpRetryDelay(24_999)).toBe(500);
-		expect(cdpRetryDelay(25_000)).toBe(1_000);
 	});
 
 	it("accepts a valid Chromium CDP endpoint without requiring a Brave product label", () => {

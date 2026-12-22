@@ -23,14 +23,6 @@ function parseEffort(args: string): EffortLevel | undefined {
 	return EFFORT_LEVELS.find((level) => level === requested);
 }
 
-function findCandidate(ctx: ExtensionCommandContext, name: ShortcutName) {
-	try {
-		return resolveLatestShortcutModel(name, ctx.modelRegistry);
-	} catch {
-		return undefined;
-	}
-}
-
 export default function modelShortcuts(pi: ExtensionAPI): void {
 	for (const name of Object.keys(SHORTCUTS) as ShortcutName[]) {
 		registerProfileCommand(pi, name, {
@@ -43,7 +35,7 @@ export default function modelShortcuts(pi: ExtensionAPI): void {
 					return;
 				}
 
-				const model = findCandidate(ctx, name);
+				const model = resolveLatestShortcutModel(name, ctx.modelRegistry);
 				if (!model) {
 					ctx.ui.notify(`No configured ${name} model is available through the subscription or AWS provider ladder.`, "error");
 					return;

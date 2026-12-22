@@ -4,7 +4,10 @@
     "DISABLE_ERROR_REPORTING": "1",
     "DISABLE_TELEMETRY": "1"
   },
-  "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "permissions": {
     "allow": [
       "Bash(pi-run:*)",
@@ -18,7 +21,6 @@
     ]
   },
   "model": "opus",
-  "enableAllProjectMcpServers": false,
   "hooks": {
     "PermissionRequest": [
       {
@@ -163,15 +165,12 @@
       }
     }
   },
-  "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "high"
     }
   },
-  "companyAnnouncements": [],
   "skipDangerousModePermissionPrompt": true,
-  "theme": "dark",
-  "releaseChannel": "latest"
+  "theme": "dark"
 }

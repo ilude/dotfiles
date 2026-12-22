@@ -1,6 +1,5 @@
 # Quality Validation Configuration
 # Add a language by adding a block. No code changes needed.
-# Install commands use platform detection: winget (Windows), brew (macOS), apt (Debian/Ubuntu)
 #
 # Validators for the same file run in parallel (ThreadPoolExecutor, capped at
 # MAX_PARALLEL_VALIDATORS=4). Per-language entries reference the shared
@@ -35,9 +34,6 @@ _lizard_excludes: &lizard_excludes
   - "*/dist/*"
   - "*/.venv/*"
 
-_lizard_install: &lizard_install
-  pip: "uv tool install lizard==1.21.3"
-
 # ===========================================================================
 # Existing languages (preserved at top for git-blame stability)
 # ===========================================================================
@@ -58,8 +54,6 @@ python:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    pip: "uv tool install ruff lizard==1.21.3"
 
 typescript:
   extensions: [".ts", ".tsx"]
@@ -88,8 +82,6 @@ typescript:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    npm: "npm install -g typescript"
 
 javascript:
   extensions: [".js", ".jsx", ".mjs", ".cjs"]
@@ -111,10 +103,6 @@ shell:
     - name: shellcheck
       command: ["shellcheck", "{file}"]
       check: "shellcheck"
-  install:
-    winget: "winget install koalaman.shellcheck"
-    brew: "brew install shellcheck"
-    apt: "sudo apt install shellcheck"
 
 go:
   extensions: [".go"]
@@ -130,10 +118,6 @@ go:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install GoLang.Go"
-    brew: "brew install go"
-    apt: "sudo apt install golang-go"
 
 # ===========================================================================
 # New languages (full lizard coverage + native linter where slam-dunk)
@@ -151,10 +135,6 @@ cpp:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install LLVM.LLVM"
-    brew: "brew install clang-format"
-    apt: "sudo apt install clang-format"
 
 csharp:
   extensions: [".cs"]
@@ -169,10 +149,6 @@ csharp:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install Microsoft.DotNet.SDK.8"
-    brew: "brew install dotnet-sdk"
-    apt: "sudo apt install dotnet-sdk-8.0"
 
 erlang:
   extensions: [".erl", ".hrl"]
@@ -182,7 +158,6 @@ erlang:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install: *lizard_install
 
 fortran:
   extensions: [".f", ".f90", ".f95", ".f03", ".f08", ".for", ".ftn"]
@@ -192,7 +167,6 @@ fortran:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install: *lizard_install
 
 gdscript:
   extensions: [".gd"]
@@ -202,7 +176,6 @@ gdscript:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install: *lizard_install
 
 java:
   extensions: [".java"]
@@ -212,7 +185,6 @@ java:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install: *lizard_install
 
 kotlin:
   extensions: [".kt", ".kts"]
@@ -226,8 +198,6 @@ kotlin:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    brew: "brew install ktlint"
 
 lua:
   extensions: [".lua"]
@@ -245,9 +215,6 @@ lua:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    brew: "brew install luacheck stylua"
-    apt: "sudo apt install lua-check"
 
 objectivec:
   extensions: [".m", ".mm"]
@@ -261,9 +228,6 @@ objectivec:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install LLVM.LLVM"
-    brew: "brew install clang-format"
 
 php:
   extensions: [".php"]
@@ -277,10 +241,6 @@ php:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install PHP.PHP"
-    brew: "brew install php-code-sniffer"
-    apt: "sudo apt install php-codesniffer"
 
 ruby:
   extensions: [".rb", ".rake", ".gemspec"]
@@ -294,9 +254,6 @@ ruby:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    brew: "brew install rubocop"
-    apt: "sudo gem install rubocop"
 
 rust:
   extensions: [".rs"]
@@ -310,10 +267,6 @@ rust:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install Rustlang.Rustup"
-    brew: "brew install rustup"
-    apt: "sudo apt install rustup"
 
 scala:
   extensions: [".scala", ".sc"]
@@ -327,8 +280,6 @@ scala:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    brew: "brew install scalafmt"
 
 solidity:
   extensions: [".sol"]
@@ -342,8 +293,6 @@ solidity:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    npm: "npm install -g solhint"
 
 swift:
   extensions: [".swift"]
@@ -361,8 +310,6 @@ swift:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    brew: "brew install swiftlint swift-format"
 
 ttcn:
   extensions: [".ttcn", ".ttcn3", ".ttcnpp"]
@@ -372,7 +319,6 @@ ttcn:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install: *lizard_install
 
 vue:
   extensions: [".vue"]
@@ -399,6 +345,3 @@ zig:
       command: *lizard_command
       check: "lizard"
       exclude_paths: *lizard_excludes
-  install:
-    winget: "winget install zig.zig"
-    brew: "brew install zig"

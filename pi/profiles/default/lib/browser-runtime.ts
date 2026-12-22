@@ -273,16 +273,11 @@ function findBrave(): string | undefined {
 
 export const DEFAULT_CDP_PORT = 9222;
 const CDP_STARTUP_TIMEOUT_MS = 15_000;
+const CDP_POLL_INTERVAL_MS = 250;
 
 function validateCdpPort(port: number): number {
 	if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new BrowserControlError("invalid_port", "CDP port must be an integer from 1 through 65535.");
 	return port;
-}
-
-export function cdpRetryDelay(elapsedMs: number): number {
-	if (elapsedMs >= 25_000) return 1_000;
-	if (elapsedMs >= 15_000) return 500;
-	return 250;
 }
 
 export interface CdpProbeResult {
@@ -325,7 +320,7 @@ async function waitForCdp(port: number, onProbe: (probe: CdpProbeResult) => void
 		if (probe.status === "ready") return;
 		const elapsedMs = Date.now() - startedAt;
 		if (elapsedMs >= timeoutMs) break;
-		await new Promise((resolve) => setTimeout(resolve, Math.min(cdpRetryDelay(elapsedMs), timeoutMs - elapsedMs)));
+		await new Promise((resolve) => setTimeout(resolve, Math.min(CDP_POLL_INTERVAL_MS, timeoutMs - elapsedMs)));
 	}
 	throw new BrowserControlError(errorCode, `Brave CDP endpoint did not become available within ${timeoutMs / 1000} seconds.`);
 }

@@ -1,7 +1,4 @@
 {
-  "codemode": {
-    "mode": "on"
-  },
   "defaultModel": "gpt-6.2-sol",
   "defaultProjectTrust": "always",
   "defaultProvider": "openai",
@@ -14,7 +11,6 @@
     "+ls",
     "+powershell"
   ],
-  "deviceId": "0c81cbc1-c1fc-4f3e-91be-b1310b86a0a5",
   "doubleEscapeAction": "none",
   "enabledModels": [
     "openai/gpt-6.3-astra",
@@ -64,6 +60,5 @@
   "terminal": {
     "images": false
   },
-  "theme": "glenn-dark",
-  "treeFilterMode": "default"
+  "theme": "glenn-dark"
 }
