@@ -1,7 +1,6 @@
 ---
 description: Specialized agent for reviewing, writing, and optimizing Claude Code / OpenCode skills. Invoked by team lead or other agents when skill work is needed.
 mode: subagent
-model: anthropic/claude-sonnet-4-20250514
 temperature: 0.3
 tools:
   read: true

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21: Keep Claude attribution fully off and drop a retired model pin
+
+- Set `attribution.sessionUrl` to false. Once `attribution` replaced `includeCoAuthoredBy`, cloud and Remote Control sessions would otherwise add a `Claude-Session` link to commits and pull requests.
+- The OpenCode `skills-engineer` agent uses the default model instead of the retired `claude-sonnet-4-20250514`.
+
 ## 2026-12-21 - Simplify shell and agent setup
 
 - Skip Pi defaults and agent wrappers in WSL so shared shell startup matches its shell and editor setup. Install WSL packages in one pass with apt diagnostics visible.
