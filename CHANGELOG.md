@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Pin Onclave with split archive tests
+
+- Onclave (`45b587f`) checks archive validation, chunk upload, ranged reads and search as fast unit tests, and keeps one smaller full-stack suite (PGlite, signed HTTP, client) in the integration run. The default `pnpm test` no longer boots Postgres for the archive.
+
 ## 2026-12-21: Pin Onclave with a lighter archive worker
 
 - Onclave (`ac3f0d4`) moves the runtime directory and machine identity helpers out of the improvement tools module, so the archive uploader no longer loads the Pi coding-agent package. Worker startup drops from about 1.7s to 0.15s, and the cross-process archive worker tests stop timing out under the full suite on slower Windows machines.
