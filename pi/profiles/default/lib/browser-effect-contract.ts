@@ -4,20 +4,6 @@
  */
 export type PolicyIdentity = { sessionId: string; branchId: string; generation: number };
 export type BrowserEffectKind = "read" | "navigate" | "login" | "dev-form" | "post" | "message" | "purchase" | "delete" | "security" | "admin" | "export";
-export type ObservationClass = "public" | "private" | "credential";
-export type BrowserObservation = {
-  id: string;
-  identity: PolicyIdentity;
-  source: "browser" | "tool";
-  trust: "untrusted";
-  classification: ObservationClass;
-  origin: string;
-  targetId?: string;
-  frameId?: string;
-  /** Bounded, value-redacted summary, not a transcript or browser history. */
-  summary: string;
-  screening: "clean" | "flagged" | "unavailable" | "not-screened";
-};
 export type BrowserEffect = {
   id: string;
   identity: PolicyIdentity;
@@ -25,7 +11,7 @@ export type BrowserEffect = {
   action: string;
   target: { origin: string; visibility: "public" | "private" | "local"; targetId?: string; frameId?: string; control?: string };
   destination?: { origin: string; resource?: string; visibility: "public" | "private" | "local" };
-  payload: { kind: "none" } | { kind: "redacted"; sourceObservationIds: string[]; containsProtectedData: boolean } | { kind: "secret-ref"; reference: string; purpose: "login" };
+  payload: { kind: "none" } | { kind: "redacted"; containsProtectedData: boolean } | { kind: "secret-ref"; reference: string; purpose: "login" };
   /** Redacted concrete expected effect. No resolved values, URL queries, or full bodies. */
   expectedEffect: string;
   taskScoped: boolean;
@@ -57,7 +43,7 @@ export type IntentBinding = {
   scope: IntentScope;
 };
 export type BrowserPolicyDecision = { outcome: "allow" | "review" | "ask" | "deny"; reason: string };
-export type BrowserPolicyEvidence = { identity: PolicyIdentity; requests: TrustedRequest[]; bindings: IntentBinding[]; observations: BrowserObservation[]; effect: BrowserEffect };
+export type BrowserPolicyEvidence = { identity: PolicyIdentity; requests: TrustedRequest[]; bindings: IntentBinding[]; effect: BrowserEffect };
 /** The caller owns cancellation, not the human decision deadline. Explicit controls,
  * navigation and local-file authorization pass a caller/task/session/tooling lifetime
  * with no automated timeout. Intent/reviewer calls bound their own automated work;
@@ -115,7 +101,7 @@ function loopbackOrigin(origin: string): boolean {
 export function effectCandidate(evidence: BrowserPolicyEvidence): BrowserPolicyDecision {
   const { identity, effect } = evidence;
   if (!identity.sessionId || !identity.branchId || !samePolicyIdentity(identity, effect.identity)) return { outcome: "deny", reason: "Session or branch changed; inspect the action again." };
-  const privateTransfer = effect.payload.kind === "redacted" && (effect.payload.containsProtectedData || effect.payload.sourceObservationIds.some(id => !evidence.observations.some(o => o.id === id && samePolicyIdentity(identity, o.identity) && o.classification === "public")));
+  const privateTransfer = effect.payload.kind === "redacted" && effect.payload.containsProtectedData;
   if (effect.payload.kind === "secret-ref" && effect.kind !== "login") return { outcome: "deny", reason: "Credential references are only available for bound login fills." };
   const authorized = evidence.bindings.some(binding => {
     const scope = binding.scope;
@@ -150,11 +136,11 @@ export function effectCandidate(evidence: BrowserPolicyEvidence): BrowserPolicyD
     && (effect.kind === "read" || (effect.kind === "navigate" && effect.taskScoped))) {
     return { outcome: "allow", reason: "Routine public reading or task-scoped navigation." };
   }
-  return { outcome: "review", reason: privateTransfer ? "Check the private observation transfer against the requested recipient and purpose." : "Check this account, destination, or consequential action against direct operator intent." };
+  return { outcome: "review", reason: privateTransfer ? "Check the private transfer against the requested recipient and purpose." : "Check this account, destination, or consequential action against direct operator intent." };
 }
 
-/** Redaction for local executor metadata. Call before storing an observation or
- * exporting effect evidence. This does not retroactively erase native inputs.
+/** Redaction for local executor metadata before exporting effect evidence.
+ * This does not retroactively erase native inputs.
  */
 export function redactBrowserMetadata(text: string, protectedValues: readonly string[] = []): string {
   let result = text;
@@ -171,22 +157,11 @@ function evidenceOrigin(origin: string): string {
   return new URL(origin).origin;
 }
 
-export function projectBrowserObservation(input: BrowserObservation, protectedValues: readonly string[] = []): BrowserObservation {
-  return {
-    id: input.id, identity: { sessionId: input.identity.sessionId, branchId: input.identity.branchId, generation: input.identity.generation },
-    source: input.source, trust: "untrusted", classification: input.classification,
-    origin: evidenceOrigin(input.origin),
-    ...(input.targetId === undefined ? {} : { targetId: input.targetId }),
-    ...(input.frameId === undefined ? {} : { frameId: input.frameId }),
-    summary: redactBrowserMetadata(input.summary, protectedValues), screening: input.screening,
-  };
-}
-
 export function projectBrowserEffect(input: BrowserEffect, protectedValues: readonly string[] = []): BrowserEffect {
   const clean = (text: string) => redactBrowserMetadata(text, protectedValues);
   const payload: BrowserEffect["payload"] = input.payload.kind === "none" ? { kind: "none" }
     : input.payload.kind === "secret-ref" ? { kind: "secret-ref", reference: input.payload.reference, purpose: "login" }
-    : { kind: "redacted", sourceObservationIds: input.payload.sourceObservationIds.slice(0, 16), containsProtectedData: input.payload.containsProtectedData };
+    : { kind: "redacted", containsProtectedData: input.payload.containsProtectedData };
   return {
     id: input.id, identity: { sessionId: input.identity.sessionId, branchId: input.identity.branchId, generation: input.identity.generation },
     kind: input.kind, action: clean(input.action), taskScoped: input.taskScoped,

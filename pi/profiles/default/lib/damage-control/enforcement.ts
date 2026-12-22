@@ -78,8 +78,7 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
     const task = context.previousBrowserTask();
     const interpretationContext: BrowserIntentContext = { ...(task ? { task } : {}),
       // Conversation disambiguates manual-step completion, never supplies scope.
-      // Keep known private observation text local, without summaries or backfill.
-      conversation: activeConversation(ctx.sessionManager.getBranch()).messages.slice(-8).filter(m => context.privateSources(m.text).length === 0),
+      conversation: activeConversation(ctx.sessionManager.getBranch()).messages.slice(-8),
     };
     intentReady = (dependencies.interpretIntent ?? interpretBrowserRequest)(request, ctx, dependencies.settings, signal, interpretationContext, pi).then(result => {
       if (signal.aborted || !samePolicyIdentity(request.identity, context.identity)) return;
@@ -193,7 +192,7 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
         }
         await intentReady;
         if (!fresh()) return blocked("Task changed; action not executed");
-        const contextual = contextualEffect(context, request, analysis, event.input);
+        const contextual = contextualEffect(context, request, analysis);
         const variables = [...(analysis.internal?.variables ?? []), ...processVariableEvidence(analysis.effects, process.env)];
         const evidence = context.buildEvidence(
           call.callId, request.text, analysis.effects, analysis.matches, analysis.uncertainties, variables, sequenceDecision?.evidence,

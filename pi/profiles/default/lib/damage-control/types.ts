@@ -1,6 +1,6 @@
 // Local enforcement contracts. No I/O, prompts, model calls, or permission cache.
 import type { BrowserEffect, BrowserPolicyEvidence } from "../browser-effect-contract.ts";
-export type { BrowserEffect, BrowserObservation, BrowserPolicyDecision, BrowserPolicyEvidence, IntentBinding, IntentScope, PolicyIdentity, TrustedRequest } from "../browser-effect-contract.ts";
+export type { BrowserEffect, BrowserPolicyDecision, BrowserPolicyEvidence, IntentBinding, IntentScope, PolicyIdentity, TrustedRequest } from "../browser-effect-contract.ts";
 export type Language = "bash" | "powershell" | "python" | "javascript" | "typescript";
 export type NativeTool = "bash" | "powershell" | "read" | "write" | "edit" | "grep" | "find" | "ls";
 export type Replacement = { oldText: string; newText: string };

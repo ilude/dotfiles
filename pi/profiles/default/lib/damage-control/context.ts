@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { Effect, Evidence, JudgeConversationMessage, PendingJudgeCall, RuleMatch, SequenceEvidence, VariableEvidence } from "./types.ts";
 
-import { validIntentScope, directRequestText, projectBrowserEffect, projectBrowserObservation, samePolicyIdentity, type BrowserObservation, type BrowserPolicyEvidence, type BrowserEffect, type IntentBinding, type IntentScope, type PolicyIdentity, type TrustedRequest } from "../browser-effect-contract.ts";
+import { validIntentScope, directRequestText, projectBrowserEffect, samePolicyIdentity, type BrowserPolicyEvidence, type BrowserEffect, type IntentBinding, type IntentScope, type PolicyIdentity, type TrustedRequest } from "../browser-effect-contract.ts";
 
 export const BROWSER_INTENT_ENTRY = "damage-control:trusted-browser-intent:v1";
 export type BrowserIntentRecord = { version: 1; request: Omit<TrustedRequest, "identity">; bindings: Omit<IntentBinding, "identity">[] };
@@ -79,7 +79,6 @@ export class Context {
   private requests: TrustedRequest[] = [];
   private bindings: IntentBinding[] = [];
   private previousTask: BrowserIntentRecord | undefined;
-  private observations: BrowserObservation[] = [];
   private lifetime = new AbortController();
   get identity(): PolicyIdentity { return { ...this.policyIdentity }; }
   /** Consumers link pending reviews and local secret leases to this signal. */
@@ -122,14 +121,9 @@ export class Context {
    */
   recordBrowserRequest(id: string, source: unknown, text: unknown): TrustedRequest | undefined {
     if ((source !== "interactive" && source !== "rpc") || typeof text !== "string" || !id || Buffer.byteLength(text, "utf8") > CONTEXT_BYTES) return;
-    // New input replaces authority and cancels leases/reviews, but does not
-    // make already model-visible private data public. Retain bounded local
-    // source facts only within this native session/branch, not on restoration.
-    const privateSources = this.observations.filter(o => o.classification !== "public");
     const previousTask = this.browserIntentRecords()[0];
     this.invalidateBrowser();
     this.previousTask = previousTask?.bindings.some(b => b.basis === "independent-interpretation") ? previousTask : undefined;
-    this.observations = privateSources.map(o => ({ ...o, identity: this.identity }));
     const request: TrustedRequest = { id, source, text, directText: directRequestText(text), identity: this.identity };
     this.requests = [request];
     return structuredClone(request);
@@ -181,30 +175,14 @@ export class Context {
     this.requests = [{ id: request.id, source: request.source, text: request.text, directText: directRequestText(request.text), identity: this.identity }];
     this.bindings = record.bindings.filter(b => b.requestId === request.id && typeof b.directSpan === "string" && b.directSpan.trim().length > 0 && this.requests[0].directText.includes(b.directSpan) && b.basis === "independent-interpretation").map(b => ({ requestId: b.requestId, basis: b.basis, directSpan: b.directSpan, scope: structuredClone(b.scope), identity: this.identity }));
   }
-  recordBrowserObservation(observation: BrowserObservation, protectedValues: readonly string[] = []): void {
-    if (!samePolicyIdentity(observation.identity, this.policyIdentity) || observation.trust !== "untrusted") return;
-    this.observations.push(projectBrowserObservation(observation, protectedValues));
-    while (this.observations.length > 16 || Buffer.byteLength(JSON.stringify(this.observations), "utf8") > CONTEXT_BYTES) this.observations.shift();
-  }
-  /** Local bounded matching only. No observation text is exported to the judge. */
-  privateSources(payload: string): BrowserObservation[] {
-    let decoded = payload;
-    try { decoded = decodeURIComponent(payload); } catch { /* retain literal */ }
-    return this.observations.filter(o => o.classification !== "public" && samePolicyIdentity(o.identity, this.identity)
-      && o.summary.split(/\r?\n/).some(line => {
-        const span = line.trim();
-        return span.length >= 8 && decoded.includes(span)
-          || span.split(/\s+/).some(word => word.length >= 12 && decoded.includes(word));
-      })).map(o => structuredClone(o));
-  }
   currentBrowserRequest(): TrustedRequest | undefined { return this.requests[0] ? structuredClone(this.requests[0]) : undefined; }
   browserEvidence(effect: BrowserEffect, protectedValues: readonly string[] = []): BrowserPolicyEvidence {
-    return { identity: this.identity, requests: structuredClone(this.requests), bindings: structuredClone(this.bindings), observations: structuredClone(this.observations), effect: projectBrowserEffect(effect, protectedValues) };
+    return { identity: this.identity, requests: structuredClone(this.requests), bindings: structuredClone(this.bindings), effect: projectBrowserEffect(effect, protectedValues) };
   }
   private invalidateBrowser(): number {
     this.lifetime.abort();
     this.lifetime = new AbortController();
-    this.requests = []; this.bindings = []; this.observations = []; this.previousTask = undefined;
+    this.requests = []; this.bindings = []; this.previousTask = undefined;
     this.generationValue += 1;
     this.policyIdentity = { ...this.policyIdentity, generation: this.policyEpoch + this.generationValue };
     return this.generationValue;

@@ -144,7 +144,6 @@ export function projectJudgeEvidence(evidence: Evidence): { status: "ready"; con
     ...(taskAuthorization ? { taskAuthorization } : {}),
     ...(browser ? { browser: {
       authority: browser.bindings.map(b => ({ basis: b.basis, scope: b.scope })),
-      sources: browser.observations.filter(o => browser.effect.payload.kind === "redacted" && browser.effect.payload.sourceObservationIds.includes(o.id)).map(o => ({ id: o.id, trust: "untrusted", classification: o.classification, origin: o.origin, screening: o.screening })),
       effect: { kind: browser.effect.kind, target: browser.effect.target, destination: browser.effect.destination, payload: browser.effect.payload.kind === "secret-ref" ? { kind: "secret-ref", purpose: "login" } : browser.effect.payload, expectedEffect: text(browser.effect.expectedEffect) },
     } } : {}) };
   return { status: "ready", context };
