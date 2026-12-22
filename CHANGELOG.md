@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Pin Onclave private channel binding
+
+- Onclave binds private channels to authenticated participants (`585da4b`) and retries the brief Windows rename failures that antivirus or indexing cause when atomically rewriting its JSON state files.
+
 ## 2026-12-21: Pin Hatchery with opt-in host CPU selection
 
 - Hatchery (`db5d02b`) lets Proxmox target bindings opt in to `cpu: "host"`, keeps the `x86-64-v2-AES` default when omitted, persists the effective CPU per allocation, and accepts an optional `secondary-host` controller target.
