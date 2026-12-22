@@ -2,7 +2,6 @@
 """Analyze skill activation patterns from conversation history.
 
 Detects missed skill activations and suggests trigger improvements.
-Similar architecture to permission-analyzer.py.
 
 Usage:
     python skill-analyzer.py --json output.json --checkpoint

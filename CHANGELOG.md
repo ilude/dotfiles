@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-21 - Remove unused dotfiles code
+
+- Remove Pi's retired browser approval and observation hooks, Damage Control search inventory and creation tracking, and unused Bedrock baseline creation. Browser snapshots, native Damage Control enforcement, Onclave message review, and reading existing Bedrock baselines remain supported.
+- Remove unused Pi helpers and subagent polling handlers. Subagent commands, outcomes, and host stop requests continue to use the parent event channel.
+- Remove the Claude session history hook and permission analyzer, obsolete browser tools, the unused WinGet shim runner, and tracked Copilot runtime state. The last version of `scripts/brave-tab-capture` is recoverable from commit `851ca474`.
+
 ## 2026-12-21: Fix bugs found in the repo-wide audit
 
 - `wsl/packages` finds `scripts/zsh-plugins` through `DOTFILES_ROOT`. The Windows installer runs a `/tmp` copy of the script, so zsh plugin setup was silently skipped in WSL.
