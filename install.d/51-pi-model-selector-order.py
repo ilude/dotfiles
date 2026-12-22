@@ -52,14 +52,37 @@ DISPLAY_NEW = """            // Display compact labels without changing provider
                     : item.id).replace(/^gpt-(\\d+)-(?=astra|sol|terra|luna)/u, "gpt-$1.0-");
             const modelText = isSelected ? theme.fg("accent", displayId) : displayId;"""
 BUNDLE_ORDER_MARKER = "/* Preserve registry/configured order within each provider. */"
-BUNDLE_DISPLAY_V1_MARKER = "/* Display major-only GPT generations with an explicit .0 for alignment. */"
+BUNDLE_DISPLAY_V1_MARKER = (
+    "/* Display major-only GPT generations with an explicit .0 for alignment. */"
+)
 BUNDLE_DISPLAY_MARKER = "/* Display compact labels without changing provider model IDs. */"
-BUNDLE_ORDER_PATTERN = re.compile(r"sortModels\(models\)\{let sorted=\[\.\.\.models\];return sorted\.sort\(\(a,b2\)=>\{.*?\}\),sorted\}getScopeText\(\)")
-BUNDLE_ORDER_NEW = f"sortModels(models){{let sorted=[...models];{BUNDLE_ORDER_MARKER}return sorted.sort((a,b2)=>a.provider.localeCompare(b2.provider)),sorted}}getScopeText()"
+BUNDLE_ORDER_PATTERN = re.compile(
+    r"sortModels\(models\)\{let sorted=\[\.\.\.models\];"
+    r"return sorted\.sort\(\(a,b2\)=>\{.*?\}\),sorted\}getScopeText\(\)"
+)
+BUNDLE_ORDER_NEW = (
+    f"sortModels(models){{let sorted=[...models];{BUNDLE_ORDER_MARKER}"
+    "return sorted.sort((a,b2)=>a.provider.localeCompare(b2.provider)),sorted}getScopeText()"
+)
 BUNDLE_DISPLAY_OLD = 'modelText=isSelected?theme.fg("accent",item.id):item.id'
-BUNDLE_DISPLAY_V1 = f'{BUNDLE_DISPLAY_V1_MARKER}displayId=item.id.replace(/^gpt-(\\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),modelText=isSelected?theme.fg("accent",displayId):displayId'
-BUNDLE_DISPLAY_V2 = f'{BUNDLE_DISPLAY_MARKER}displayId=(item.provider==="bedrock-mantle"?item.id.replace(/^(?:anthropic\\.claude-|openai\\.)/u,""):item.id).replace(/^gpt-(\\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),modelText=isSelected?theme.fg("accent",displayId):displayId'
-BUNDLE_DISPLAY_NEW = f'{BUNDLE_DISPLAY_MARKER}displayId=(item.provider==="bedrock-mantle"?item.id.replace(/^(?:anthropic\\.claude-|openai\\.)/u,""):item.provider==="anthropic"?item.id.replace(/^claude-/u,""):item.id).replace(/^gpt-(\\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),modelText=isSelected?theme.fg("accent",displayId):displayId'
+BUNDLE_DISPLAY_V1 = (
+    f"{BUNDLE_DISPLAY_V1_MARKER}displayId=item.id"
+    r'.replace(/^gpt-(\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),'
+    'modelText=isSelected?theme.fg("accent",displayId):displayId'
+)
+BUNDLE_DISPLAY_V2 = (
+    f'{BUNDLE_DISPLAY_MARKER}displayId=(item.provider==="bedrock-mantle"'
+    r'?item.id.replace(/^(?:anthropic\.claude-|openai\.)/u,""):item.id)'
+    r'.replace(/^gpt-(\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),'
+    'modelText=isSelected?theme.fg("accent",displayId):displayId'
+)
+BUNDLE_DISPLAY_NEW = (
+    f'{BUNDLE_DISPLAY_MARKER}displayId=(item.provider==="bedrock-mantle"'
+    r'?item.id.replace(/^(?:anthropic\.claude-|openai\.)/u,"")'
+    ':item.provider==="anthropic"?item.id.replace(/^claude-/u,""):item.id)'
+    r'.replace(/^gpt-(\d+)-(?=astra|sol|terra|luna)/u,"gpt-$1.0-"),'
+    'modelText=isSelected?theme.fg("accent",displayId):displayId'
+)
 
 
 def command_output(args: list[str]) -> str | None:
@@ -91,7 +114,10 @@ def candidates() -> list[Path]:
             found.add(direct.resolve())
         for bundle in (package_root / "dist/bundle/chunks").glob("*.js"):
             text = bundle.read_text(encoding="utf-8")
-            if BUNDLE_DISPLAY_OLD in text or BUNDLE_DISPLAY_V1_MARKER in text or BUNDLE_DISPLAY_MARKER in text:
+            if any(
+                marker in text
+                for marker in (BUNDLE_DISPLAY_OLD, BUNDLE_DISPLAY_V1_MARKER, BUNDLE_DISPLAY_MARKER)
+            ):
                 found.add(bundle.resolve())
         store = root.parent / ".pnpm"
         if store.exists():
@@ -102,7 +128,12 @@ def candidates() -> list[Path]:
                     found.add(path.resolve())
                 for bundle in (package_root / "dist/bundle/chunks").glob("*.js"):
                     text = bundle.read_text(encoding="utf-8")
-                    if BUNDLE_DISPLAY_OLD in text or BUNDLE_DISPLAY_V1_MARKER in text or BUNDLE_DISPLAY_MARKER in text:
+                    if any(
+                        marker in text
+                        for marker in (
+                            BUNDLE_DISPLAY_OLD, BUNDLE_DISPLAY_V1_MARKER, BUNDLE_DISPLAY_MARKER
+                        )
+                    ):
                         found.add(bundle.resolve())
     return sorted(found)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22: Restore cross-platform GitHub Actions checks
+
+- Enable manual runs of the shell and default Pi matrices. CI uses Python 3.14 wheels, adds pnpm 11's actual global executable directory to PATH, and runs the Windows installer maintenance suite with runner-provided Pester. Python lint leaves the archived Pi profile untouched.
+
 ## 2026-12-22: Remove OpenCode
 
 - OpenCode is no longer used. The `opencode/` config, `scripts/opencode-link-setup`, the `~/.config/opencode` link, the installer link and setup steps, the zsh wrapper and the macOS cask are removed. Pi's OpenCode Zen model providers are unrelated and stay.

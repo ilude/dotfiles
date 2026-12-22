@@ -117,8 +117,9 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
         'fi\nprintf "verify %s\\n" "$*" >> "$EVENTS"\n',
         "pnpm": 'printf "pnpm %s\\n" "$*" >> "$EVENTS"\n'
         'if [ "$INSTALL_STATUS" != 0 ]; then exit "$INSTALL_STATUS"; fi\n'
+        'cp "$FAKE_BIN/pi-fixture" "$PNPM_HOME/bin/pi"\n'
         'touch "$RUNTIME_INSTALLED"\n',
-        "pi": 'printf "pi %s\\n" "$*" >> "$EVENTS"\n',
+        "pi-fixture": 'printf "pi %s\\n" "$*" >> "$EVENTS"\n',
         "bun": 'printf "bun %s\\n" "$*" >> "$EVENTS"\n',
     }
     for name, body in fakes.items():
@@ -132,6 +133,9 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
         b'profile=$(cygpath -m "$profile"); home=$(cygpath -m "$home"); fi\n'
         b'test "$profile" = "$home"\n'
         b'test "$npm_config_global_dir" = "$home/pnpm/global"\n'
+        b'bin="$home/pnpm/bin"\n'
+        b'if command -v cygpath >/dev/null 2>&1; then bin=$(cygpath -u "$bin"); fi\n'
+        b'test "$(command -v pi)" = "$bin/pi"\n'
         b'printf "stage\\n" >> "$EVENTS"\n'
     )
     home = tmp_path / "home"
@@ -169,8 +173,15 @@ def test_pi_ci_installs_runtime_before_bounded_default_stage(
                 bash,
                 "-e",
                 "-c",
-                'bin="$FAKE_BIN"; if command -v cygpath >/dev/null 2>&1; then '
-                'bin=$(cygpath -u "$bin"); fi; export PATH="$bin:$PATH"\n' + step["run"],
+                'prepend_path() {\n'
+                '  local dir="$1"\n'
+                '  if command -v cygpath >/dev/null 2>&1; then dir=$(cygpath -u "$dir"); fi\n'
+                '  export PATH="$dir:$PATH"\n'
+                '}\n'
+                'prepend_path "$FAKE_BIN"\n'
+                'if [ -f "$GITHUB_PATH" ]; then\n'
+                '  while IFS= read -r dir; do prepend_path "$dir"; done < "$GITHUB_PATH"\n'
+                'fi\n' + step["run"],
             ],
             cwd=tmp_path,
             env=env,

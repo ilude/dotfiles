@@ -28,6 +28,7 @@ jobs:
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: false
+          python-version: '3.14'
 
       - name: Install zsh (Windows)
         if: runner.os == 'Windows'
@@ -96,16 +97,16 @@ jobs:
       - uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: false
-      - name: Install Pester
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: Install-Module Pester -RequiredVersion 4.10.1 -Scope CurrentUser -Force
+          python-version: '3.14'
       - name: Run Windows installer maintenance tests
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Import-Module Pester -RequiredVersion 4.10.1
-          Invoke-Pester test/install-maintenance.tests.ps1 -EnableExit
+          Import-Module Pester -MinimumVersion 5.9.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = 'test/install-maintenance.tests.ps1'
+          $config.Run.Exit = $true
+          Invoke-Pester -Configuration $config
       - name: Install current Pi runtime
         shell: bash
         run: |
@@ -116,14 +117,16 @@ jobs:
             export PNPM_HOME=$(cygpath -m "$PNPM_HOME")
           fi
           export npm_config_global_dir="$PNPM_HOME/global"
-          mkdir -p "$PNPM_HOME"
-          pnpm_bin="$PNPM_HOME"
+          # pnpm 11 places global executables in PNPM_HOME/bin.
+          pnpm_bin="$PNPM_HOME/bin"
+          mkdir -p "$pnpm_bin"
+          shell_bin="$pnpm_bin"
           if command -v cygpath >/dev/null 2>&1; then
-            pnpm_bin=$(cygpath -u "$PNPM_HOME")
+            shell_bin=$(cygpath -u "$pnpm_bin")
           fi
-          export PATH="$pnpm_bin:$PATH"
+          export PATH="$shell_bin:$PATH"
           printf '%s\n' "PNPM_HOME=$PNPM_HOME" "npm_config_global_dir=$npm_config_global_dir" >> "$GITHUB_ENV"
-          printf '%s\n' "$PNPM_HOME" >> "$GITHUB_PATH"
+          printf '%s\n' "$pnpm_bin" >> "$GITHUB_PATH"
           pi_version=latest
           if resolved_pi_version=$(uv run python scripts/get_latest_agent_version.py pi); then
             pi_version="$resolved_pi_version"
