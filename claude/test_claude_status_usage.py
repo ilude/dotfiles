@@ -5,7 +5,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).with_name("claude-status")
 loader = importlib.machinery.SourceFileLoader("claude_status", str(SCRIPT))
 spec = importlib.util.spec_from_loader("claude_status", loader)
@@ -43,8 +42,25 @@ def test_status_consumes_shared_pi_subtotal(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_USE_BEDROCK", raising=False)
     month = datetime.datetime.now().astimezone().strftime("%Y-%m")
     line = status.usage_suffix({"rate_limits": {}})
-    helper = SCRIPT.parent.parent / "pi" / "profiles" / "default" / "scripts" / "bedrock-status-subtotal.mjs"
-    result = subprocess.run(["node", str(helper.parents[1] / "node_modules" / "tsx" / "dist" / "cli.mjs"), str(helper), month], capture_output=True, text=True, check=True)
+    helper = (
+        SCRIPT.parent.parent
+        / "pi"
+        / "profiles"
+        / "default"
+        / "scripts"
+        / "bedrock-status-subtotal.mjs"
+    )
+    result = subprocess.run(
+        [
+            "node",
+            str(helper.parents[1] / "node_modules" / "tsx" / "dist" / "cli.mjs"),
+            str(helper),
+            month,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     subtotal = json.loads(result.stdout)
     assert f"bedrock: ${subtotal['cost'] + subtotal['baseline']:.2f} est." in line
 
@@ -61,10 +77,21 @@ def test_malformed_existing_state_is_preserved(tmp_path, monkeypatch):
 
 
 def test_pi_style_context_and_right_aligned_usage():
-    data = {"context_window": {"used_percentage": 56, "total_input_tokens": 153000, "context_window_size": 272000}}
+    data = {
+        "context_window": {
+            "used_percentage": 56,
+            "total_input_tokens": 153000,
+            "context_window_size": 272000,
+        }
+    }
     assert status.context_label(data) == "56% 153k/272k"
-    assert status.align_right("repo | model", "claude: 5h 42% | wk 17%", 60).endswith("claude: 5h 42% | wk 17%")
-    assert len(status.align_right("a very long repository and model", "claude: 5h 42% | wk 17%", 40)) == 40
+    assert status.align_right("repo | model", "claude: 5h 42% | wk 17%", 60).endswith(
+        "claude: 5h 42% | wk 17%"
+    )
+    assert (
+        len(status.align_right("a very long repository and model", "claude: 5h 42% | wk 17%", 40))
+        == 40
+    )
     quota, bedrock = status.usage_details({"rate_limits": {}})
     assert quota == "claude: 5h -- | wk --"
     assert bedrock.startswith("bedrock:")
@@ -113,9 +140,15 @@ def test_live_effort_overrides_saved_settings(tmp_path, monkeypatch, capsys):
     settings.write_text(json.dumps({"effortLevel": "low"}))
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"model": {"display_name": "Sonnet"}, "effort": {"level": "high"}})))
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        io.StringIO(json.dumps({"model": {"display_name": "Sonnet"}, "effort": {"level": "high"}})),
+    )
     monkeypatch.setattr(status, "run", lambda *args, **kwargs: "")
-    monkeypatch.setattr(status, "usage_details", lambda data: ("claude: 5h 42% | wk 17%", "bedrock: $2.00 est."))
+    monkeypatch.setattr(
+        status, "usage_details", lambda data: ("claude: 5h 42% | wk 17%", "bedrock: $2.00 est.")
+    )
     status.main()
     assert "[\x1b[36mhigh\x1b[37m]" in capsys.readouterr().out
 
@@ -125,7 +158,9 @@ def test_footer_shows_one_provider_specific_line(monkeypatch, capsys):
     import sys
 
     monkeypatch.setattr(status, "run", lambda *args, **kwargs: "")
-    monkeypatch.setattr(status, "usage_details", lambda data: ("claude: 5h 42% | wk 17%", "bedrock: $2.00 est."))
+    monkeypatch.setattr(
+        status, "usage_details", lambda data: ("claude: 5h 42% | wk 17%", "bedrock: $2.00 est.")
+    )
     payload = json.dumps({"model": {"display_name": "Sonnet"}})
     monkeypatch.setattr(sys, "stdin", io.StringIO(payload))
     monkeypatch.setenv("CLAUDE_CODE_USE_BEDROCK", "1")
@@ -147,6 +182,15 @@ def test_subscription_displays_limits_without_writing(tmp_path, monkeypatch):
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi"))
     monkeypatch.setenv("CLAUDE_CODE_USE_BEDROCK", "1")
     monkeypatch.setenv("DOTFILES_CLAUDE_PROVIDER", "subscription")
-    line = status.usage_suffix({"session_id": "subscription", "cost": {"total_cost_usd": 8}, "rate_limits": {"five_hour": {"used_percentage": 42, "resets_at": 1700000000}, "seven_day": {"used_percentage": 17, "resets_at": 1700000000}}})
+    line = status.usage_suffix(
+        {
+            "session_id": "subscription",
+            "cost": {"total_cost_usd": 8},
+            "rate_limits": {
+                "five_hour": {"used_percentage": 42, "resets_at": 1700000000},
+                "seven_day": {"used_percentage": 17, "resets_at": 1700000000},
+            },
+        }
+    )
     assert "5h 42%" in line and "wk 17%" in line
     assert not (tmp_path / ".claude" / "bedrock-status-usage.json").exists()
