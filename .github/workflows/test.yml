@@ -146,6 +146,16 @@ jobs:
       - name: Test Claude Damage Control adapter
         shell: bash
         run: bun test claude/hooks/damage-control/pi-adapter.test.ts
+      - name: Prepare Windows profile test environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Git and Node must see the same spelling for temporary fixture paths.
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          # Exercise PowerShell's normal profile loading without invoking Claude.
+          New-Item -ItemType Directory -Force (Split-Path $PROFILE.CurrentUserCurrentHost) | Out-Null
+          Set-Content -LiteralPath $PROFILE.CurrentUserCurrentHost -Value 'function ccyl { throw "Fixture only" }'
       - name: Verify default profile
         shell: bash
         run: |

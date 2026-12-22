@@ -489,7 +489,7 @@ it("reports actual local-remote push results independently of completion wording
 
 it("publishes the fetched branch even when a background fetch overwrites FETCH_HEAD", async () => {
 	const remote = join(root, ".git", "race-remote.git"), seed = join(root, ".git", "race-seed");
-	git(root, "init", "--quiet", "--bare", remote); git(root, "remote", "add", "origin", remote); git(root, "push", "--quiet", "-u", "origin", "main");
+	git(root, "init", "--quiet", "--bare", "-b", "main", remote); git(root, "remote", "add", "origin", remote); git(root, "push", "--quiet", "-u", "origin", "main");
 	git(root, "clone", "--quiet", remote, seed); git(seed, "config", "user.name", "Offline test"); git(seed, "config", "user.email", "offline@example.invalid");
 	writeFileSync(join(seed, "remote.txt"), "remote work\n"); git(seed, "add", "-A"); git(seed, "commit", "--quiet", "-m", "remote work"); git(seed, "push", "--quiet");
 	const remoteHead = git(seed, "rev-parse", "HEAD").trim();
@@ -522,7 +522,7 @@ it("publishes the fetched branch even when a background fetch overwrites FETCH_H
 it("merges real Git divergence before publishing and resolves an established conflict through temporary bash", async () => {
 	const remote = `${root}-divergence-remote`;
 	try {
-		git(root, "init", "--quiet", "--bare", remote); git(root, "remote", "add", "origin", remote); git(root, "push", "--quiet", "-u", "origin", "main");
+		git(root, "init", "--quiet", "--bare", "-b", "main", remote); git(root, "remote", "add", "origin", remote); git(root, "push", "--quiet", "-u", "origin", "main");
 		const seed = `${root}-seed`;
 		try {
 			git(root, "clone", "--quiet", remote, seed); git(seed, "config", "user.name", "Offline test"); git(seed, "config", "user.email", "offline@example.invalid");

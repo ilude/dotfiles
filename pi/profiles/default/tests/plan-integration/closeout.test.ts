@@ -15,7 +15,7 @@ function fixture() {
   const base = mkdtempSync(join(tmpdir(), "plan integration ")); roots.push(base);
   const root = join(base, "repo"); mkdirSync(root); git(root, "init", "-b", "main");
   git(root, "config", "user.name", "Test"); git(root, "config", "user.email", "test@example.invalid");
-  writeFileSync(join(root, ".gitignore"), "ignored.tmp\n");
+  writeFileSync(join(root, ".gitignore"), "ignored.tmp\n.worktrees/\n");
   writeFileSync(join(root, "CHANGELOG.md"), "# Changelog\n");
   writeFileSync(join(root, "file.txt"), "one\ntwo\nthree\nfour\nfive\n");
   const archive = join(root, ".specs/archive/demo/plan.md"); mkdirSync(join(root, ".specs/archive/demo"), { recursive: true });

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { JsonLines } from "../lib/subagents/framing.ts";
 import { childLaunch } from "../lib/subagents/launch.ts";
@@ -13,6 +14,31 @@ afterEach(() => vi.unstubAllEnvs());
 const profile=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const manifestPath=join(profile,"node_modules/@earendil-works/pi-coding-agent/package.json");
 const cli=resolve(dirname(manifestPath),JSON.parse(readFileSync(manifestPath,"utf8")).bin.pi);
+
+interface ToolProbe { active: string[]; registered: string[]; exposures: Record<string, string> }
+const probePrefix = "tool-probe: ";
+async function readToolProbe(child: ChildProcessWithoutNullStreams, getStderr: () => string): Promise<ToolProbe> {
+ const lines = createInterface({ input: child.stderr });
+ try {
+  return await new Promise((resolve, reject) => {
+   const timeout = setTimeout(() => finish(new Error(`Tool probe timed out: ${getStderr()}`)), 15_000);
+   function finish(error?: Error, probe?: ToolProbe) {
+    clearTimeout(timeout);
+    child.off("error", finish);
+    child.off("exit", exited);
+    error ? reject(error) : resolve(probe!);
+   }
+   function exited() { finish(new Error(`CLI exited before tool probe: ${getStderr()}`)); }
+   child.once("error", finish);
+   child.once("exit", exited);
+   lines.on("line", line => {
+    if (!line.startsWith(probePrefix)) return;
+    try { finish(undefined, JSON.parse(line.slice(probePrefix.length))); }
+    catch (error) { finish(error as Error); }
+   });
+  });
+ } finally { lines.close(); }
+}
 
 describe("bundled CLI child authority",()=>{
  it("builds byte-stable model-visible authority without runtime launch values",()=>{
@@ -115,7 +141,7 @@ describe("bundled CLI child authority",()=>{
   const definition:AgentDefinition={name:"teamlead",description:"Coordinate",tools:authority,delegates:[],prompt:"Coordinate",model:"provider/model",effort:"low",skills:[],source:"profile",filePath:"teamlead.md"};
   const launch=childLaunch({definition,prompt:"probe",instructions:"probe",cwd:scratch,model:"provider/model",effort:"low",skills:[],origin:"probe",retained:false,surface:"headless"},"lead",profile);
   const fixture=join(scratch,"probe.mjs");
-  writeFileSync(fixture,`export default function(pi) { const parameters={type:'object',properties:{},additionalProperties:false}; const execute=async()=>({content:[{type:'text',text:'probe'}]}); pi.registerTool({name:'probe_allowed',label:'Allowed probe',description:'Allowed deferred probe',parameters,exposure:'deferred',execute}); pi.registerTool({name:'probe_denied',label:'Denied probe',description:'Denied deferred probe',parameters,exposure:'deferred',execute}); pi.on('session_start', () => { process.stdout.write(JSON.stringify({type:'herdr_probe',active:pi.getActiveTools(),registered:pi.getAllTools().map(tool=>tool.name),exposures:Object.fromEntries(pi.getAllTools().map(tool=>[tool.name,tool.exposure]))})+'\\n'); }); }`);
+  writeFileSync(fixture,`export default function(pi) { const parameters={type:'object',properties:{},additionalProperties:false}; const execute=async()=>({content:[{type:'text',text:'probe'}]}); pi.registerTool({name:'probe_allowed',label:'Allowed probe',description:'Allowed deferred probe',parameters,exposure:'deferred',execute}); pi.registerTool({name:'probe_denied',label:'Denied probe',description:'Denied deferred probe',parameters,exposure:'deferred',execute}); pi.on('session_start', () => { process.stderr.write(${JSON.stringify(probePrefix)}+JSON.stringify({active:pi.getActiveTools(),registered:pi.getAllTools().map(tool=>tool.name),exposures:Object.fromEntries(pi.getAllTools().map(tool=>[tool.name,tool.exposure]))})+'\\n'); }); }`);
   const args=[...launch.args];
   for(let index=args.length-1;index>=0;index--)if(args[index]==="--model"||args[index]==="--thinking")args.splice(index,2);
   const child=spawn(process.execPath,[cli,"--mode","rpc","--offline","--no-session","--no-context-files",...args,"-e",fixture],{cwd:scratch,env:{...process.env,...launch.env,PI_CODING_AGENT_DIR:join(scratch,"profile"),PI_SUBAGENT_ENDPOINT:""},stdio:["pipe","pipe","pipe"],windowsHide:true});
@@ -123,13 +149,7 @@ describe("bundled CLI child authority",()=>{
   child.stderr.on("data",chunk=>{stderr=(stderr+chunk).slice(-4000)});
   const exited=new Promise<void>(done=>child.once("close",()=>done()));
   try{
-   const probe=await new Promise<{active:string[];registered:string[];exposures:Record<string,string>}>((resolve,reject)=>{
-    const timeout=setTimeout(()=>reject(new Error(`Herdr child probe timed out: ${stderr}`)),30_000);
-    const finish=(error?:Error,value?:{active:string[];registered:string[];exposures:Record<string,string>})=>{clearTimeout(timeout);error?reject(error):resolve(value!)};
-    const parser=new JsonLines(value=>{const event=value as {type?:string;active?:string[];registered?:string[];exposures?:Record<string,string>};if(event.type==="herdr_probe")finish(undefined,{active:event.active??[],registered:event.registered??[],exposures:event.exposures??{}})});
-    for(const stream of [child.stdout,child.stderr])stream.on("data",chunk=>{try{parser.push(chunk)}catch(error){finish(error as Error)}});
-    child.once("error",error=>finish(error));child.once("exit",()=>finish(new Error(`CLI exited before Herdr probe: ${stderr}`)));
-   });
+   const probe=await readToolProbe(child, () => stderr);
    expect(probe.registered, stderr).toEqual(expect.arrayContaining(["tool_search","codemode",...authority.filter(name=>name.startsWith("herdr_"))]));
    expect(probe.registered).not.toContain("image_transform");
    expect(probe.registered).toContain("probe_allowed");
@@ -158,20 +178,14 @@ describe("bundled CLI child authority",()=>{
    pi.registerTool({name:'probe_denied',description:'Unauthorized deferred probe',parameters,exposure:'deferred',execute});
    pi.registerTool({name:'probe_explicit',description:'Explicit-only probe',parameters,exposure:'codemode',execute});
    pi.on('session_start',()=>{
-    process.stdout.write(JSON.stringify({type:'ordinary_search_probe',active:pi.getActiveTools(),registered:pi.getAllTools().map(tool=>tool.name),exposures:Object.fromEntries(pi.getAllTools().map(tool=>[tool.name,tool.exposure]))})+'\\n');
+    process.stderr.write(${JSON.stringify(probePrefix)}+JSON.stringify({active:pi.getActiveTools(),registered:pi.getAllTools().map(tool=>tool.name),exposures:Object.fromEntries(pi.getAllTools().map(tool=>[tool.name,tool.exposure]))})+'\\n');
    });
   }`);
   const child=spawn(process.execPath,[cli,"--mode","rpc","--offline","--no-session","--no-context-files",...args,"-e",fixture],{cwd:scratch,env:{...process.env,...launch.env,PI_CODING_AGENT_DIR:join(scratch,"profile"),PI_SUBAGENT_ENDPOINT:""},stdio:["pipe","pipe","pipe"],windowsHide:true});
   let stderr="";child.stderr.on("data",chunk=>{stderr=(stderr+chunk).slice(-4000)});
   const exited=new Promise<void>(done=>child.once("close",()=>done()));
   try{
-   const probe=await new Promise<{active:string[];registered:string[];exposures:Record<string,string>}>((resolve,reject)=>{
-    const timeout=setTimeout(()=>reject(new Error(`Ordinary child search probe timed out: ${stderr}`)),30_000);
-    const finish=(error?:Error,value?:{active:string[];registered:string[];exposures:Record<string,string>})=>{clearTimeout(timeout);error?reject(error):resolve(value!)};
-    const parser=new JsonLines(value=>{const event=value as {type?:string;active?:string[];registered?:string[];exposures?:Record<string,string>};if(event.type==="ordinary_search_probe")finish(undefined,{active:event.active??[],registered:event.registered??[],exposures:event.exposures??{}})});
-    for(const stream of [child.stdout,child.stderr])stream.on("data",chunk=>{try{parser.push(chunk)}catch(error){finish(error as Error)}});
-    child.once("error",error=>finish(error));child.once("exit",()=>finish(new Error(`CLI exited before ordinary search probe: ${stderr}`)));
-   });
+   const probe=await readToolProbe(child, () => stderr);
    expect(probe.registered).toContain("tool_search");
    expect(probe.active).toContain("tool_search");
    expect(probe.registered).not.toContain("codemode");

@@ -2,7 +2,7 @@
 
 ## 2026-12-22: Restore cross-platform GitHub Actions checks
 
-- Enable manual runs of the shell and default Pi matrices. CI uses Python 3.14 wheels, adds pnpm 11's actual global executable directory to PATH, and runs the Windows installer maintenance suite with runner-provided Pester. Python lint leaves the archived Pi profile untouched. The default profile checks run in public checkouts without requiring the private Onclave submodule for Firecrawl routing.
+- Enable manual runs of the shell and default Pi matrices. CI uses Python 3.14 wheels, adds pnpm 11's actual global executable directory to PATH, and runs the Windows installer maintenance suite with runner-provided Pester. Python lint leaves the archived Pi profile untouched. The default profile checks run in public checkouts without requiring the private Onclave submodule for Firecrawl routing. The Windows Pi job gives Git and Node the same temporary directory spelling and provides a PowerShell profile fixture so the shell startup test does not depend on workstation state.
 
 ## 2026-12-22: Remove OpenCode
 
