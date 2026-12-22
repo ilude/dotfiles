@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Pin Onclave with a lighter archive worker
+
+- Onclave (`ac3f0d4`) moves the runtime directory and machine identity helpers out of the improvement tools module, so the archive uploader no longer loads the Pi coding-agent package. Worker startup drops from about 1.7s to 0.15s, and the cross-process archive worker tests stop timing out under the full suite on slower Windows machines.
+
 ## 2026-12-21: Pin Onclave private channel binding
 
 - Onclave binds private channels to authenticated participants (`585da4b`) and retries the brief Windows rename failures that antivirus or indexing cause when atomically rewriting its JSON state files.
