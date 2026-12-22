@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21: Pin trimmed Onclave and Hatchery
+
+- Onclave (`8c31866`) drops the retired Menos Ansible deployment bundle, corrects the Pi adapter docs, shares its audit-log and JSON helpers, and removes unused exports and the direct `pi-ai` declaration.
+- Hatchery (`b4e43cf`) retires the original scratch stack and the unused `backupServiceState` helper, shares the Proxmox seed ISO upload, accepts only the observed Technitium response envelope, drops the Firecracker error-text fallback, and gives queue facts one home.
+
 ## 2026-12-21: Keep Claude attribution fully off and drop a retired model pin
 
 - Set `attribution.sessionUrl` to false. Once `attribution` replaced `includeCoAuthoredBy`, cloud and Remote Control sessions would otherwise add a `Claude-Session` link to commits and pull requests.
