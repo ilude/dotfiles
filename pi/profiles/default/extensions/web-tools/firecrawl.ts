@@ -13,13 +13,19 @@ function record(value: unknown): Record<string, unknown> | undefined {
 /** Only automatic routing consults the optional Onclave observation. */
 export async function firecrawlQuotaExhausted(budget: Budget): Promise<boolean> {
 	const endpoint = process.env.ONCLAVE_API_BASE, token = process.env.ONCLAVE_FIRECRAWL_READER_TOKEN;
-	if (!endpoint || !token) return false;
+	if (!(endpoint && token) && !process.env.ONCLAVE_BWS_PROJECT_ID) return false;
 	const signal = budget.attempt(2_000);
 	try {
+		let access = endpoint && token ? { endpoint, token } : undefined;
+		if (!access) {
+			const { loadPrivateOnclaveAccessFromBws } = await import("../../../../../modules/onclave/extensions/onclave-pi/src/lib/bws.ts");
+			access = await withinSignal(loadPrivateOnclaveAccessFromBws("firecrawl-reader", undefined, undefined, signal), signal);
+		}
+		if (!access) return false;
 		const key = await withinSignal(providerApiKey("FIRECRAWL_API_KEY", signal), signal);
 		if (!key) return false;
 		const { readFirecrawlAvailability } = await import("../../../../../modules/onclave/packages/client/src/firecrawl-availability.ts");
-		const result = await withinSignal(readFirecrawlAvailability({ endpoint, token, apiKey: key, signal }), signal);
+		const result = await withinSignal(readFirecrawlAvailability({ ...access, apiKey: key, signal }), signal);
 		return result.binding === "matched" && result.snapshot?.freshness === "exhausted";
 	} catch {
 		return false;
