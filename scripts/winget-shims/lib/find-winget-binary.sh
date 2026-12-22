@@ -1,47 +1,43 @@
 #!/bin/bash
 
+# Bash builtins and /usr/bin paths only: when WSL is installed, System32 can
+# precede Git's tools on PATH, and its find.exe and bash.exe are not the Unix ones.
 find_winget_binary() {
     local package_id="$1"
     local target_exe="$2"
     local relative_path="$3"
 
-    command -v cygpath &>/dev/null || return 0
+    [[ -x /usr/bin/cygpath ]] || return 0
 
     local winget_pkgs
-    winget_pkgs=$(cygpath -u "$LOCALAPPDATA")/Microsoft/WinGet/Packages
+    winget_pkgs="$(/usr/bin/cygpath -u "$LOCALAPPDATA")/Microsoft/WinGet/Packages"
+    [[ -d "$winget_pkgs" ]] || return 0
 
-    if [[ ! -d "$winget_pkgs" ]]; then
-        return 0
-    fi
-
-    local package_dirs
-    package_dirs=$(ls -d "$winget_pkgs/${package_id}_"* 2>/dev/null)
-
-    if [[ -z "$package_dirs" ]]; then
-        return 0
-    fi
-
-    local package_dir
-    package_dir=$(echo "$package_dirs" | xargs ls -td | head -1)
-
-    local match_count
-    match_count=$(echo "$package_dirs" | wc -l)
-    if [[ $match_count -gt 1 ]]; then
+    local package_dirs=() dir package_dir=""
+    for dir in "$winget_pkgs/${package_id}_"*/; do
+        [[ -d "$dir" ]] && package_dirs+=("${dir%/}")
+    done
+    (( ${#package_dirs[@]} )) || return 0
+    for dir in "${package_dirs[@]}"; do
+        [[ -z "$package_dir" || "$dir" -nt "$package_dir" ]] && package_dir="$dir"
+    done
+    if (( ${#package_dirs[@]} > 1 )); then
         echo "Found multiple package directories for ${package_id}; using newest" >&2
     fi
 
     if [[ -n "$relative_path" ]]; then
-        if [[ -f "$package_dir/$relative_path/$target_exe" ]]; then
-            echo "$package_dir/$relative_path/$target_exe"
-        fi
+        [[ -f "$package_dir/$relative_path/$target_exe" ]] && echo "$package_dir/$relative_path/$target_exe"
         return 0
     fi
 
     local exe
-    exe=$(find "$package_dir" -name "$target_exe" -type f 2>/dev/null | head -1)
-    if [[ -n "$exe" ]]; then
-        echo "$exe"
-    fi
-
+    shopt -s globstar nullglob
+    for exe in "$package_dir"/**/"$target_exe"; do
+        if [[ -f "$exe" ]]; then
+            echo "$exe"
+            break
+        fi
+    done
+    shopt -u globstar nullglob
     return 0
 }
