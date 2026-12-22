@@ -78,7 +78,6 @@ test: preflight
 	uv run pytest test/ \
 		claude/hooks/path-normalization/tests/ \
 		claude/hooks/quality-validation/tests/ \
-		claude/hooks/session-history/tests/ \
 		-m "not zsh" -q --tb=short --durations=20 -n $(PYTEST_WORKERS) && \
 	echo "" && \
 	echo "=== All portable tests passed in $$(($$(date +%s) - start_time))s ==="

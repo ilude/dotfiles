@@ -134,17 +134,6 @@
           }
         ]
       }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python $HOME/.claude/hooks/session-history/session_history_hook.py",
-            "timeout": 5
-          }
-        ]
-      }
     ]
   },
   "statusLine": {
