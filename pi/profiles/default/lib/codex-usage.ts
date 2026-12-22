@@ -86,18 +86,19 @@ function windows(limit?: Limit | null): Window[] { return [limit?.primary_window
 function used(window?: Window): number | undefined {
   return typeof window?.used_percent === "number" && Number.isFinite(window.used_percent) ? Math.max(0, Math.min(100, window.used_percent)) : undefined;
 }
-function reset(window: Window): number | undefined {
+export function quotaResetTime(window: Window, observedAt: number): number | undefined {
   if (Number.isFinite(window.reset_at)) return window.reset_at! > 10_000_000_000 ? window.reset_at : window.reset_at! * 1000;
-  if (Number.isFinite(window.reset_after_seconds)) return Date.now() + window.reset_after_seconds! * 1000;
+  if (Number.isFinite(window.reset_after_seconds)) return observedAt + window.reset_after_seconds! * 1000;
   return undefined;
 }
 export function paceColor(window: Window): "success" | "warning" | "error" | "muted" {
   const percent = used(window);
-  const end = reset(window);
+  const observedAt = Date.now();
+  const end = quotaResetTime(window, observedAt);
   if (percent === undefined) return "muted";
   if (percent === 0) return "success";
   if (end === undefined || !window.limit_window_seconds) return "muted";
-  const elapsed = Math.max(0, Math.min(100, 100 * (1 - (end - Date.now()) / (window.limit_window_seconds * 1000))));
+  const elapsed = Math.max(0, Math.min(100, 100 * (1 - (end - observedAt) / (window.limit_window_seconds * 1000))));
   if (elapsed <= 2 || percent <= 2) return "success";
   return percent - elapsed > 3 ? "error" : percent - elapsed >= -3 ? "warning" : "success";
 }
@@ -132,7 +133,7 @@ export function formatUsage(usage: CodexUsage): string {
       const seconds = window.limit_window_seconds;
       const label = seconds === 18000 ? "5h" : seconds === 604800 ? "Weekly" : seconds ? `${seconds}s` : "Window";
       const percent = used(window);
-      const end = reset(window);
+      const end = quotaResetTime(window, Date.now());
       return `  ${label}: ${percent === undefined ? "unavailable" : `${percent}% used`}${end === undefined ? "" : `; resets ${new Date(end).toLocaleString()}`}`;
     }) : ["  Window data unavailable"])];
   };

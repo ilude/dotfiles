@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { CodexAuthRegistry } from "../codex-auth.ts";
-import { fetchCodexUsage, type CodexUsage } from "../codex-usage.ts";
+import { fetchCodexUsage, quotaResetTime, type CodexUsage } from "../codex-usage.ts";
 import { ledgerPath, type UsageRecord } from "../bedrock/ledger.ts";
 import { estimateUsage } from "../bedrock/pricing.ts";
 
@@ -101,8 +101,7 @@ export function observeGoalCodexUsage(usage: CodexUsage, observedAt = Date.now()
 	const weekly = [usage.rate_limit?.primary_window, usage.rate_limit?.secondary_window].filter(window => window?.limit_window_seconds === 604800);
 	if (weekly.length !== 1) return unavailable(observedAt, "Codex weekly quota window is unavailable or ambiguous.");
 	const window = weekly[0]!;
-	const resetAt = finite(window.reset_at) ? (window.reset_at > 10_000_000_000 ? window.reset_at : window.reset_at * 1000)
-		: finite(window.reset_after_seconds) ? observedAt + window.reset_after_seconds * 1000 : undefined;
+	const resetAt = quotaResetTime(window, observedAt);
 	if (!finite(window.used_percent) || window.used_percent < 0 || window.used_percent > 100 || !finite(resetAt) || resetAt <= observedAt)
 		return unavailable(observedAt, "Codex weekly usage or reset time is unavailable or expired.");
 	return { status: "available", observedAt, usedPercent: window.used_percent, resetAt, windowSeconds: 604800 };

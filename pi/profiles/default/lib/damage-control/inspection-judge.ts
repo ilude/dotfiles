@@ -1,3 +1,4 @@
+import { ABORTED, boundedCompletion } from "./bounded-completion.ts";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
 import type { InspectionEvidence, PendingCall, Settings } from "./types.ts";
@@ -7,7 +8,6 @@ import { accountHelperCompletion, helperResponseAccounting, type HelperAccountin
 
 const MAX_REASON_CHARS = 1_000;
 const MAX_RESPONSE_BYTES = 8 * 1024;
-const ABORTED = Symbol("inspection-judge-aborted");
 
 type Result =
   | { status: "valid"; verdict: "observation" | "mutation" | "uncertain"; reason: string }
@@ -89,42 +89,27 @@ export async function reviewInspection(
     model = resolveLatestCodexModelFromRegistry("luna", ctx.modelRegistry);
   } catch (error) { return { status: "unavailable", reason: safeError(error) }; }
   const projection = projectInspectionEvidence(evidence);
-  const controller = new AbortController();
-  const abort = (): void => controller.abort();
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let removeAbortWait: (() => void) | undefined;
+  const boundary = boundedCompletion(parents);
   try {
-    for (const signal of parents) { signal.addEventListener("abort", abort, { once: true }); if (signal.aborted) controller.abort(); }
-    if (controller.signal.aborted || stale()) return { status: "cancelled", reason: "Inspection review was cancelled or became stale." };
-    timer = setTimeout(() => { timedOut = true; controller.abort(); }, settings.judge.deadlineMs);
-    const aborted = new Promise<typeof ABORTED>(resolve => {
-      const onAbort = (): void => resolve(ABORTED);
-      removeAbortWait = () => controller.signal.removeEventListener("abort", onAbort);
-      controller.signal.addEventListener("abort", onAbort, { once: true });
-      if (controller.signal.aborted) onAbort();
-    });
-    while (true) {
-      const prompt = `${contract}\n\nINSPECTION EVIDENCE JSON:\n${JSON.stringify({ pendingCall: projection.request, sources: projection.sources, omissions: projection.omissions })}`;
-      const completion = accountHelperCompletion(ctx.modelRegistry.complete(model, { messages: [{ role: "user", content: [{ type: "text", text: prompt }], timestamp: Date.now() }] }, { maxTokens: 500, reasoningEffort: settings.judge.reasoning, cacheRetention: "none", maxRetries: 0, signal: controller.signal }), account);
-      const response = await Promise.race([completion, aborted]);
-      if (response === ABORTED) return timedOut ? { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` } : { status: "cancelled", reason: "Luna inspection review was cancelled." };
-      if (timedOut) return { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` };
-      if (controller.signal.aborted || parents.some(signal => signal.aborted) || stale()) return { status: "cancelled", reason: "Inspection review was cancelled or became stale." };
-      if (response.stopReason === "aborted") return { status: "cancelled", reason: "Luna inspection completion was aborted." };
-      if (response.stopReason === "error") return { status: "unavailable", reason: safeError(response.errorMessage ?? "provider returned an error stop reason") };
-      const text = response.content.filter((part): part is { type: "text"; text: string } => part.type === "text").map(part => part.text).join("\n");
-      return parseResponse(text);
-    }
+    if (boundary.signal.aborted || stale()) return { status: "cancelled", reason: "Inspection review was cancelled or became stale." };
+    boundary.start(settings.judge.deadlineMs);
+    const prompt = `${contract}\n\nINSPECTION EVIDENCE JSON:\n${JSON.stringify({ pendingCall: projection.request, sources: projection.sources, omissions: projection.omissions })}`;
+    const completion = accountHelperCompletion(ctx.modelRegistry.complete(model, { messages: [{ role: "user", content: [{ type: "text", text: prompt }], timestamp: Date.now() }] }, { maxTokens: 500, reasoningEffort: settings.judge.reasoning, cacheRetention: "none", maxRetries: 0, signal: boundary.signal }), account);
+    const response = await boundary.race(completion);
+    if (response === ABORTED) return boundary.timedOut ? { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` } : { status: "cancelled", reason: "Luna inspection review was cancelled." };
+    if (boundary.timedOut) return { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` };
+    if (boundary.signal.aborted || parents.some(signal => signal.aborted) || stale()) return { status: "cancelled", reason: "Inspection review was cancelled or became stale." };
+    if (response.stopReason === "aborted") return { status: "cancelled", reason: "Luna inspection completion was aborted." };
+    if (response.stopReason === "error") return { status: "unavailable", reason: safeError(response.errorMessage ?? "provider returned an error stop reason") };
+    const text = response.content.filter((part): part is { type: "text"; text: string } => part.type === "text").map(part => part.text).join("\n");
+    return parseResponse(text);
   } catch (error) {
-    if (timedOut) return { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` };
-    if (controller.signal.aborted || parents.some(signal => signal.aborted)) return { status: "cancelled", reason: "Inspection review was cancelled." };
+    if (boundary.timedOut) return { status: "timeout", reason: `Luna inspection review exceeded its ${settings.judge.deadlineMs}ms deadline.` };
+    if (boundary.signal.aborted || parents.some(signal => signal.aborted)) return { status: "cancelled", reason: "Inspection review was cancelled." };
     try { if (stale()) return { status: "cancelled", reason: "Inspection review became stale." }; }
     catch (generationError) { return { status: "unavailable", reason: safeError(generationError) }; }
     return { status: "unavailable", reason: safeError(error) };
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
-    removeAbortWait?.();
-    for (const signal of parents) signal.removeEventListener("abort", abort);
+    boundary.dispose();
   }
 }

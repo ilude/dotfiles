@@ -4,7 +4,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readGoalBedrockUsage, observeGoalCodexUsage, readGoalUsage, type GoalUsageAttribution } from "../lib/goal/usage.ts";
 import { fetchCodexUsage } from "../lib/codex-usage.ts";
-vi.mock("../lib/codex-usage.ts", () => ({ fetchCodexUsage: vi.fn() }));
+vi.mock(import("../lib/codex-usage.ts"), async importOriginal => ({
+	...await importOriginal(),
+	fetchCodexUsage: vi.fn(),
+}));
 
 const dirs: string[] = [], now = Date.parse("2026-09-13T12:00:00Z");
 const attribution: GoalUsageAttribution = { runId: "run-1", launchedAt: now, sessions: [{ session: "root.jsonl", from: now }, { session: "child.jsonl", from: now + 10 }], complete: true };

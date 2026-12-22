@@ -32,7 +32,7 @@ export class SuccessorHost {
   private commands: HandoffCommand[] = [];
   private wakes = new Set<() => void>();
   private state: SuccessorSnapshot = { hostPid: process.pid, released: false, ready: false, phase: "starting" };
-  private authority = "";
+  private launch?: ReturnType<typeof successorLaunch>;
   private initialDelivered = false;
   private readonly spec: LaunchSpec;
   private readonly profile: string;
@@ -45,7 +45,7 @@ export class SuccessorHost {
   async open(): Promise<{ appEndpoint: ChildEndpoint; controlEndpoint: ChildEndpoint }> {
     this.app = await this.transport.register({ child: randomUUID(), run: randomUUID(), origin: this.spec.origin });
     this.controller = await this.transport.register({ child: randomUUID(), run: this.app.run, origin: this.spec.origin });
-    this.authority = successorLaunch(this.spec, this.profile, this.app).env.PI_SUBAGENT_AUTHORITY;
+    this.launch = successorLaunch(this.spec, this.profile, this.app);
     return { appEndpoint: this.app, controlEndpoint: this.controller };
   }
   snapshot(): SuccessorSnapshot { return JSON.parse(JSON.stringify(this.state)); }
@@ -72,7 +72,7 @@ export class SuccessorHost {
       throw new Error("Unsupported successor controller request");
     }
     if (child !== this.app?.child) throw new Error("Unknown successor application");
-    if (message.type === "bootstrap") return { authority: this.authority, instructions: this.spec.instructions, prompt: this.spec.prompt ?? "", parentSessionId: this.spec.origin, released: this.state.released };
+    if (message.type === "bootstrap") return { authority: this.launch?.env.PI_SUBAGENT_AUTHORITY, instructions: this.spec.instructions, prompt: this.spec.prompt ?? "", parentSessionId: this.spec.origin, released: this.state.released };
     if (message.type === "app-ready") {
       const tools = (message.payload as { tools?: unknown })?.tools;
       if (!Array.isArray(tools) || JSON.stringify([...tools].sort()) !== JSON.stringify([...this.spec.definition.tools, SUCCESSOR_HANDOFF_TOOL].sort())) throw new Error("Successor tool ceiling mismatch");
@@ -137,11 +137,10 @@ export class SuccessorHost {
     for (const wake of this.wakes) wake();
   }
   async run(entry: string): Promise<{ code: number | null; signal: NodeJS.Signals | null }> {
-    if (!this.app) throw new Error("Successor host is not open");
-    const config = successorLaunch(this.spec, this.profile, this.app);
+    const config = this.launch;
+    if (!config) throw new Error("Successor host is not open");
     const env: NodeJS.ProcessEnv = { ...process.env, ...config.env };
     delete env.PI_SUBAGENT_INTERVENTION_FILE;
-    delete env.PI_CLOSEOUT_SUCCESSOR_RELEASED;
     delete env.PI_HERDR_SUCCESSOR_ADMISSION_ENDPOINT;
     // Inherited terminal handles make this a real interactive Pi process. No
     // listener or pipe from the originating orchestrator is retained.

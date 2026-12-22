@@ -1,3 +1,4 @@
+import { ABORTED, boundedCompletion } from "./bounded-completion.ts";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -41,9 +42,8 @@ function parseIntentInterpretation(value: unknown, directText: string, hasTask: 
 export async function interpretBrowserRequest(request: TrustedRequest, ctx: Pick<ExtensionContext, "modelRegistry" | "signal"> & HelperAccountingContext, settings: Settings, signal: AbortSignal, context?: BrowserIntentContext, pi?: HelperAccountingAPI): Promise<BrowserIntentInterpretation> {
   const account = helperResponseAccounting(ctx, pi);
   if (!settings.judge.enabled || signal.aborted || !request.directText) return NO_INTENT;
-  const controller = new AbortController();
-  const combined = AbortSignal.any([signal, controller.signal, ...(ctx.signal ? [ctx.signal] : [])]);
-  const timer = setTimeout(() => controller.abort(), settings.judge.deadlineMs);
+  const boundary = boundedCompletion([signal, ...(ctx.signal ? [ctx.signal] : [])]);
+  boundary.start(settings.judge.deadlineMs);
   try {
     const model = resolveLatestCodexModelFromRegistry("luna", ctx.modelRegistry);
     const task = context?.task;
@@ -52,17 +52,13 @@ export async function interpretBrowserRequest(request: TrustedRequest, ctx: Pick
       establishedTask: task ? { request: task.request.directText, scopes: task.bindings.filter(b => b.basis === "independent-interpretation").map(b => b.scope) } : null,
       recentConversation: (context?.conversation ?? []).slice(-8).map(m => ({ role: m.role, text: m.text.slice(-2000) })),
     };
-    const completion = accountHelperCompletion(ctx.modelRegistry.complete(model, { messages: [{ role: "user", content: [{ type: "text", text: `${INTENT_CONTRACT}\nTASK CONTEXT JSON:\n${JSON.stringify(redactInput(evidence).value)}` }], timestamp: Date.now() }] }, { maxTokens: 1200, reasoningEffort: settings.judge.reasoning, maxRetries: 0, cacheRetention: "none", signal: combined }), account);
-    let stop: (() => void) | undefined;
-    const abort = new Promise<undefined>(resolve => { const handler = () => resolve(undefined); stop = () => combined.removeEventListener("abort", handler); combined.addEventListener("abort", handler, { once: true }); if (combined.aborted) handler(); });
-    try {
-      const response = await Promise.race([completion, abort]);
-      if (!response || combined.aborted || response.stopReason === "error" || response.stopReason === "aborted") return NO_INTENT;
-      const text = response.content.filter(p => p.type === "text").map(p => p.text).join("\n");
-      if (Buffer.byteLength(text) > 8192) return NO_INTENT;
-      return parseIntentInterpretation(JSON.parse(text), request.directText, task !== undefined);
-    } finally { stop?.(); }
-  } catch { return NO_INTENT; } finally { clearTimeout(timer); }
+    const completion = accountHelperCompletion(ctx.modelRegistry.complete(model, { messages: [{ role: "user", content: [{ type: "text", text: `${INTENT_CONTRACT}\nTASK CONTEXT JSON:\n${JSON.stringify(redactInput(evidence).value)}` }], timestamp: Date.now() }] }, { maxTokens: 1200, reasoningEffort: settings.judge.reasoning, maxRetries: 0, cacheRetention: "none", signal: boundary.signal }), account);
+    const response = await boundary.race(completion);
+    if (response === ABORTED || boundary.signal.aborted || response.stopReason === "error" || response.stopReason === "aborted") return NO_INTENT;
+    const text = response.content.filter(p => p.type === "text").map(p => p.text).join("\n");
+    if (Buffer.byteLength(text) > 8192) return NO_INTENT;
+    return parseIntentInterpretation(JSON.parse(text), request.directText, task !== undefined);
+  } catch { return NO_INTENT; } finally { boundary.dispose(); }
 }
 
 const MAX_REASON_CHARS = 1_000;
@@ -70,7 +66,6 @@ const MAX_RESPONSE_BYTES = 8 * 1024;
 const MAX_DIAGNOSTIC_TEXT_BYTES = 64 * 1024;
 const REDACTED = "[REDACTED]";
 const REDACTION_OMISSION_NOTICE = "Sensitive text was redacted from the selected review context; do not infer the missing content.";
-const ABORTED = Symbol("judge-aborted");
 
 const secretAssignment = /\b(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)/gi;
 const authHeader = /\b(authorization|proxy-authorization|x-api-key|api-key)(\s*:\s*)(?:bearer\s+|basic\s+)?[^\s,;&]+/gi;
@@ -235,10 +230,7 @@ export async function review(
     return unavailable(error);
   }
 
-  const controller = new AbortController();
-  const abortFromParent = (): void => controller.abort();
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const boundary = boundedCompletion(parentSignals);
   let prompt = "";
   let startedAt = 0;
   const finish = (result: ReviewResult, response?: { content?: unknown[]; stopReason?: string; errorMessage?: string; usage?: unknown }): ReviewResult => {
@@ -264,24 +256,12 @@ export async function review(
     }
     return { ...result, diagnostics: diagnostic };
   };
-  let removeAbortWait: (() => void) | undefined;
-
   try {
-    for (const signal of parentSignals) {
-      signal.addEventListener("abort", abortFromParent, { once: true });
-      if (signal.aborted) controller.abort();
-    }
-    if (controller.signal.aborted) return { status: "cancelled", reason: "Review was cancelled or became stale." };
+    if (boundary.signal.aborted) return { status: "cancelled", reason: "Review was cancelled or became stale." };
     if (currentGeneration() !== pending.generation) return { status: "cancelled", reason: "Review was cancelled or became stale." };
-    if (controller.signal.aborted || parentSignals.some((signal) => signal.aborted)) return { status: "cancelled", reason: "Review was cancelled or became stale." };
+    if (boundary.signal.aborted || parentSignals.some((signal) => signal.aborted)) return { status: "cancelled", reason: "Review was cancelled or became stale." };
 
-    timer = setTimeout(() => { timedOut = true; controller.abort(); }, settings.judge.deadlineMs);
-    const aborted = new Promise<typeof ABORTED>((resolve) => {
-      const onAbort = (): void => resolve(ABORTED);
-      removeAbortWait = () => controller.signal.removeEventListener("abort", onAbort);
-      controller.signal.addEventListener("abort", onAbort, { once: true });
-      if (controller.signal.aborted) onAbort();
-    });
+    boundary.start(settings.judge.deadlineMs);
     startedAt = Date.now();
     const originalMessages = projection.context.conversation.length;
     while (true) {
@@ -289,16 +269,16 @@ export async function review(
       const completion = accountHelperCompletion(ctx.modelRegistry.complete(
         model,
         { messages: [{ role: "user", content: [{ type: "text", text: prompt }], timestamp: Date.now() }] },
-        { maxTokens: 800, reasoningEffort: settings.judge.reasoning, cacheRetention: "none", maxRetries: 0, signal: controller.signal },
+        { maxTokens: 800, reasoningEffort: settings.judge.reasoning, cacheRetention: "none", maxRetries: 0, signal: boundary.signal },
       ), account);
-      const response = await Promise.race([completion, aborted]);
+      const response = await boundary.race(completion);
       if (response === ABORTED) {
-        return timedOut
+        return boundary.timedOut
           ? finish({ status: "timeout", reason: `Luna review exceeded its ${settings.judge.deadlineMs}ms deadline.` })
           : finish({ status: "cancelled", reason: "Luna review was cancelled." });
       }
-      if (timedOut) return finish({ status: "timeout", reason: `Luna review exceeded its ${settings.judge.deadlineMs}ms deadline.` }, response);
-      if (controller.signal.aborted || parentSignals.some((signal) => signal.aborted) || currentGeneration() !== pending.generation) return finish({ status: "cancelled", reason: "Review was cancelled or became stale." }, response);
+      if (boundary.timedOut) return finish({ status: "timeout", reason: `Luna review exceeded its ${settings.judge.deadlineMs}ms deadline.` }, response);
+      if (boundary.signal.aborted || parentSignals.some((signal) => signal.aborted) || currentGeneration() !== pending.generation) return finish({ status: "cancelled", reason: "Review was cancelled or became stale." }, response);
       if (response.stopReason === "aborted") return finish({ status: "cancelled", reason: "Luna completion was aborted." }, response);
       // Send the full conversation first. Only an actual provider context overflow
       // permits dropping older conversation text; never shorten the pending call.
@@ -317,8 +297,8 @@ export async function review(
       return finish(parseResponse(text, candidates, confirmed, projection.context.taskAuthorization !== undefined), response);
     }
   } catch (error) {
-    if (timedOut) return finish({ status: "timeout", reason: `Luna review exceeded its ${settings.judge.deadlineMs}ms deadline.` });
-    if (controller.signal.aborted || parentSignals.some((signal) => signal.aborted)) return finish({ status: "cancelled", reason: "Luna review was cancelled." });
+    if (boundary.timedOut) return finish({ status: "timeout", reason: `Luna review exceeded its ${settings.judge.deadlineMs}ms deadline.` });
+    if (boundary.signal.aborted || parentSignals.some((signal) => signal.aborted)) return finish({ status: "cancelled", reason: "Luna review was cancelled." });
     try {
       if (currentGeneration() !== pending.generation) return { status: "cancelled", reason: "Review was cancelled or became stale." };
     } catch (generationError) {
@@ -327,8 +307,6 @@ export async function review(
     const safeError = safeErrorExplanation(error);
     return finish(unavailable(error), { errorMessage: safeError ?? "provider failure without a safe explanation" });
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
-    removeAbortWait?.();
-    for (const signal of parentSignals) signal.removeEventListener("abort", abortFromParent);
+    boundary.dispose();
   }
 }

@@ -1,7 +1,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type, type Static } from "typebox";
-import { fetchCodexUsage, USAGE_PAGE } from "../lib/codex-usage.ts";
+import { fetchCodexUsage, quotaResetTime, USAGE_PAGE } from "../lib/codex-usage.ts";
 
 const outputSchema = Type.Object({
   weekly_used_percent: Type.Union([Type.Number(), Type.Null()]),
@@ -27,10 +27,12 @@ export default function codexUsageTool(pi: ExtensionAPI): void {
       ]));
       const weekly = [usage.rate_limit?.primary_window, usage.rate_limit?.secondary_window]
         .find(window => window?.limit_window_seconds === 604800);
+      const observedAt = Date.now();
+      const resetAt = weekly ? quotaResetTime(weekly, observedAt) : undefined;
       const result: Static<typeof outputSchema> = {
         weekly_used_percent: weekly?.used_percent === undefined ? null : Math.max(0, Math.min(100, weekly.used_percent)),
-        weekly_reset_at: weekly?.reset_at === undefined ? null : weekly.reset_at > 10_000_000_000 ? weekly.reset_at / 1000 : weekly.reset_at,
-        fetched_at: new Date().toISOString(),
+        weekly_reset_at: resetAt === undefined ? null : resetAt / 1000,
+        fetched_at: new Date(observedAt).toISOString(),
         usage_page: USAGE_PAGE,
       };
       const text = `Codex weekly: ${result.weekly_used_percent === null ? "unavailable" : `${result.weekly_used_percent}% used`}${result.weekly_reset_at === null ? "" : `; reset Unix time ${result.weekly_reset_at}`}\nFetched: ${result.fetched_at}\n${USAGE_PAGE}`;

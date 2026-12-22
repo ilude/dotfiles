@@ -3,7 +3,10 @@ import type { ExtensionAPI, ExtensionContext, ExtensionToolContext, ToolDefiniti
 import { Check } from "typebox/value";
 import register from "../extensions/codex-usage-tool.ts";
 import { fetchCodexUsage } from "../lib/codex-usage.ts";
-vi.mock("../lib/codex-usage.ts", () => ({ fetchCodexUsage: vi.fn(), USAGE_PAGE: "https://chatgpt.com/settings/usage" }));
+vi.mock(import("../lib/codex-usage.ts"), async importOriginal => ({
+  ...await importOriginal(),
+  fetchCodexUsage: vi.fn(),
+}));
 
 function setup() {
   let tool: ToolDefinition | undefined;

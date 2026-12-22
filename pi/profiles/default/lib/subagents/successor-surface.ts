@@ -82,7 +82,6 @@ export function bindSuccessorSurface(pi: ExtensionAPI): void {
               else if (command.type === "final-handoff" || command.type === "cleanup-pending") {
                 cleanupError = command.type === "cleanup-pending" ? command.cleanupError ?? "Origin retirement was not verified" : undefined;
                 retirementObserved = command.type === "final-handoff"; released = true;
-                if (retirementObserved) process.env.PI_CLOSEOUT_SUCCESSOR_RELEASED = "1";
                 for (const wake of releaseWaiters) wake();
               } else throw new Error("Invalid successor command");
               seen.add(command.id);

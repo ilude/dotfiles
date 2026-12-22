@@ -1,3 +1,5 @@
+import { compareModelVersions } from "../model-family.ts";
+
 export const CLAUDE_FAMILIES = ["fable", "opus", "sonnet", "haiku"] as const;
 export type ClaudeFamily = (typeof CLAUDE_FAMILIES)[number];
 
@@ -15,18 +17,9 @@ type VersionedModel = {
 	snapshot?: boolean;
 };
 
-function compareVersion(left: number[], right: number[]): number {
-	const length = Math.max(left.length, right.length);
-	for (let index = 0; index < length; index++) {
-		const delta = (left[index] ?? 0) - (right[index] ?? 0);
-		if (delta !== 0) return delta;
-	}
-	return 0;
-}
-
 function latest<T extends VersionedModel>(models: T[]): T | undefined {
 	return models.sort((left, right) => {
-		const version = compareVersion(left.version, right.version);
+		const version = compareModelVersions(left.version, right.version);
 		if (version !== 0) return version;
 		if (left.snapshot !== right.snapshot) return left.snapshot ? -1 : 1;
 		return left.id.localeCompare(right.id);
@@ -85,7 +78,7 @@ export function selectLatestGptModelIds(
 			Number.parseInt(match[1], 10),
 			Number.parseInt(match[2], 10),
 		];
-		if (compareVersion(version, [...minimumVersion]) < 0) return [];
+		if (compareModelVersions(version, [...minimumVersion]) < 0) return [];
 		return [{ id, variant: match[3] ?? "", version }];
 	});
 	const newest = latest(candidates);
@@ -95,7 +88,7 @@ export function selectLatestGptModelIds(
 		const selected = candidates.find(
 			(candidate) =>
 				candidate.variant === variant &&
-				compareVersion(candidate.version, newest.version) === 0,
+				compareModelVersions(candidate.version, newest.version) === 0,
 		);
 		return selected ? [selected.id] : [];
 	});
