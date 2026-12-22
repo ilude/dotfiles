@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22: Remove OpenCode
+
+- OpenCode is no longer used. The `opencode/` config, `scripts/opencode-link-setup`, the `~/.config/opencode` link, the installer link and setup steps, the zsh wrapper and the macOS cask are removed. Pi's OpenCode Zen model providers are unrelated and stay.
+
 ## 2026-12-22: Pin audit fixes in Onclave and Hatchery
 
 - Onclave (`cc3278a`) attributes Pi channel posts to the sending session, persists channel posts before exposing them (a failed write is no longer later reported as already recorded), returns `write_unavailable` only when native delivery needs the broker, requires a credit balance on successful Firecrawl observations, returns 413 for oversized ones, and drops redundant checks and assertions.

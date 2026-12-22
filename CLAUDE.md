@@ -1,6 +1,6 @@
 # Claude Code in dotfiles
 
-Read [AGENTS.md](AGENTS.md) first. `claude/` owns Claude runtime settings, hooks, and shared commands under `~/.claude`. `scripts/claude-link-setup` is for Claude migration only. `scripts/opencode-link-setup` leaves tracked OpenCode wrappers and overrides intact.
+Read [AGENTS.md](AGENTS.md) first. `claude/` owns Claude runtime settings, hooks, and shared commands under `~/.claude`. `scripts/claude-link-setup` is for Claude migration only.
 
 ## Windows installer
 

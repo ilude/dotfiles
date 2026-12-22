@@ -616,7 +616,7 @@ completed_steps+=("T3 Code CLI install")
 
 current_step="Onclave adapter dependencies"
 # Soft failure: the Onclave adapter is optional tooling, and the pi extension
-# link, pi agent link, and Claude/OpenCode setup steps all follow this one. They
+# link, pi agent link, and Claude setup steps all follow this one. They
 # must not be skipped because the submodule or its dependencies are unavailable.
 ONCLAVE_DIR="${BASEDIR}/modules/onclave"
 if [[ -f "$ONCLAVE_DIR/package.json" ]] && command -v pnpm &>/dev/null; then
@@ -702,7 +702,6 @@ fi
 current_step="GUI tool setup"
 if [[ -z "$HEADLESS" ]]; then
     "${BASEDIR}/scripts/claude-link-setup"
-    "${BASEDIR}/scripts/opencode-link-setup"
     "${BASEDIR}/scripts/claude-mcp-setup"
     completed_steps+=("GUI tool setup")
 else

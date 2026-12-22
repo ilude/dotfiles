@@ -4,7 +4,7 @@ The dotfiles installer links this subtree to `~/.claude`. Make changes in the do
 
 - [CLAUDE.md](CLAUDE.md) owns independent global rules; [root AGENTS.md](../AGENTS.md) owns shared repository rules. Do not link the client rule files to each other.
 - [settings.json](settings.json) owns runtime settings and hook routing. Follow the [hook rules](hooks/CLAUDE.md) and [Damage Control contract](hooks/damage-control/CLAUDE.md).
-- [commands/](commands/) is the canonical shared command source for the OpenCode overlays. `agents/`, `skills/` and `shared/` hold Claude role definitions and workflows.
+- [commands/](commands/) holds Claude commands. `agents/`, `skills/` and `shared/` hold Claude role definitions and workflows.
 - [.gitignore](.gitignore) excludes credentials, history and machine-local state. Do not track credentials or session data.
 
 ## Installation

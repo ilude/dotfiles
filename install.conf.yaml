@@ -23,10 +23,9 @@
     ~/.hushlogin: home/.hushlogin
     ~/.dircolors: home/.dircolors
 
-# Claude Code, OpenCode, and Codex config
+# Claude Code and Codex config
 - link:
     ~/.claude: claude
-    ~/.config/opencode: opencode
     ~/.codex/AGENTS.md: config/codex/AGENTS.md
 
 # Oh My Posh config (works on both platforms)

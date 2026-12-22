@@ -1,6 +1,6 @@
 ---
 name: skills-engineer
-description: Review, write, or optimize Claude Code and OpenCode skills, including local activation and ruleset audits.
+description: Review, write, or optimize Claude Code skills, including local activation and ruleset audits.
 tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
 model: opus
 skills: skills-engineer

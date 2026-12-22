@@ -547,7 +547,7 @@ function Get-WindowsTerminalSettingsPaths {
 
 function Ensure-WindowsTerminalShiftEnter {
     # Configure Windows Terminal to send an escape sequence for Shift+Enter
-    # so OpenCode can reliably receive it.
+    # so terminal coding agents can reliably receive it.
     $settingsPaths = Get-WindowsTerminalSettingsPaths
     if (-not $settingsPaths -or $settingsPaths.Count -eq 0) {
         Write-Host "  Windows Terminal settings not found, skipping" -ForegroundColor DarkGray
@@ -1635,14 +1635,6 @@ try {
             $null = Invoke-InstallCommand -Name 'Claude link setup' -FilePath $gitBash -ArgumentList @($bashPath)
         }
 
-        # Set up OpenCode commands link (shared with ~/.dotfiles/claude/commands)
-        Write-Host "`nSetting up OpenCode commands..." -ForegroundColor Cyan
-        $opencodeLinkSetup = Join-Path $BASEDIR "scripts" "opencode-link-setup"
-        if (Test-Path $opencodeLinkSetup) {
-            $bashPath = ConvertTo-GitBashPath $opencodeLinkSetup
-            $null = Invoke-InstallCommand -Name 'OpenCode link setup' -FilePath $gitBash -ArgumentList @($bashPath)
-        }
-
         # Configure Claude MCP servers
         Write-Host "`nConfiguring Claude MCP servers..." -ForegroundColor Cyan
         $claudeMcpSetup = Join-Path $BASEDIR "scripts" "claude-mcp-setup"
@@ -1654,7 +1646,7 @@ try {
 
     # ========================================================================
     # WinGet Links Maintenance (ensure shims exist for packages with long PATH entries)
-    # Runs on every install, before tool setup that resolves bun or opencode
+    # Runs on every install, before tool setup that resolves bun
     # ========================================================================
     Write-Host "`nEnsuring WinGet Links..." -ForegroundColor Cyan
     $null = Ensure-WinGetLinksInPath
@@ -1664,8 +1656,7 @@ try {
         @{ PackageId = 'ezwinports.make'; ExeName = 'make.exe'; RelativePath = '' },  # Portable package needs link
         @{ PackageId = 'dandavison.delta'; ExeName = 'delta.exe'; RelativePath = '' },
         @{ PackageId = 'TerraformLinters.tflint'; ExeName = 'tflint.exe'; RelativePath = '' },
-        @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' },
-        @{ PackageId = 'SST.opencode'; ExeName = 'opencode.exe'; RelativePath = '' }
+        @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' }
     )
     foreach ($link in $maintenanceLinks) {
         if (New-WinGetLink -PackageId $link.PackageId -ExeName $link.ExeName -RelativePath $link.RelativePath) {

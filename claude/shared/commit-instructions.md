@@ -1,6 +1,6 @@
 # Commit
 
-Use `uv run python <dotfiles>/scripts/commit-helper` from the target repository. The helper is shared by Claude and OpenCode; Pi uses its own commit extension.
+Use `uv run python <dotfiles>/scripts/commit-helper` from the target repository. Pi uses its own commit extension.
 
 1. Run `status-json` and `stage-plan`; for explicit paths use `stage-plan --paths <paths...>`. Stop on conflicts or a `block` entry. Default to all eligible changes, including existing work; honor explicit exclusions, path scope, and repository boundaries. Ask before adding ignore rules or staging ambiguous data or binaries.
 2. Scan eligible changes for secrets before staging. Do not echo secret values. Skip content scanning for files confirmed encrypted by an initialized git-crypt filter. Stop on exposed credentials.

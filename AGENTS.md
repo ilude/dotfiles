@@ -4,12 +4,12 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 
 - Read [Pi instructions](pi/AGENTS.md) before any Pi work, including installer or launcher changes. Bare `pi` loads the default [profile rules](pi/profiles/default/AGENTS.md) through `PI_CODING_AGENT_DIR`.
 - Claude Code: [repo rules](CLAUDE.md) and independent [global rules](claude/CLAUDE.md). Claude owns its own hooks, settings, shared commands, runtime workarounds, and ingestion integrations.
-- OpenCode: [OpenCode instructions](opencode/AGENTS.md). Codex: [Codex global instructions](config/codex/AGENTS.md). `scripts/opencode-link-setup` generates shared command links; edit the owning source, not the links.
+- Codex: [Codex global instructions](config/codex/AGENTS.md).
 - Before Herdr remote attachment, PowerShell remoting, or changes to their network access, read [remote workstation access](docs/remote-workstation-access.md). Workstation launchers belong here; live access inventory belongs in BWS.
 
 ## Ownership
 
-- `# Working preferences` is copied in five harness files (`pi/profiles/default/AGENTS.md`, `claude/CLAUDE.md`, `opencode/AGENTS.md`, `config/codex/AGENTS.md`, `config/t3-code/antigravity-orchestrator.md`); edit all copies together.
+- `# Working preferences` is copied in four harness files (`pi/profiles/default/AGENTS.md`, `claude/CLAUDE.md`, `config/codex/AGENTS.md`, `config/t3-code/antigravity-orchestrator.md`); edit all copies together.
 - [Onclave](modules/onclave/AGENTS.md) owns protocol, services, adapters, and application contracts. Dotfiles owns workstation and Pi integration; `pi/profiles/default/extensions/onclave-pi.ts` only loads Onclave's implementation.
 - [Hatchery](modules/hatchery/AGENTS.md) owns generic compute, configuration, and service facilities. The independent private `~/homelab-config` owns live site composition, BWS bindings, deployment/operations, and local tooling-image source.
 - BWS owns live inventory and secrets. `config/bws/settings.local.json` is the ignored workstation locator; see [BWS setup](config/bws/README.md). Keep bootstrap credentials caller-local. Do not create per-skill stores or tracked inventory copies.
@@ -27,7 +27,7 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 ## Install and validate
 
 - See [installation](README.md#installation), [paths](README.md#structure), and [development](README.md#development).
-- Mirror cross-platform Dotbot links in `wsl/install.conf.yaml`; omit Windows-only links such as the PowerShell profile or Windows VS Code paths, and agent tooling (Claude, OpenCode, Codex, herdr). WSL gets shell and editor setup only. Dotbot link defaults require `force: true`, `relink: true`, and `create: true`.
+- Mirror cross-platform Dotbot links in `wsl/install.conf.yaml`; omit Windows-only links such as the PowerShell profile or Windows VS Code paths, and agent tooling (Claude, Codex, herdr). WSL gets shell and editor setup only. Dotbot link defaults require `force: true`, `relink: true`, and `create: true`.
 - Shell files follow [Zsh rules](zsh/AGENTS.md) and the [shell architecture](README.md#shell-architecture).
 - Edit Windows packages in `winget/configuration/{core,work,dev}.dsc.yaml`. Preserve `id: <id>  # <Display Name>` with two spaces before `#` for `install.ps1 -ListPackages`.
 - Use `uv`, `pytest`, and `ruff` for Python; `pyproject.toml` sets a Python 3.9 floor. Use `shellcheck` and `shfmt` for shell.

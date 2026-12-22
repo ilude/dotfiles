@@ -343,7 +343,6 @@ On older checkouts, `~/.gitconfig` can override `~/.config/git/config`. The inst
 | `config/ohmyposh/` | Oh My Posh prompt theme |
 | `pi/` | Pi runtime configuration, extensions, skills, prompts, and tests |
 | `claude/` | Claude Code-specific runtime config, hooks, commands, and local state |
-| `opencode/` | OpenCode global config (linked to `~/.config/opencode`) |
 | `test/` | Cross-platform Python, PowerShell, and shell tests |
 | `plugins/` | Zsh plugins (auto-downloaded) |
 | `dotbot/` | Dotbot submodule |
@@ -363,7 +362,6 @@ Removing the submodule does not delete, relocate or replace that data store.
 - [AGENTS.md](AGENTS.md) covers repository-wide rules.
 - [CLAUDE.md](CLAUDE.md) covers Claude Code in this repo; [claude/CLAUDE.md](claude/CLAUDE.md) owns global instructions. [claude/commands/](claude/commands/) is the shared command source.
 - [pi/AGENTS.md](pi/AGENTS.md) and [pi/README.md](pi/README.md) cover Pi.
-- [opencode/AGENTS.md](opencode/AGENTS.md) covers OpenCode. [opencode/commands/](opencode/commands/) holds its overrides and links to shared commands.
 
 ## Development
 

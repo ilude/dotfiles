@@ -147,7 +147,7 @@ def test_install_conf_wsl_sync() -> None:
     main_targets = _parse_link_targets_from_yaml(DOTFILES / "install.conf.yaml")
     wsl_targets = _parse_link_targets_from_yaml(DOTFILES / "wsl" / "install.conf.yaml")
 
-    agent_tooling = {"~/.claude", "~/.config/opencode", "~/.codex/AGENTS.md", "~/.config/herdr-app"}
+    agent_tooling = {"~/.claude", "~/.codex/AGENTS.md", "~/.config/herdr-app"}
     main_unconditional = _unconditional_targets(main_targets) - agent_tooling
     wsl_target_names = set(wsl_targets)
 

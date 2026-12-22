@@ -3,7 +3,6 @@
 if ! is_wsl; then
     # Coding agent wrappers
     claude() { command claude "$@"; }
-    opencode() { command opencode "$@"; }
     pi() {
         # The separate Bash process resolves the real Pi binary, not this function.
         command bash "${ZDOTDIR:-$HOME}/.dotfiles/scripts/pi-profile-launch" "$@"
