@@ -52,4 +52,6 @@ if [[ -z "$model" ]]; then
     exit 1
 fi
 
-exec pi -p --model "${model}${effort}" "${extra[@]}" "$@" "$task"
+# Print mode reads piped stdin before starting; a background caller can leave
+# stdin open forever, so the task comes only from the argument.
+exec pi -p --model "${model}${effort}" "${extra[@]}" "$@" "$task" < /dev/null
