@@ -127,7 +127,7 @@ profile_dir="$(cd "$profile_dir" && pwd)"
 export PI_CODING_AGENT_DIR="$profile_dir"
 
 if [[ -n "$resume_session" ]]; then
-	pi_args=(--session "$resume_session" "${pi_args[@]}")
+	pi_args=(--session "$resume_session" ${pi_args[@]+"${pi_args[@]}"})
 fi
 
 if [[ "$profile" == "default" ]]; then
@@ -137,21 +137,21 @@ if [[ "$profile" == "default" ]]; then
 
 	if [[ "$dc_recovery" == true ]]; then
 		if node "$preflight" "$recovery_helper"; then
-			sanitize_pi_args false "${pi_args[@]}"
-			recovery_args=("${sanitized_args[@]}")
-			TMPDIR=/tmp exec pi --no-extensions --extension "$recovery_helper" "${recovery_args[@]}"
+			sanitize_pi_args false ${pi_args[@]+"${pi_args[@]}"}
+			recovery_args=(${sanitized_args[@]+"${sanitized_args[@]}"})
+			TMPDIR=/tmp exec pi --no-extensions --extension "$recovery_helper" ${recovery_args[@]+"${recovery_args[@]}"}
 		fi
 		echo "pi: recovery helper is unavailable; starting tools-disabled, extensions-disabled repair mode" >&2
 	elif node "$preflight" "$bootstrap"; then
-		TMPDIR=/tmp exec node "${script_dir}/pi-update-host.mjs" -- "${pi_args[@]}"
+		TMPDIR=/tmp exec node "${script_dir}/pi-update-host.mjs" -- ${pi_args[@]+"${pi_args[@]}"}
 	else
 		echo "pi: default damage-control bootstrap is unavailable; starting tools-disabled, extensions-disabled repair mode" >&2
 		echo "pi: repair the default profile, exit Pi, then relaunch pi normally; recovery is never selected automatically" >&2
 	fi
 
-	sanitize_pi_args true "${pi_args[@]}"
-	repair_args=("${sanitized_args[@]}")
-	TMPDIR=/tmp exec pi --no-tools --no-extensions "${repair_args[@]}"
+	sanitize_pi_args true ${pi_args[@]+"${pi_args[@]}"}
+	repair_args=(${sanitized_args[@]+"${sanitized_args[@]}"})
+	TMPDIR=/tmp exec pi --no-tools --no-extensions ${repair_args[@]+"${repair_args[@]}"}
 fi
 
-TMPDIR=/tmp exec pi "${pi_args[@]}"
+TMPDIR=/tmp exec pi ${pi_args[@]+"${pi_args[@]}"}
