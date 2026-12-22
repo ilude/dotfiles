@@ -19,7 +19,7 @@
 
 ## 2026-12-21: Pin Onclave private channel binding
 
-- Onclave binds private channels to authenticated participants (`585da4b`) and retries the brief Windows rename failures that antivirus or indexing cause when atomically rewriting its JSON state files.
+- Onclave (`4a72d32`) binds private channels to authenticated participants (`585da4b`) and retries the brief Windows rename failures that antivirus or indexing cause when atomically rewriting its JSON state files (`4a72d32`).
 
 ## 2026-12-21: Pin Hatchery with opt-in host CPU selection
 

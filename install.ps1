@@ -1653,6 +1653,27 @@ try {
     }
 
     # ========================================================================
+    # WinGet Links Maintenance (ensure shims exist for packages with long PATH entries)
+    # Runs on every install, before tool setup that resolves bun or opencode
+    # ========================================================================
+    Write-Host "`nEnsuring WinGet Links..." -ForegroundColor Cyan
+    $null = Ensure-WinGetLinksInPath
+    $maintenanceLinks = @(
+        @{ PackageId = 'Oven-sh.Bun'; ExeName = 'bun.exe'; RelativePath = 'bun-windows-x64' },
+        @{ PackageId = 'cURL.cURL'; ExeName = 'curl.exe'; RelativePath = '' },  # Version in path, uses recursive search
+        @{ PackageId = 'ezwinports.make'; ExeName = 'make.exe'; RelativePath = '' },  # Portable package needs link
+        @{ PackageId = 'dandavison.delta'; ExeName = 'delta.exe'; RelativePath = '' },
+        @{ PackageId = 'TerraformLinters.tflint'; ExeName = 'tflint.exe'; RelativePath = '' },
+        @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' },
+        @{ PackageId = 'SST.opencode'; ExeName = 'opencode.exe'; RelativePath = '' }
+    )
+    foreach ($link in $maintenanceLinks) {
+        if (New-WinGetLink -PackageId $link.PackageId -ExeName $link.ExeName -RelativePath $link.RelativePath) {
+            Write-Host "  $($link.ExeName): linked" -ForegroundColor Green
+        }
+    }
+
+    # ========================================================================
     # WSL Setup (install WSL, Ubuntu, packages, and dotfiles)
     # ========================================================================
     Write-Host "`nSetting up WSL environment..." -ForegroundColor Cyan
@@ -1923,27 +1944,6 @@ try {
     } else {
         Add-InstallResult 'Onclave backfill scheduler' Skipped 'Node/pnpm or package unavailable'
         Write-Warning 'Node/pnpm or the backfill package is unavailable; automatic backfill is unavailable; continuing'
-    }
-
-    # ========================================================================
-    # WinGet Links Maintenance (ensure shims exist for packages with long PATH entries)
-    # Runs independently of Install-Packages so optimization works on every run
-    # ========================================================================
-    Write-Host "`nEnsuring WinGet Links..." -ForegroundColor Cyan
-    $null = Ensure-WinGetLinksInPath
-    $maintenanceLinks = @(
-        @{ PackageId = 'Oven-sh.Bun'; ExeName = 'bun.exe'; RelativePath = 'bun-windows-x64' },
-        @{ PackageId = 'cURL.cURL'; ExeName = 'curl.exe'; RelativePath = '' },  # Version in path, uses recursive search
-        @{ PackageId = 'ezwinports.make'; ExeName = 'make.exe'; RelativePath = '' },  # Portable package needs link
-        @{ PackageId = 'dandavison.delta'; ExeName = 'delta.exe'; RelativePath = '' },
-        @{ PackageId = 'TerraformLinters.tflint'; ExeName = 'tflint.exe'; RelativePath = '' },
-        @{ PackageId = 'AquaSecurity.Trivy'; ExeName = 'trivy.exe'; RelativePath = '' },
-        @{ PackageId = 'SST.opencode'; ExeName = 'opencode.exe'; RelativePath = '' }
-    )
-    foreach ($link in $maintenanceLinks) {
-        if (New-WinGetLink -PackageId $link.PackageId -ExeName $link.ExeName -RelativePath $link.RelativePath) {
-            Write-Host "  $($link.ExeName): linked" -ForegroundColor Green
-        }
     }
 
     # ========================================================================
