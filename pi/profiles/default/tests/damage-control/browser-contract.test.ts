@@ -1,17 +1,7 @@
-import type { EventBusController } from "@earendil-works/pi-coding-agent";
-import { realpathSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseIntentScopes } from "../../lib/damage-control/judge.ts";
 import { Context } from "../../lib/damage-control/context.ts";
-import { bindBrowserPolicy, browserPolicyIdentity, browserPolicyLease, publishBrowserObservation, directRequestText, effectCandidate, projectBrowserEffect, projectBrowserObservation, requestBrowserPolicy, type BrowserEffect, type BrowserObservation, type BrowserPolicyDecision } from "../../lib/browser-effect-contract.ts";
-
-// Vitest aliases Pi to a tool stub. Resolve the installed event-bus implementation
-// through Node instead so this test exercises its actual synchronous dispatch.
-const installedPackage = realpathSync(fileURLToPath(new URL("../../node_modules/@earendil-works/pi-coding-agent", import.meta.url)));
-const busModule = pathToFileURL(join(installedPackage, "dist/core/event-bus.js")).href;
-const { createEventBus }: { createEventBus: () => EventBusController } = await import(/* @vite-ignore */ busModule);
+import { directRequestText, effectCandidate, projectBrowserEffect, projectBrowserObservation, type BrowserEffect, type BrowserObservation } from "../../lib/browser-effect-contract.ts";
 
 function context() {
   const result = new Context();
@@ -263,56 +253,5 @@ describe("browser trusted intent contract", () => {
     expect(JSON.stringify(projectBrowserEffect(pending, [secret]))).not.toMatch(/synthetic-protected-value|rawValue/);
     c.recordBrowserObservation(input, [secret]);
     expect(c.browserEvidence(effect(c)).observations[0]).toEqual(projected);
-  });
-});
-
-function policyOwner(c: Context) {
-  return { identity: () => c.identity, signal: () => c.policySignal, observe: (o: BrowserObservation) => c.recordBrowserObservation(o) };
-}
-
-describe("installed Pi per-runtime event bus boundary", () => {
-  it("connects independent factories through the supplied bus, not import identity, and unsubscribes", async () => {
-    const bus = createEventBus(), otherRuntime = createEventBus(), c = context();
-    const ownerFactory = () => bindBrowserPolicy(bus, async effect => effectCandidate(c.browserEvidence(effect)), policyOwner(c));
-    const consumerFactory = () => requestBrowserPolicy(bus, effect(c), new AbortController().signal);
-    const stop = ownerFactory();
-    expect((await consumerFactory()).outcome).toBe("review");
-    expect(browserPolicyIdentity(bus)).toEqual(c.identity);
-    const lease = browserPolicyLease(bus);
-    expect(lease?.identity).toEqual(c.identity);
-    expect(lease?.signal).toBe(c.policySignal);
-    expect(browserPolicyLease(otherRuntime)).toBeUndefined();
-    expect(browserPolicyIdentity(otherRuntime)).toBeUndefined();
-    publishBrowserObservation(bus, observation(c));
-    expect(c.browserEvidence(effect(c)).observations).toHaveLength(1);
-    expect((await requestBrowserPolicy(otherRuntime, effect(c), c.policySignal)).outcome).toBe("ask");
-    stop(); expect((await consumerFactory()).outcome).toBe("ask");
-    expect(browserPolicyIdentity(bus)).toBeUndefined();
-    bus.clear(); otherRuntime.clear();
-  });
-
-  it("handles missing/duplicate owners, reviewer failure and invalidation without stale allow", async () => {
-    const bus = createEventBus(), c = context();
-    const stop1 = bindBrowserPolicy(bus, async () => ({ outcome: "allow", reason: "synthetic" }), policyOwner(c));
-    const stop2 = bindBrowserPolicy(bus, async () => ({ outcome: "allow", reason: "synthetic" }), policyOwner(c));
-    expect((await requestBrowserPolicy(bus, effect(c), c.policySignal)).outcome).toBe("ask");
-    expect(browserPolicyIdentity(bus)).toBeUndefined();
-    expect(browserPolicyLease(bus)).toBeUndefined();
-    stop1(); stop2();
-    const failing = bindBrowserPolicy(bus, async () => { throw new Error("synthetic private exception"); }, policyOwner(c));
-    const failed = await requestBrowserPolicy(bus, effect(c), c.policySignal);
-    expect(failed.outcome).toBe("ask"); expect(failed.reason).not.toContain("private exception"); failing();
-    let resolve: (decision: BrowserPolicyDecision) => void = () => {};
-    const pending = new Promise<BrowserPolicyDecision>(done => { resolve = done; });
-    const stop = bindBrowserPolicy(bus, () => pending, policyOwner(c));
-    const result = requestBrowserPolicy(bus, effect(c), new AbortController().signal);
-    await Promise.resolve(); // Let the owner start its pending review.
-    const lease = browserPolicyLease(bus);
-    c.sessionTree();
-    expect(lease?.signal.aborted).toBe(true);
-    expect(browserPolicyLease(bus)?.signal.aborted).toBe(false);
-    expect((await result).outcome).toBe("deny");
-    resolve({ outcome: "allow", reason: "stale approval" });
-    stop(); bus.clear();
   });
 });

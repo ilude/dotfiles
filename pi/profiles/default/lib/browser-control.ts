@@ -133,16 +133,6 @@ export async function writeBrowserConfig(update: Record<string, BrowserProfileCo
 	if (process.platform !== "win32") await fs.promises.chmod(filePath, 0o600);
 }
 
-export async function migrateBrowserConfig(sourcePath: string, destinationPath = getBrowserConfigPath()): Promise<void> {
-	if (fs.existsSync(destinationPath)) throw new BrowserControlError("migration_destination_exists", "Default browser profile configuration already exists; refusing to overwrite it.");
-	let source: unknown;
-	try { source = JSON.parse(await fs.promises.readFile(sourcePath, "utf8")); }
-	catch { throw new BrowserControlError("migration_source_invalid", "Legacy browser profile configuration is missing or unreadable."); }
-	const validated = validateBrowserConfig(source);
-	await writeJsonObjectAtomic(destinationPath, validated as unknown as Record<string, unknown>);
-	if (process.platform !== "win32") await fs.promises.chmod(destinationPath, 0o600);
-}
-
 function homeDirectory(env: NodeJS.ProcessEnv): string {
 	return env.HOME ?? env.USERPROFILE ?? os.homedir();
 }
@@ -276,13 +266,6 @@ export async function getTarget(port: number, targetId: string): Promise<Browser
 	return target;
 }
 
-export interface BrowserObservationHooks {
-	protect?(value: string, targetId: string, frameId: string, selector: string): void;
-	text?(text: string, source: { targetId: string; frameId: string; origin: string }, protectedValues: readonly string[], signal?: AbortSignal): Promise<string>;
-	beforeScreenshot?(transport: BrowserCdpTransport, targetId: string, protectedValues: readonly string[], signal?: AbortSignal): Promise<() => Promise<void>>;
-	payload?(value: string): { sourceObservationIds: string[]; containsProtectedData: boolean };
-	clear?(): void;
-}
 export interface BrowserPageOptions {
 	runtime: BrowserRuntime;
 	resolveCredential?: (reference: string, target: CredentialTarget, signal: AbortSignal) => Promise<string>;

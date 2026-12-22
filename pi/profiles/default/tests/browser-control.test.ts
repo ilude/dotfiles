@@ -13,7 +13,6 @@ import {
 	braveUserDataRoots,
 	discoverBraveProfiles,
 	invalidateComparison,
-	migrateBrowserConfig,
 	isPasswordField,
 	resolveConfiguredProfile,
 	parseSessionStatus,
@@ -116,15 +115,6 @@ describe("profile configuration", () => {
 		expect(fs.readdirSync(path.dirname(file)).filter((name) => name.includes(".tmp"))).toEqual([]);
 	});
 
-	it("migrates only validated alias configuration and refuses an existing destination", async () => {
-		const directory = tempDir();
-		const source = path.join(directory, "legacy.json");
-		const destination = path.join(directory, "default.json");
-		fs.writeFileSync(source, JSON.stringify({ version: 1, profiles: { dad: { profileDirectory: "Profile 5", extensionsExpected: true } } }));
-		await migrateBrowserConfig(source, destination);
-		expect(JSON.parse(fs.readFileSync(destination, "utf8"))).toEqual({ version: 1, profiles: { dad: { profileDirectory: "Profile 5", extensionsExpected: true } } });
-		await expect(migrateBrowserConfig(source, destination)).rejects.toMatchObject({ code: "migration_destination_exists" });
-	});
 });
 
 describe("bounded scroll expressions", () => {

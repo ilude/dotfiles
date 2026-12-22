@@ -2,13 +2,12 @@ import type { Analysis, Decision, Evidence, ReviewResult, ToolRequest } from "./
 import { effectCandidate, type BrowserEffect } from "../browser-effect-contract.ts";
 import type { Context } from "./context.ts";
 
-/** Attach only concrete selected sinks. Browser controls are checked with actual
- * target/frame facts by the executor bus, not selector text at tool_call. */
+/** Attach contextual evidence to concrete outbound sinks. */
 export function contextualEffect(context: Context, request: ToolRequest, analysis: Analysis, rawInput: unknown): BrowserEffect | undefined {
   // A GET query and PowerShell -Body transmit too, even when the existing
   // shell parser labels the request metadata rather than upload.
   const outbound = analysis.effects.filter(e => e.kind === "network");
-  if (!outbound.length || request.tool === "browser_page" || request.tool === "browser_session") return;
+  if (!outbound.length) return;
   const payload = JSON.stringify(rawInput);
   const sources = context.privateSources(payload);
   const destination = outbound.flatMap(e => [...e.destinations, ...e.targets]).find(t => t.resolution === "static" && /^[a-z][a-z0-9+.-]*:\/\//i.test(t.path));

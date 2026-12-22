@@ -1,5 +1,3 @@
-import type { EventBus } from "@earendil-works/pi-coding-agent";
-
 /** Executor facts only. Never construct this projection by spreading tool arguments. */
 /** branchId is the captured active-tree anchor on start/tree switch, not the
  * moving leaf ID after each message. Generation invalidates that anchor's work.
@@ -67,7 +65,6 @@ export type BrowserPolicyEvidence = { identity: PolicyIdentity; requests: Truste
  * background Fetch decisions still receive the intercepted request's network deadline.
  * An allow result never replaces current identity/frame/control revalidation.
  */
-export type BrowserPolicyHandler = (effect: BrowserEffect, signal: AbortSignal) => Promise<BrowserPolicyDecision>;
 
 export function samePolicyIdentity(a: PolicyIdentity, b: PolicyIdentity): boolean {
   return a.sessionId === b.sessionId && a.branchId === b.branchId && a.generation === b.generation;
@@ -201,114 +198,4 @@ export function projectBrowserEffect(input: BrowserEffect, protectedValues: read
       ...(input.destination.resource === undefined ? {} : { resource: clean(input.destination.resource) }) } }),
     payload, expectedEffect: clean(input.expectedEffect),
   };
-}
-
-export const BROWSER_POLICY_CHANNEL = "damage-control:browser-effect:v1";
-const LOCAL_FILE_CHANNEL = `${BROWSER_POLICY_CHANNEL}:local-file`;
-export type BrowserLocalFileRequest = { identity: PolicyIdentity; nativePath: string };
-type LocalFileEnvelope = BrowserLocalFileRequest & { signal: AbortSignal; accept: (result: Promise<BrowserPolicyDecision>) => void };
-
-/** Trusted executor boundary for one exact native file read. This authorizes only;
- * it never reads contents. No model arguments or approval claims cross this API.
- */
-export async function requestBrowserLocalFilePolicy(bus: EventBus, identity: PolicyIdentity, nativePath: string, signal: AbortSignal): Promise<BrowserPolicyDecision> {
-  if (signal.aborted) return { outcome: "deny", reason: "Local file action canceled." };
-  const answers: Promise<BrowserPolicyDecision>[] = [];
-  bus.emit(LOCAL_FILE_CHANNEL, { identity: { ...identity }, nativePath, signal, accept: answer => answers.push(answer) } satisfies LocalFileEnvelope);
-  if (answers.length !== 1) {
-    for (const answer of answers) void answer.catch(() => {});
-    return { outcome: "ask", reason: "Filesystem policy owner is unavailable or ambiguous." };
-  }
-  return waitForPolicy(answers[0], signal);
-}
-type PolicyEnvelope = { effect: BrowserEffect; signal: AbortSignal; accept: (result: Promise<BrowserPolicyDecision>) => void };
-const IDENTITY_CHANNEL = `${BROWSER_POLICY_CHANNEL}:identity`;
-const OBSERVATION_CHANNEL = `${BROWSER_POLICY_CHANNEL}:observation`;
-type IdentityEnvelope = { accept: (identity: PolicyIdentity, signal?: AbortSignal) => void };
-
-/** Trusted local lifetime only. Raw values and pending work must not outlive
- * the sole current owner generation, including delivered queued input. */
-export function browserPolicyLease(bus: EventBus): { identity: PolicyIdentity; signal: AbortSignal } | undefined {
-  const leases: Array<{ identity: PolicyIdentity; signal: AbortSignal }> = [];
-  let owners = 0;
-  bus.emit(IDENTITY_CHANNEL, { accept: (identity: PolicyIdentity, signal?: AbortSignal) => {
-    owners++;
-    if (signal instanceof AbortSignal && !signal.aborted) leases.push({ identity: { ...identity }, signal });
-  } } satisfies IdentityEnvelope);
-  return owners === 1 && leases.length === 1 ? leases[0] : undefined;
-}
-
-export function browserPolicyIdentity(bus: EventBus): PolicyIdentity | undefined {
-  const identities: PolicyIdentity[] = [];
-  bus.emit(IDENTITY_CHANNEL, { accept: (identity: PolicyIdentity) => identities.push({ ...identity }) } satisfies IdentityEnvelope);
-  return identities.length === 1 ? identities[0] : undefined;
-}
-export function publishBrowserObservation(bus: EventBus, observation: BrowserObservation): void {
-  bus.emit(OBSERVATION_CHANNEL, projectBrowserObservation(observation));
-}
-function isPolicyEnvelope(value: unknown): value is PolicyEnvelope {
-  if (typeof value !== "object" || value === null || !("accept" in value) || typeof value.accept !== "function" || !("signal" in value) || !(value.signal instanceof AbortSignal) || !("effect" in value)) return false;
-  const e = value.effect;
-  return typeof e === "object" && e !== null && "identity" in e && "kind" in e && "target" in e && "payload" in e;
-}
-
-/** One owner per runtime bus. No imported mutable singleton. Bind on session start,
- * unsubscribe on shutdown; Context invalidation aborts its session-owned work.
- * The bus is a trusted extension boundary, not a model-callable authority API.
- * Consumers send effects/observations only; the owner builds trusted evidence.
- */
-export function bindBrowserPolicy(bus: EventBus, handler: BrowserPolicyHandler, owner: { identity: () => PolicyIdentity; signal: () => AbortSignal; observe: (observation: BrowserObservation) => void; localFile?: (request: BrowserLocalFileRequest, signal: AbortSignal) => Promise<BrowserPolicyDecision> }): () => void {
-  const stopIdentity = bus.on(IDENTITY_CHANNEL, (data: unknown) => {
-    if (typeof data === "object" && data !== null && "accept" in data && typeof data.accept === "function") data.accept(owner.identity(), owner.signal());
-  });
-  const stopObservation = bus.on(OBSERVATION_CHANNEL, (data: unknown) => {
-    if (isObservation(data)) owner.observe(projectBrowserObservation(data));
-  });
-  const stopPolicy = bus.on(BROWSER_POLICY_CHANNEL, (data: unknown) => {
-    // Payloads originate from requestBrowserPolicy in another trusted extension,
-    // not JSON or model arguments. Reject unrelated event-bus messages.
-    if (!isPolicyEnvelope(data)) return;
-    const signal = AbortSignal.any([data.signal, owner.signal()]);
-    data.accept(waitForPolicy(Promise.resolve().then(() => {
-      if (!samePolicyIdentity(data.effect.identity, owner.identity())) return { outcome: "deny", reason: "Session or branch changed; inspect this action again." } satisfies BrowserPolicyDecision;
-      return handler(data.effect, signal);
-    }).then(result => samePolicyIdentity(data.effect.identity, owner.identity()) ? result : { outcome: "deny", reason: "Session or branch changed; inspect this action again." }), signal));
-  });
-  const stopLocalFile = bus.on(LOCAL_FILE_CHANNEL, (data: unknown) => {
-    if (typeof data !== "object" || data === null || !("accept" in data) || typeof data.accept !== "function" || !("signal" in data) || !(data.signal instanceof AbortSignal) || !("nativePath" in data) || typeof data.nativePath !== "string" || !("identity" in data) || typeof data.identity !== "object" || data.identity === null) return;
-    const request = data as LocalFileEnvelope;
-    const signal = AbortSignal.any([request.signal, owner.signal()]);
-    const current = () => !signal.aborted && samePolicyIdentity(request.identity, owner.identity());
-    data.accept(waitForPolicy(Promise.resolve().then(() => {
-      if (!current()) return { outcome: "deny", reason: "Local file context expired." } satisfies BrowserPolicyDecision;
-      return owner.localFile?.({ identity: { ...request.identity }, nativePath: request.nativePath }, signal) ?? { outcome: "deny", reason: "Filesystem policy is unavailable." } satisfies BrowserPolicyDecision;
-    }).then((result): BrowserPolicyDecision => current() ? result : { outcome: "deny", reason: "Local file context expired." }), signal));
-  });
-  return () => { stopIdentity(); stopObservation(); stopPolicy(); stopLocalFile(); };
-}
-function isObservation(value: unknown): value is BrowserObservation {
-  return typeof value === "object" && value !== null && "trust" in value && value.trust === "untrusted" && "identity" in value && "origin" in value && typeof value.origin === "string" && "summary" in value && typeof value.summary === "string";
-}
-
-/** Pi's event bus does not await listeners. Acceptance must happen synchronously.
- * Missing/duplicate owners and errors stop only this action, not ordinary browsing.
- */
-export async function requestBrowserPolicy(bus: EventBus, effect: BrowserEffect, signal: AbortSignal): Promise<BrowserPolicyDecision> {
-  if (signal.aborted) return { outcome: "deny", reason: "Action canceled; inspect it again in the current session." };
-  const answers: Promise<BrowserPolicyDecision>[] = [];
-  bus.emit(BROWSER_POLICY_CHANNEL, { effect: projectBrowserEffect(effect), signal, accept: (answer: Promise<BrowserPolicyDecision>) => answers.push(answer) } satisfies PolicyEnvelope);
-  if (answers.length !== 1) {
-    for (const answer of answers) void answer.catch(() => {});
-    return { outcome: "ask", reason: "Browser policy owner is unavailable or ambiguous; retry after runtime setup." };
-  }
-  return waitForPolicy(answers[0], signal);
-}
-function waitForPolicy(answer: Promise<BrowserPolicyDecision>, signal: AbortSignal): Promise<BrowserPolicyDecision> {
-  return new Promise(resolve => {
-    const canceled = () => finish({ outcome: "deny", reason: "Action invalidated; inspect it again in the current session." });
-    const finish = (result: BrowserPolicyDecision) => { signal.removeEventListener("abort", canceled); resolve(result); };
-    signal.addEventListener("abort", canceled, { once: true });
-    if (signal.aborted) canceled();
-    void answer.then(result => finish(signal.aborted ? { outcome: "deny", reason: "Action invalidated; inspect it again in the current session." } : result), () => finish({ outcome: "ask", reason: "Policy review failed; ask about this specific action." }));
-  });
 }
