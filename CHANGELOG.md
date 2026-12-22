@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21: Pin Hatchery with opt-in host CPU selection
+
+- Hatchery (`db5d02b`) lets Proxmox target bindings opt in to `cpu: "host"`, keeps the `x86-64-v2-AES` default when omitted, persists the effective CPU per allocation, and accepts an optional `secondary-host` controller target.
+
 ## 2026-12-21: Skip Firecrawl when its shared allowance is exhausted
 
 - Automatic web fetch, page extraction and search routing ask the optional Onclave Firecrawl availability reader before trying Firecrawl. When Onclave reports the account matching the local key as exhausted, routing records `firecrawl:quota` and moves to the next backend. Explicit `backend: "firecrawl"` requests still go to Firecrawl, and a missing `ONCLAVE_API_BASE`, reader token, key, or a failed lookup leaves routing unchanged.
