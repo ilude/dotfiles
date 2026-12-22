@@ -116,8 +116,8 @@ merge_to_dotfiles() {
                 mkdir -p "$dest_path"
                 # Use cp with no-clobber where supported, or rsync-like behavior
                 if [[ -d "$src_path" ]]; then
-                    cp -rn "$src_path/." "$dest_path/" 2>/dev/null || \
-                    cp -r "$src_path/." "$dest_path/" 2>/dev/null
+                    cp -Rn "$src_path/." "$dest_path/" 2>/dev/null || \
+                    cp -R "$src_path/." "$dest_path/" 2>/dev/null
                 fi
                 echo "    Merged: $item/"
             else
