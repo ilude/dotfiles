@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23: Stop Pi falling back to Bedrock without AWS credentials
+
+- Pi's Bedrock provider reports itself available only when AWS credentials exist. Before, a personal machine whose OpenAI login was missing silently started on Bedrock. Work machines with an AWS profile are unchanged.
+
 ## 2026-12-23: Install on Debian 13
 
 - `home/.zprofile` keeps the PATH from `.zshenv` when Debian's `/etc/profile` resets it. Login shells, including SSH sessions, could not find anything in `~/.local/bin`.

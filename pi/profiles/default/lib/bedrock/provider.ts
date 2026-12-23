@@ -696,7 +696,15 @@ export function createBedrockModelProvider(
 				const configFile = (await env("AWS_CONFIG_FILE")) ?? "~/.aws/config";
 				if (await ctx.fileExists(configFile))
 					return { auth: {}, source: configFile };
-				return { auth: {}, source: "AWS credential chain" };
+				if (
+					(await env("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI")) ||
+					(await env("AWS_CONTAINER_CREDENTIALS_FULL_URI")) ||
+					(await env("AWS_WEB_IDENTITY_TOKEN_FILE"))
+				)
+					return { auth: {}, source: "AWS credential chain" };
+				// Without credentials Bedrock must look unavailable. Otherwise Pi
+				// falls back to it whenever the configured default is signed out.
+				return undefined;
 			},
 		},
 	};

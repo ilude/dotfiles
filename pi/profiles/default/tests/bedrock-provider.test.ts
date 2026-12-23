@@ -95,3 +95,15 @@ describe("Bedrock provider routing", () => {
 		expect(events.at(-1).error.errorMessage).toContain("No Bedrock route"); expect(adapter).not.toHaveBeenCalled();
 	});
 });
+
+it("is available only when AWS credentials exist", async () => {
+	const provider = createBedrockModelProvider();
+	const resolve = (vars: Record<string, string>, files: string[] = []) =>
+		provider.auth.apiKey!.resolve({ signal: new AbortController().signal,
+			ctx: { env: async (name: string) => vars[name], fileExists: async (path: string) => files.includes(path) },
+		} as never);
+	expect(await resolve({})).toBeUndefined();
+	expect(await resolve({ AWS_PROFILE: "work" })).toMatchObject({ source: "AWS_PROFILE" });
+	expect(await resolve({}, ["~/.aws/config"])).toMatchObject({ source: "~/.aws/config" });
+	expect(await resolve({ AWS_WEB_IDENTITY_TOKEN_FILE: "/token" })).toMatchObject({ source: "AWS credential chain" });
+});
