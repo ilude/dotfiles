@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import platform
 import re
 import subprocess
@@ -94,13 +95,22 @@ def install(destination: Path) -> Path:
     payload = fetch(f"{REPOSITORY}/releases/download/{tag}/{asset}")
     binary = binary_from_archive(payload, asset, executable)
     destination.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".fj-install-", dir=destination) as temporary:
-        staged = Path(temporary) / executable
-        staged.write_bytes(binary)
+    # Stage a sibling file, not a private temporary directory: on Windows, Python
+    # 3.13+ gives mkdtemp directories an owner-only ACL, which an elevated run
+    # assigns to Administrators and leaves the moved binary unreadable to the user.
+    descriptor, name = tempfile.mkstemp(
+        prefix=".fj-install-", suffix=target.suffix, dir=destination
+    )
+    staged = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(binary)
         staged.chmod(0o755)
         if installed_version(staged) != version:
             raise RuntimeError(f"Downloaded fj {tag} did not report the expected version")
         staged.replace(target)
+    finally:
+        staged.unlink(missing_ok=True)
     print(f"Installed fj {tag[1:]} at {target}")
     return target
 

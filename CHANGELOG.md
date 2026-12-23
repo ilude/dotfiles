@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22: Keep the Windows fj binary usable after elevated installs
+
+- `scripts/install-forgejo-cli.py` stages the download as a sibling file instead of a private temporary directory. On Windows, Python 3.13 and later give such directories an owner-only ACL. An elevated `install.ps1` run owned it as Administrators, so the moved `fj.exe` was unreadable and failed with "Access is denied" from a normal shell.
+
 ## 2026-12-22: Pin Onclave with signed agent protection on AMQP
 
 - Onclave (`c35094a`) refuses AMQP RPC registration or unregistration of an agent bound to a signing key. Only the agent's own key, over signed HTTPS, can change it. Agents registered without a key behave as before.
