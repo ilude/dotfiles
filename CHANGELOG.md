@@ -2,6 +2,7 @@
 
 ## 2026-12-23: Install on Debian 13
 
+- `home/.zprofile` keeps the PATH from `.zshenv` when Debian's `/etc/profile` resets it. Login shells, including SSH sessions, could not find anything in `~/.local/bin`.
 - `scripts/zsh-setup` installs `tealdeer` on Debian, because Debian 13 dropped the `tldr` package. The command is still `tldr`. Ubuntu is unchanged.
 - `scripts/install-bws.py` stages the binary beside its target. Debian 13 mounts `/tmp` as a separate filesystem, so moving it from there failed.
 

@@ -11,7 +11,12 @@ if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
 else
   # Linux: Source profile if it exists and hasn't been sourced
   if [[ -z "$_PROFILE_SOURCED" && -f /etc/profile ]]; then
+    # Debian's /etc/profile resets PATH, which .zshenv has already set. Keep ours first.
+    _zshenv_path=("${path[@]}")
     emulate sh -c 'source /etc/profile'
+    typeset -U path
+    path=("${_zshenv_path[@]}" "${path[@]}")
+    unset _zshenv_path
     export _PROFILE_SOURCED=1
   fi
 fi
