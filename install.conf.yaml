@@ -33,6 +33,9 @@
     ~/.codex/skills/catchup:
       path: pi/profiles/default/skills/catchup
       force: false
+    ~/.codex/skills/handoff:
+      path: pi/profiles/default/skills/handoff
+      force: false
     ~/.codex/skills/summarize:
       path: pi/profiles/default/skills/summarize
       force: false

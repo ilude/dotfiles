@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23: Restore private `/handoff` across T3 harnesses
+
+- Pi, Claude Code, and Antigravity expose `/handoff [next-session focus]`; Codex uses `$handoff`. The shared prompt saves a Markdown note for a fresh agent under `~/.dotfiles/private/handoffs/`, separate from the chat-only `/summarize`.
+
 ## 2026-12-23: Run fewer cross-platform GitHub Actions jobs
 
 - Automatic CI runs the full checks once on Ubuntu and adds targeted Windows checks for changes that affect Windows. Docs-only changes and unrelated submodule pins do not start CI. Automatic Pi checks use a known runtime version.
