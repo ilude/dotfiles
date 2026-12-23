@@ -26,8 +26,8 @@ OpenSSH Ed25519 key at `~/.ssh/id_ed25519`. The vault tools come from Core's
 `/mcp` endpoint, which owns their names and schemas for every harness. They
 appear once the session has connected.
 
-For scheduled routines, Telegram alerts or a one-shot Hermes request, see
-[Hermes routing](../skills/hermes/SKILL.md).
+To hand work to Hermes, Grok Bot or the home T3 server, see the
+[ask-agent skill](../skills/ask-agent/SKILL.md).
 
 ## Offline implementation checks
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23: Ask Hermes, Grok Bot or the home T3 server from any harness
+
+- `scripts/ask-agent.py hermes|grok|t3` sends a task and prints the answer. The `ask-agent` skill covers Pi, Claude, Codex and Antigravity, with one table of which agent fits which job. It needs the SSH aliases `hermes-home` and `t3-home`.
+- It replaces Pi's `ask_hermes` tool, which only worked in Pi and gave up after 120 seconds. `hermes.local.json` is no longer used.
+
 ## 2026-12-23: Stop Pi falling back to Bedrock without AWS credentials
 
 - Pi's Bedrock provider reports itself available only when AWS credentials exist. Before, a personal machine whose OpenAI login was missing silently started on Bedrock. Work machines with an AWS profile are unchanged.

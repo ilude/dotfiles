@@ -1,5 +1,6 @@
 {
   "include_only": [
+    "ask-agent",
     "bro",
     "catchup",
     "code-review",

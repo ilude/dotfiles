@@ -27,12 +27,9 @@ Every profile-owned extension command, plus commands from adapters explicitly in
 
 The command registry registers no model-facing tools and does not alter the active tool set. `/commit` captures its push choice from the command arguments and presents progress, ignore questions, errors, and results directly. Escape or session shutdown cancels waiting/running work; cleanup removes temporary status and input listeners. The existing ignore dialog shows the repository-relative candidate, reason, and proposed `.gitignore` rule. Answering resumes the same private task, with its active-work timer paused during the question. This command does not restrict ordinary shell permissions or introduce a slash-only authorization requirement for conversational Git requests.
 
-## Hermes handoff
+## Asking another agent
 
-Use `/skill:hermes` or ask Pi/T3 to send a prompt to Hermes. The deferred
-`ask_hermes` tool uses the existing SSH login and returns the reply in this
-thread. See the [Hermes skill](../skills/hermes/SKILL.md) for machine-local setup
-and limits.
+Ask Pi to send a task to Hermes, Grok Bot or the home T3 server. The [ask-agent skill](../skills/ask-agent/SKILL.md) says who fits which job and runs `scripts/ask-agent.py`, which prints the answer.
 
 ## Subagent model selection
 

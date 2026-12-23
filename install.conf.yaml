@@ -27,6 +27,9 @@
 - link:
     ~/.claude: claude
     ~/.codex/AGENTS.md: config/codex/AGENTS.md
+    ~/.codex/skills/ask-agent:
+      path: pi/profiles/default/skills/ask-agent
+      force: false
     ~/.codex/skills/bro:
       path: pi/profiles/default/skills/bro
       force: false
