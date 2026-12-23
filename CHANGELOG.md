@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22: Pin Onclave with signed agent protection on AMQP
+
+- Onclave (`c35094a`) refuses AMQP RPC registration or unregistration of an agent bound to a signing key. Only the agent's own key, over signed HTTPS, can change it. Agents registered without a key behave as before.
+
 ## 2026-12-22: Share prompt-only commands across harnesses
 
 - Pi, Claude Code, and Antigravity expose `/bro`, `/catchup`, and `/summarize`. Codex exposes the same workflows as `$bro`, `$catchup`, and `$summarize`, because T3 discovers custom skills but not custom Codex slash commands. Built-in commands and harness-specific workflows are unchanged.
