@@ -17,7 +17,7 @@ import { writeFileSync } from 'node:fs';
 export default async function(pi) {
   const tools = [], commands = [], hooks = [];
   const wrapped = new Proxy(pi, { get(target, key) {
-    if (key === 'registerTool') return spec => { tools.push({ name: spec.name, guidance: spec.promptGuidelines }); target.registerTool(spec); };
+    if (key === 'registerTool') return spec => { tools.push({ name: spec.name }); target.registerTool(spec); };
     if (key === 'registerCommand') return (name, spec) => { commands.push(name); target.registerCommand(name, spec); };
     if (key === 'on') return (event, handler) => { hooks.push(event); target.on(event, handler); };
     return target[key];
@@ -32,6 +32,7 @@ export default async function(pi) {
   const env = { ...process.env, PI_CODING_AGENT_DIR: path.join(scratch, "empty-profile") };
   delete env.PI_SUBAGENT_RUN_ID; delete env.PI_SUBAGENT_TREE_RUN_ID;
   delete env.BITWARDEN_ACCESS_KEY; delete env.ONCLAVE_API_BASE;
+  env.ONCLAVE_HERMES_READ_KEY_FILE = path.join(scratch, "absent");
   const cli = path.resolve(path.dirname(manifestPath), manifest.bin.pi);
   const output = await promisify(execFile)(process.execPath, [cli, "--offline", "--no-session", "-e", fixture, "--list-models"], {
     cwd: scratch, env, timeout: 20_000, maxBuffer: 2_000_000,
@@ -41,13 +42,10 @@ export default async function(pi) {
   catch { throw new Error(`Loader did not finish: ${output.stdout}\n${output.stderr}`); }
   assert(!result.error, JSON.stringify(result));
   assert.deepEqual(result.tools.map(tool => tool.name).sort(), [
-    "onclave_instances", "onclave_message", "onclave_vault_content", "onclave_vault_ingest",
-    "onclave_vault_jobs", "onclave_vault_search",
+    "onclave_analytics", "onclave_archive", "onclave_improvement",
   ]);
   assert.deepEqual(result.commands, ["onclave"]);
   assert(result.hooks.includes("session_start"));
   assert(result.hooks.includes("session_shutdown"));
-  assert(result.tools.filter(tool => ["onclave_instances", "onclave_message"].includes(tool.name))
-    .every(tool => tool.guidance.some(line => line.includes("orchestrator"))));
   console.log(`Pi ${manifest.version}: shared Onclave adapter registered through the default loader (offline).`);
 } finally { await rm(scratch, { recursive: true, force: true }); }

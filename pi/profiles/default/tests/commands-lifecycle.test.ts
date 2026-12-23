@@ -242,7 +242,7 @@ describe("profile command lifecycle", () => {
 
 	it("preserves /bro and additive /yt activation without registering commit tools", async () => {
 		const f = fixture();
-		const vaultTools = ["onclave_vault_search", "onclave_vault_content", "onclave_vault_ingest", "onclave_vault_jobs"];
+		const vaultTools = ["onclave_vault_search", "onclave_vault_list", "onclave_vault_content", "onclave_vault_transcript", "onclave_vault_ingest", "onclave_vault_job_status"];
 		promptTemplateCommands(f.pi);
 		f.pi.setActiveTools([...f.active(), ...vaultTools]);
 		await f.commands.get("yt-local")!.handler("fixture-video", f.ctx);

@@ -186,7 +186,7 @@ it("renders the scheduler status in the actual footer alongside provider usage a
   statuses.set("subagents", "agents: 2 running");
   statuses.set("schedule", "sched@ 9:00am");
   statuses.set("tps", "~42 tok/s | first 1.2s | ~84 tok / 2.0s streaming");
-  statuses.set("onclave-v2", "Onclave[4]: pi-01a082");
+  statuses.set("onclave", "Onclave: retrying");
   statuses.set("codex", "codex: 5h 25% | wk 75%");
   statuses.set("bedrock", "bedrock: $0.00");
   const subprocessCountAfterInstall = spawnSyncMock.mock.calls.length;
@@ -197,7 +197,7 @@ it("renders the scheduler status in the actual footer alongside provider usage a
   expect(lines[0]).toContain("codex: 5h 25%");
   expect(lines[1]).toContain("~42 tok/s | first 1.2s");
   expect(lines[1]).toContain("sched@");
-  expect(lines[1]).toMatch(/^Onclave\[4\]: pi-01a082 \| agents: 2 running \| sched@/);
+  expect(lines[1]).toMatch(/^Onclave: retrying \| agents: 2 running \| sched@/);
   expect(lines[1]).toContain("bedrock:");
   statuses.set("unicode", "状态 🟢");
   for (const width of [1, 10, 30, 80, 160]) {
@@ -205,7 +205,7 @@ it("renders the scheduler status in the actual footer alongside provider usage a
   }
   expect(footer!.render(160).join("\n")).toContain("sched@ 9:00am");
   expect(footer!.render(160).join("\n")).toContain("bedrock:");
-  expect(footer!.render(30)[1]).toContain("Onclave[4]: pi-01a082");
+  expect(footer!.render(30)[1]).toContain("Onclave: retrying");
   const quota = formatQuota({ rate_limit: { primary_window: { limit_window_seconds: 604800, used_percent: 2 } } });
   statuses.set("codex", quota);
   const weeklyFooter = footer!.render(160);

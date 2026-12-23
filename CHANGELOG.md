@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23: Share the Onclave vault through one MCP endpoint
+
+- Onclave Core serves the vault tools at `/mcp`, so every harness can use one URL and token instead of its own copy. Pi's `/yt` uses it, waits for the job outside the model, and starts one turn with the result. Pending jobs resume after a reload. Pi needs the BWS record `ONCLAVE_VAULT_MCP_TOKEN`.
+- Pi no longer registers with Onclave or exchanges messages between sessions: `onclave_instances` and `onclave_message` are gone. T3 threads are the way to hand work between agents. The archive, analytics and improvement tools keep working without that connection.
+
 ## 2026-12-23: Put `/handoff` output in chat
 
 - `/handoff` (or `$handoff` in Codex) now returns a copyable brief for the next agent instead of writing a private Markdown file. It uses the evidence already in the conversation without shell commands or new research.
