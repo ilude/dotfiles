@@ -171,13 +171,13 @@ Restart idle T3 to apply desktop preferences, refresh Pi in **Settings > Provide
 and start a new thread. Setup does not restart processes, authenticate providers,
 verify the UI, or enable remote access.
 
-## Private session handoff
+## Session handoff
 
 Use `/handoff [next-session focus]` in Pi, Claude Code, or Antigravity. In Codex,
 select `$handoff` and optionally add a focus; T3 discovers Codex skills, not
-custom Codex slash commands. The command saves a Markdown handoff under
-`~/.dotfiles/private/handoffs/` on the provider host without changing threads.
-`/summarize` returns a summary in chat instead.
+custom Codex slash commands. The command returns a Markdown brief in chat that
+you can paste into a fresh session. It doesn't write a file or change threads.
+Use `/summarize` for a shorter recap.
 
 ## Machine-local scheduled prompts
 

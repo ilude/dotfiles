@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23: Put `/handoff` output in chat
+
+- `/handoff` (or `$handoff` in Codex) now returns a copyable brief for the next agent instead of writing a private Markdown file. It uses the evidence already in the conversation without shell commands or new research.
+
 ## 2026-12-23: Restore private `/handoff` across T3 harnesses
 
 - Pi, Claude Code, and Antigravity expose `/handoff [next-session focus]`; Codex uses `$handoff`. The shared prompt saves a Markdown note for a fresh agent under `~/.dotfiles/private/handoffs/`, separate from the chat-only `/summarize`.

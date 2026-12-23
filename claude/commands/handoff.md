@@ -1,5 +1,5 @@
 ---
-description: Save a private handoff for a fresh agent
+description: Return a copyable handoff brief in chat
 argument-hint: "[next-session focus]"
 ---
 
