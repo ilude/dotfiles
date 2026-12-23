@@ -2,8 +2,8 @@
 
 ## 2026-12-23: Run fewer cross-platform GitHub Actions jobs
 
-- Automatic CI runs the full checks once on Ubuntu and adds only targeted macOS or Windows checks for changes that affect those platforms. Docs-only changes and unrelated submodule pins do not start CI. Automatic Pi checks use a known runtime version; manually dispatch **Shell Tests** to run the full matrix against the latest release or the same baseline.
-- The macOS lane uses a macOS 15 Intel runner to keep testing the system Bash after repeated ARM runner acquisition failures. It checks shell portability, not Apple Silicon binaries.
+- Automatic CI runs the full checks once on Ubuntu and adds targeted Windows checks for changes that affect Windows. Docs-only changes and unrelated submodule pins do not start CI. Automatic Pi checks use a known runtime version.
+- Manually dispatch **Shell Tests** for the full matrix against the latest Pi release or the same baseline. macOS runs manually only and can be omitted from those runs: GitHub repeatedly failed to assign either ARM or Intel runners. The macOS job still checks the system Bash when a runner is available.
 
 ## 2026-12-22: Keep the Windows fj binary usable after elevated installs
 

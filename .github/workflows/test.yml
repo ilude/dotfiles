@@ -10,6 +10,10 @@ env:
 on:
   workflow_dispatch:
     inputs:
+      include-macos:
+        description: Include the macOS checks in this manual run
+        type: boolean
+        default: true
       latest-pi:
         description: Test the latest released Pi instead of the automatic CI baseline
         type: boolean
@@ -46,33 +50,26 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          INCLUDE_MACOS: ${{ inputs.include-macos }}
         run: |
-          if [[ "$EVENT" == workflow_dispatch || "$BASE" =~ ^0+$ ]]; then
-            echo 'os=["ubuntu-latest","macos-15-intel","windows-latest"]' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BASE"
-          fi
-          git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/changed-paths"
-          mac='' windows=''
-          while IFS= read -r -d '' path; do
-            case "$path" in
-              .github/workflows/*|.gitattributes|.gitmodules|Makefile|dotbot|install.conf.yaml|pyproject.toml|uv.*|test/conftest.py)
-                mac=1; windows=1 ;;
-            esac
-            case "$path" in
-              Brewfile|install|install.d/*|home/*|zsh/*|scripts/claude-*-setup|scripts/pi-*|scripts/zsh-*|scripts/git-ssh-setup|test/test_pi_launcher.py|test/test_idempotency.py|test/test_config_patterns.py)
-                mac=1 ;;
-            esac
-            case "$path" in
-              install.ps1|install.d/*|powershell/*|winget/*|wsl/*|pi/profiles/default/*|scripts/*.ps1|scripts/winget-shims/*|scripts/pi-*|scripts/t3-pi.mjs|scripts/install-*.py|test/*.tests.ps1|test/test_install_*.py|test/test_pi_*.py|test/test_powershell_profile.py|test/test_wsl_install.py)
-                windows=1 ;;
-            esac
-          done < "$RUNNER_TEMP/changed-paths"
           os='["ubuntu-latest"'
-          if [[ "$mac" ]]; then os+=',"macos-15-intel"'; fi
-          if [[ "$windows" ]]; then os+=',"windows-latest"'; fi
+          if [[ "$EVENT" == workflow_dispatch || "$BASE" =~ ^0+$ ]]; then
+            os+=',"windows-latest"'
+            if [[ "$EVENT" == workflow_dispatch && "$INCLUDE_MACOS" == true ]]; then
+              os+=',"macos-15-intel"'
+            fi
+          else
+            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$BASE"
+            fi
+            git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/changed-paths"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                .github/workflows/*|.gitattributes|.gitmodules|Makefile|dotbot|install.conf.yaml|pyproject.toml|uv.*|test/conftest.py|install.ps1|install.d/*|powershell/*|winget/*|wsl/*|pi/profiles/default/*|scripts/*.ps1|scripts/winget-shims/*|scripts/pi-*|scripts/t3-pi.mjs|scripts/install-*.py|test/*.tests.ps1|test/test_install_*.py|test/test_pi_*.py|test/test_powershell_profile.py|test/test_wsl_install.py)
+                  os+=',"windows-latest"'; break ;;
+              esac
+            done < "$RUNNER_TEMP/changed-paths"
+          fi
           printf 'os=%s]\n' "$os" >> "$GITHUB_OUTPUT"
 
   check:
@@ -98,8 +95,8 @@ jobs:
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
-      - name: Install dependencies (macOS full run)
-        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
         run: brew install shellcheck
       - name: Install zsh (Windows full run)
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
@@ -114,20 +111,18 @@ jobs:
           $zsh = Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'usr\bin\zsh.exe'
           "ZSH_EXECUTABLE=$zsh" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Run portable checks (Linux and macOS full run)
-        if: runner.os == 'Linux' || (runner.os == 'macOS' && github.event_name == 'workflow_dispatch')
+      - name: Run portable checks (Linux and macOS)
+        if: runner.os != 'Windows'
         shell: bash
-        run: make check-ci
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            export PATH="/bin:$PATH"
+          fi
+          make check-ci
       - name: Run portable tests (Windows full run)
         if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         shell: bash
         run: uv run pytest test/ claude/hooks/*/tests/ -m "not zsh" -v --tb=short
-      - name: Run launcher and installer checks (macOS)
-        if: runner.os == 'macOS' && github.event_name != 'workflow_dispatch'
-        shell: bash
-        run: |
-          /bin/bash --version
-          PATH="/bin:/usr/bin:$PATH" uv run pytest test/test_pi_launcher.py test/test_idempotency.py -v --tb=short
       - name: Run launcher and installer checks (Windows)
         if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
         shell: bash
