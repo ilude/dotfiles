@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23: Run fewer cross-platform GitHub Actions jobs
+
+- Automatic CI runs the full checks once on Ubuntu and adds only targeted macOS or Windows checks for changes that affect those platforms. Docs-only changes and unrelated submodule pins do not start CI. Automatic Pi checks use a known runtime version; manually dispatch **Shell Tests** to run the full matrix against the latest release or the same baseline.
+- The macOS lane uses a macOS 15 Intel runner to keep testing the system Bash after repeated ARM runner acquisition failures. It checks shell portability, not Apple Silicon binaries.
+
 ## 2026-12-22: Keep the Windows fj binary usable after elevated installs
 
 - `scripts/install-forgejo-cli.py` stages the download as a sibling file instead of a private temporary directory. On Windows, Python 3.13 and later give such directories an owner-only ACL. An elevated `install.ps1` run owned it as Administrators, so the moved `fj.exe` was unreadable and failed with "Access is denied" from a normal shell.

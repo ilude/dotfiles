@@ -1,103 +1,154 @@
 name: Shell Tests
 
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PI_CI_VERSION: '1.11.0'
 
 on:
   workflow_dispatch:
+    inputs:
+      latest-pi:
+        description: Test the latest released Pi instead of the automatic CI baseline
+        type: boolean
+        default: true
   push:
     branches: [main]
+    paths-ignore: &non_test_paths
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'docs/**'
+      - 'pi/profiles/default/docs/**'
+      - 'pi/profiles/legacy/**'
+      - 'modules/hatchery'
+      - 'modules/homelab-infra'
+      - 'modules/story-workshop'
+      - 'modules/t3-extension-status-dev'
   pull_request:
     branches: [main]
+    paths-ignore: *non_test_paths
 
 jobs:
-  test:
+  platforms:
+    runs-on: ubuntu-latest
+    outputs:
+      os: ${{ steps.select.outputs.os }}
+    steps:
+      - uses: actions/checkout@v6
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 2
+      - name: Select platforms
+        id: select
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch || "$BASE" =~ ^0+$ ]]; then
+            echo 'os=["ubuntu-latest","macos-15-intel","windows-latest"]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+          fi
+          git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/changed-paths"
+          mac='' windows=''
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              .github/workflows/*|.gitattributes|.gitmodules|Makefile|dotbot|install.conf.yaml|pyproject.toml|uv.*|test/conftest.py)
+                mac=1; windows=1 ;;
+            esac
+            case "$path" in
+              Brewfile|install|install.d/*|home/*|zsh/*|scripts/claude-*-setup|scripts/pi-*|scripts/zsh-*|scripts/git-ssh-setup|test/test_pi_launcher.py|test/test_idempotency.py|test/test_config_patterns.py)
+                mac=1 ;;
+            esac
+            case "$path" in
+              install.ps1|install.d/*|powershell/*|winget/*|wsl/*|pi/profiles/default/*|scripts/*.ps1|scripts/winget-shims/*|scripts/pi-*|scripts/t3-pi.mjs|scripts/install-*.py|test/*.tests.ps1|test/test_install_*.py|test/test_pi_*.py|test/test_powershell_profile.py|test/test_wsl_install.py)
+                windows=1 ;;
+            esac
+          done < "$RUNNER_TEMP/changed-paths"
+          os='["ubuntu-latest"'
+          if [[ "$mac" ]]; then os+=',"macos-15-intel"'; fi
+          if [[ "$windows" ]]; then os+=',"windows-latest"'; fi
+          printf 'os=%s]\n' "$os" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: platforms
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.platforms.outputs.os) }}
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Init submodules
+      - uses: actions/checkout@v6
+      - name: Init Dotbot
         run: git submodule update --init dotbot
-
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25.9.0
       - name: Install uv
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: false
           python-version: '3.14'
 
-      - name: Install zsh (Windows)
-        if: runner.os == 'Windows'
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
+      - name: Install dependencies (macOS full run)
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'
+        run: brew install shellcheck
+      - name: Install zsh (Windows full run)
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         id: msys2
         uses: msys2/setup-msys2@v2.32.0
         with:
           install: zsh
-
-      - name: Export zsh executable (Windows)
-        if: runner.os == 'Windows'
+      - name: Export zsh executable (Windows full run)
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $zsh = Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'usr\bin\zsh.exe'
           "ZSH_EXECUTABLE=$zsh" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Bootstrap CI contract
+      - name: Run portable checks (Linux and macOS full run)
+        if: runner.os == 'Linux' || (runner.os == 'macOS' && github.event_name == 'workflow_dispatch')
         shell: bash
-        run: scripts/ci-bootstrap base
-
-      - name: Install dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y shellcheck zsh
-
-      - name: Install dependencies (macOS)
-        if: runner.os == 'macOS'
-        run: brew install shellcheck
-
-      - name: Verify zsh dependency
-        shell: bash
-        run: '"${ZSH_EXECUTABLE:-zsh}" --version'
-
-      - name: Run checks (Linux/macOS)
-        if: runner.os != 'Windows'
         run: make check-ci
-
-      - name: Run portable tests (Windows)
-        if: runner.os == 'Windows'
+      - name: Run portable tests (Windows full run)
+        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
         shell: bash
         run: uv run pytest test/ claude/hooks/*/tests/ -m "not zsh" -v --tb=short
-
+      - name: Run launcher and installer checks (macOS)
+        if: runner.os == 'macOS' && github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: |
+          /bin/bash --version
+          PATH="/bin:/usr/bin:$PATH" uv run pytest test/test_pi_launcher.py test/test_idempotency.py -v --tb=short
+      - name: Run launcher and installer checks (Windows)
+        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: uv run pytest test/test_pi_launcher.py test/test_powershell_profile.py test/test_install_forgejo_cli.py test/test_install_unattended.py -v --tb=short
       - name: Run zsh runtime contracts
+        if: runner.os != 'Windows' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: uv run pytest test/ -m zsh -v --tb=short
 
-  pi-default:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
       - name: Prepare isolated Pi home
+        if: runner.os != 'macOS'
         shell: bash
         env:
           PI_CI_HOME: ${{ runner.temp }}/pi-ci-home
         run: |
           mkdir -p "$PI_CI_HOME"
           printf '%s\n' "HOME=$PI_CI_HOME" "USERPROFILE=$PI_CI_HOME" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25.9.0
       - uses: pnpm/action-setup@v5
+        if: runner.os != 'macOS'
         with:
           version: 11.23.0
-      - uses: astral-sh/setup-uv@v8.1.0
-        with:
-          enable-cache: false
-          python-version: '3.14'
       - name: Run Windows installer maintenance tests
         if: runner.os == 'Windows'
         shell: pwsh
@@ -107,15 +158,18 @@ jobs:
           $config.Run.Path = 'test/install-maintenance.tests.ps1'
           $config.Run.Exit = $true
           Invoke-Pester -Configuration $config
-      - name: Install current Pi runtime
+      - name: Install Pi runtime
+        if: runner.os != 'macOS'
         shell: bash
+        env:
+          TEST_LATEST_PI: ${{ inputs.latest-pi }}
         run: |
           set -euo pipefail
-          mkdir -p "$HOME"
-          export PNPM_HOME="$HOME/pnpm"
+          PNPM_HOME="$HOME/pnpm"
           if command -v cygpath >/dev/null 2>&1; then
-            export PNPM_HOME=$(cygpath -m "$PNPM_HOME")
+            PNPM_HOME=$(cygpath -m "$PNPM_HOME")
           fi
+          export PNPM_HOME
           export npm_config_global_dir="$PNPM_HOME/global"
           # pnpm 11 places global executables in PNPM_HOME/bin.
           pnpm_bin="$PNPM_HOME/bin"
@@ -127,23 +181,25 @@ jobs:
           export PATH="$shell_bin:$PATH"
           printf '%s\n' "PNPM_HOME=$PNPM_HOME" "npm_config_global_dir=$npm_config_global_dir" >> "$GITHUB_ENV"
           printf '%s\n' "$pnpm_bin" >> "$GITHUB_PATH"
-          pi_version=latest
-          if resolved_pi_version=$(uv run python scripts/get_latest_agent_version.py pi); then
-            pi_version="$resolved_pi_version"
-          else
-            echo "Warning: could not resolve the latest Pi GitHub release; using the npm latest tag"
+          pi_version="$PI_CI_VERSION"
+          if [[ "$TEST_LATEST_PI" == true ]]; then
+            pi_version=$(uv run python scripts/get_latest_agent_version.py pi)
           fi
           pnpm --config.minimumReleaseAge=720 add -g --allow-build=koffi --allow-build=protobufjs "@earendil-works/pi-coding-agent@$pi_version"
           command -v pi
           pi --version
       - name: Install default Pi profile (includes offline smoke)
+        if: runner.os != 'macOS'
         shell: bash
         run: bash scripts/pi-default-setup
       - name: Test installed Pi setup
+        if: runner.os != 'macOS'
         shell: bash
         run: uv run pytest test/test_pi_setup_smoke.py
       - uses: oven-sh/setup-bun@v2
+        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
       - name: Test Claude Damage Control adapter
+        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
         shell: bash
         run: bun test claude/hooks/damage-control/pi-adapter.test.ts
       - name: Prepare Windows profile test environment
@@ -156,8 +212,13 @@ jobs:
           # Exercise PowerShell's normal profile loading without invoking Claude.
           New-Item -ItemType Directory -Force (Split-Path $PROFILE.CurrentUserCurrentHost) | Out-Null
           Set-Content -LiteralPath $PROFILE.CurrentUserCurrentHost -Value 'function ccyl { throw "Fixture only" }'
-      - name: Verify default profile
+      - name: Verify default profile (full suite)
+        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
         shell: bash
         run: |
           pnpm --dir pi/profiles/default run typecheck
           pnpm --dir pi/profiles/default test
+      - name: Verify Windows Pi process and path contracts
+        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
+        shell: bash
+        run: pnpm --dir pi/profiles/default test closeout-successor-lifetime.test.ts herdr-command.test.ts path-identity.test.ts plan-integration/closeout.test.ts

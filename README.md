@@ -374,6 +374,12 @@ make test-docker   # Run portable tests in Ubuntu 24.04
 make test-quick    # Run core tests only
 ```
 
+GitHub Actions runs the full Ubuntu checks on relevant changes and launches
+focused macOS and Windows checks only for paths that affect those platforms.
+In Actions, manually run **Shell Tests** for the full matrix. It tests the latest
+released Pi by default; uncheck **latest-pi** to use the automatic CI baseline
+set in `.github/workflows/test.yml`.
+
 ### Default Pi validation
 
 Install and link the default profile's dependencies, then check runtime readiness,
