@@ -27,6 +27,15 @@
 - link:
     ~/.claude: claude
     ~/.codex/AGENTS.md: config/codex/AGENTS.md
+    ~/.codex/skills/bro:
+      path: pi/profiles/default/skills/bro
+      force: false
+    ~/.codex/skills/catchup:
+      path: pi/profiles/default/skills/catchup
+      force: false
+    ~/.codex/skills/summarize:
+      path: pi/profiles/default/skills/summarize
+      force: false
 
 # Oh My Posh config (works on both platforms)
 - link:

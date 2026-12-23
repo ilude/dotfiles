@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22: Share prompt-only commands across harnesses
+
+- Pi, Claude Code, and Antigravity expose `/bro`, `/catchup`, and `/summarize`. Codex exposes the same workflows as `$bro`, `$catchup`, and `$summarize`, because T3 discovers custom skills but not custom Codex slash commands. Built-in commands and harness-specific workflows are unchanged.
+
+## 2026-12-22: Add native `/catchup` to Claude Code and Antigravity
+
+- Claude Code loads a custom command and Antigravity loads a curated skill as `/catchup`. Both give a read-only briefing on the current thread, PR status, and next step, without a T3 fork or a provider switch.
+
 ## 2026-12-22: Restore cross-platform GitHub Actions checks
 
 - Enable manual runs of the shell and default Pi matrices. CI uses Python 3.14 wheels, adds pnpm 11's actual global executable directory to PATH, and runs the Windows installer maintenance suite with runner-provided Pester. Python lint leaves the archived Pi profile untouched. The default profile checks run in public checkouts without requiring the private Onclave submodule for Firecrawl routing. The Windows Pi job gives Git and Node the same temporary directory spelling and provides a PowerShell profile fixture so the shell startup test does not depend on workstation state.

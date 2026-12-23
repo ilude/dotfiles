@@ -1,11 +1,14 @@
 {
   "include_only": [
+    "bro",
+    "catchup",
     "code-review",
     "git-workflow",
     "modern-web-guidance",
     "prompting",
     "repo-setup",
     "skill-creation",
+    "summarize",
     "testing"
   ]
 }
