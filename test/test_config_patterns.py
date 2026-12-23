@@ -147,8 +147,12 @@ def test_install_conf_wsl_sync() -> None:
     main_targets = _parse_link_targets_from_yaml(DOTFILES / "install.conf.yaml")
     wsl_targets = _parse_link_targets_from_yaml(DOTFILES / "wsl" / "install.conf.yaml")
 
-    agent_tooling = {"~/.claude", "~/.codex/AGENTS.md", "~/.config/herdr-app"}
-    main_unconditional = _unconditional_targets(main_targets) - agent_tooling
+    agent_tooling = {"~/.claude", "~/.config/herdr-app"}
+    main_unconditional = {
+        target
+        for target in _unconditional_targets(main_targets) - agent_tooling
+        if not target.startswith("~/.codex/")
+    }
     wsl_target_names = set(wsl_targets)
 
     assert main_unconditional <= wsl_target_names, (

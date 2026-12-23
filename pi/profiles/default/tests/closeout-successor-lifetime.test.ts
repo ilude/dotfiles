@@ -37,8 +37,9 @@ afterEach(async () => {
 });
 
 async function fixture(mode: "successor" | "ordinary") {
-  const cwd = directory(), input = join(cwd, "spec.json"), hostFile = join(cwd, "host.json"), appFile = join(cwd, "app.json");
-  writeFileSync(input, JSON.stringify(spec(cwd)));
+  const state = directory(), input = join(state, "spec.json"), hostFile = join(state, "host.json"), appFile = join(state, "app.json");
+  // A detached Windows console can hold its working directory open after the Node processes exit.
+  writeFileSync(input, JSON.stringify(spec(fixtures)));
   const env: NodeJS.ProcessEnv = { ...process.env };
   // These process fixtures have no Herdr pane. Inherited live identities would
   // let the ordinary host's genuine parent-loss cleanup retire the test runner.

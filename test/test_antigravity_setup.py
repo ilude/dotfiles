@@ -253,19 +253,7 @@ def test_defaults_use_curated_skills_from_script_checkout(setup):
     )
     assert result.returncode == 0, result.stderr
     config = setup.user_home / ".gemini/config/skills.json"
+    allowlist = json.loads((ROOT / "config/antigravity/pi-skills.json").read_text(encoding="utf-8"))
     assert json.loads(config.read_text(encoding="utf-8")) == {
-        "entries": [
-            {
-                "path": str(ROOT / SKILLS_DIR),
-                "include_only": [
-                    "code-review",
-                    "git-workflow",
-                    "modern-web-guidance",
-                    "prompting",
-                    "repo-setup",
-                    "skill-creation",
-                    "testing",
-                ],
-            }
-        ],
+        "entries": [{"path": str(ROOT / SKILLS_DIR), "include_only": allowlist["include_only"]}]
     }
