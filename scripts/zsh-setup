@@ -93,7 +93,8 @@ install_packages() {
     source /etc/os-release
     case $ID in
       debian|ubuntu|mint)
-        PACKAGES+=(tldr)
+        # Debian 13 dropped tldr; tealdeer provides the same command.
+        if [[ "$ID" == "debian" ]]; then PACKAGES+=(tealdeer); else PACKAGES+=(tldr); fi
         # Use --no-install-recommends and disable suggests to avoid extra packages
         COMMAND="apt-get install -y --no-install-recommends -o APT::Install-Suggests=false"
         $SUDO apt-get update || return 1

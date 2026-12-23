@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23: Install on Debian 13
+
+- `scripts/zsh-setup` installs `tealdeer` on Debian, because Debian 13 dropped the `tldr` package. The command is still `tldr`. Ubuntu is unchanged.
+- `scripts/install-bws.py` stages the binary beside its target. Debian 13 mounts `/tmp` as a separate filesystem, so moving it from there failed.
+
 ## 2026-12-23: Share the Onclave vault through one MCP endpoint
 
 - Onclave Core serves the vault tools at `/mcp`, so every harness can use one URL and token instead of its own copy. Pi's `/yt` uses it, waits for the job outside the model, and starts one turn with the result. Pending jobs resume after a reload. Pi needs the BWS record `ONCLAVE_VAULT_MCP_TOKEN`.

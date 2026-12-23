@@ -8,7 +8,6 @@ import hashlib
 import os
 import platform
 import shutil
-import stat
 import subprocess
 import tempfile
 import urllib.request
@@ -108,11 +107,21 @@ def install(target_dir: Path, force: bool = False) -> Path:
             )
             if member is None:
                 raise RuntimeError("BWS archive does not contain the expected executable")
-            extracted = Path(temporary) / executable
-            extracted.write_bytes(bundle.read(member))
-        extracted.chmod(extracted.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        target_dir.mkdir(parents=True, exist_ok=True)
-        os.replace(extracted, target)
+            binary = bundle.read(member)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    # Stage beside the target: the temporary directory can be another filesystem,
+    # such as Debian 13's tmpfs /tmp, and a rename cannot cross filesystems.
+    descriptor, name = tempfile.mkstemp(
+        prefix=".bws-install-", suffix=target.suffix, dir=target_dir
+    )
+    staged = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(binary)
+        staged.chmod(0o755)
+        staged.replace(target)
+    finally:
+        staged.unlink(missing_ok=True)
     verify_installed(target)
     print(f"bws {VERSION}: installed to {target}")
     return target
