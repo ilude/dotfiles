@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24: Retry YouTube's transient bot check
+
+- Onclave retries the YouTube player request when it asks the client to confirm it is not a bot, within the existing 25-second transcript deadline. Private-video and age-verification requirements are not retried.
+
 ## 2026-12-23: Use `/yt` from every harness
 
 - Claude Code has `/yt` and Codex has `$yt`. Both follow the shared instructions in `modules/onclave/skills/yt`, which Antigravity already uses. They need the `onclave-vault` MCP server, which T3 supplies. Pi keeps its own `/yt`, which reports the result by itself.
