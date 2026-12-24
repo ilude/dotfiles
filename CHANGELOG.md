@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24: Verify Hatchery dispatcher activation separately
+
+- The homelab skill names the jobs service and checks its running release against the release selected by controller bootstrap. Bootstrap alone does not activate the dispatcher, and the skill does not authorize a restart or starting an inactive service.
+
 ## 2026-12-24: Retry YouTube's transient bot check
 
 - Onclave retries the YouTube player request when it asks the client to confirm it is not a bot, within the existing 25-second transcript deadline. Private-video and age-verification requirements are not retried.
