@@ -3,7 +3,7 @@
 These entries are loaded from `~/.claude/commands/`. Longer instructions live in `~/.dotfiles/claude/shared/`.
 
 - Planning and implementation: `/idea`, `/prd`, `/plan-it`, `/plan-with-team`, `/review-it`, `/do-it`.
-- Research: `/research` (interactive), `/dig-into` (background), `/repo-watch`, `/yt-local` (no upload).
+- Research: `/research` (interactive), `/dig-into` (background), `/repo-watch`, `/yt` (Onclave vault), `/yt-local` (no upload).
 - Session: `/bro`, `/catchup [focus]`, `/handoff [next-session focus]`, `/summarize [focus]`.
 - Maintenance: `/brew`, `/commit`, `/dc-audit`, `/gitlab-ticket`, `/optimize-prompt`, `/ptc`, `/skills-engineer`.
 

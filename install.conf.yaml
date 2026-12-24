@@ -42,6 +42,9 @@
     ~/.codex/skills/summarize:
       path: pi/profiles/default/skills/summarize
       force: false
+    ~/.codex/skills/yt:
+      path: config/codex/skills/yt
+      force: false
 
 # Oh My Posh config (works on both platforms)
 - link:

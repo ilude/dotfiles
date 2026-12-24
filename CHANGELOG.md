@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23: Use `/yt` from every harness
+
+- Claude Code has `/yt` and Codex has `$yt`. Both follow the shared instructions in `modules/onclave/skills/yt`, which Antigravity already uses. They need the `onclave-vault` MCP server, which T3 supplies. Pi keeps its own `/yt`, which reports the result by itself.
+
 ## 2026-12-23: Finish removing Onclave messaging
 
 - Onclave Core no longer has agent messaging and does not need RabbitMQ. It keeps the vault, archive, analytics and Firecrawl status. Use the `ask-agent` skill or T3 threads to reach another agent.
