@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { redactBrowserMetadata } from "../browser-effect-contract.ts";
 import type { CustomToolName, CustomToolRequest, Effect, NativeTool, ToolRequest } from "./types.ts";
@@ -9,7 +8,7 @@ const native = new Set<NativeTool>(["bash", "powershell", "read", "write", "edit
 function text(value: unknown, name: string, empty = false): asserts value is string {
   if (typeof value !== "string" || (!empty && !value.trim()) || value.includes("\0")) throw new Error(`${name} must be a ${empty ? "" : "nonempty "}string without NUL`);
 }
-const customTools = new Set<CustomToolName>(["browser_session", "browser_page", "web_fetch", "web_search", "onclave_message"]);
+const customTools = new Set<CustomToolName>(["browser_session", "browser_page", "web_fetch", "web_search"]);
 
 function customProjection(tool: CustomToolName, input: Record<string, unknown>): Record<string, unknown> {
   const action = typeof input.action === "string" ? input.action.slice(0, 64) : undefined;
@@ -17,22 +16,13 @@ function customProjection(tool: CustomToolName, input: Record<string, unknown>):
   const projected: Record<string, unknown> = {};
   if (action) projected.action = action;
   if (url) projected.url = url;
-  // Query text and message bodies are deliberately represented by category,
+  // Query text is deliberately represented by category,
   // never copied into local review evidence.
   if (tool === "web_search" && typeof input.query === "string") projected.query = "[search query redacted]";
-  if (tool === "onclave_message") {
-    if (typeof input.kind === "string") projected.kind = input.kind;
-    if (typeof input.body === "string") projected.body = "[message body redacted]";
-    if (Array.isArray(input.to)) {
-      projected.to = input.to.filter((value): value is string => typeof value === "string").slice(0, 32).map(value => createHash("sha256").update(value).digest("hex").slice(0, 16));
-      if (input.to.length > 32) projected.recipientsOmitted = true;
-    }
-  }
   if (typeof input.target_id === "string") projected.target_id = "[target]";
   if (typeof input.session_id === "string") projected.session_id = "[session]";
   if (typeof input.path === "string") projected.path = "[local path]";
   if (typeof input.output_path === "string") projected.output_path = input.output_path;
-  if (typeof input.to === "string" && input.to) projected.recipient = createHash("sha256").update(input.to).digest("hex").slice(0, 16);
   return projected;
 }
 function safeUrl(value: string): string {
@@ -56,12 +46,6 @@ function adaptCustom(tool: CustomToolName, callId: string, input: unknown, cwd: 
   }
   if (tool === "web_search") {
     try { text(data.query, "query"); } catch { return { status: "unsupported", reason: "Adapter required or invalid web_search input: query required" }; }
-  }
-  if (tool === "onclave_message") {
-    const kind = data.kind;
-    if (kind !== undefined && !["request", "response", "note", "ask", "inform"].includes(String(kind))) return { status: "unsupported", reason: "Adapter required or invalid onclave_message input: invalid message kind" };
-    if (typeof data.body !== "string" || data.body.length > 100_000 || data.body.includes("\0")) return { status: "unsupported", reason: "Adapter required or invalid onclave_message input: bounded body required" };
-    if (data.to !== undefined && (!Array.isArray(data.to) || data.to.length < 1 || data.to.some(value => typeof value !== "string" || !value.trim() || value.includes("\0")))) return { status: "unsupported", reason: "Adapter required or invalid onclave_message input: bounded recipients required" };
   }
   if (tool === "browser_session" && (typeof data.action !== "string" || !["discover", "status", "start", "attach", "restart", "stop"].includes(data.action))) return { status: "unsupported", reason: "Adapter required or invalid browser_session input: unsupported action" };
   if (tool === "browser_page" && (typeof data.action !== "string" || !["list", "open", "select", "snapshot", "scroll", "screenshot", "click", "fill", "close"].includes(data.action))) return { status: "unsupported", reason: "Adapter required or invalid browser_page input: unsupported action" };
@@ -107,7 +91,7 @@ export function adapt(tool: string, callId: string, input: unknown, cwd: string)
 }
 
 export function fileEffects(request: ToolRequest): Effect[] {
-  if (request.tool === "browser_session" || request.tool === "browser_page" || request.tool === "web_fetch" || request.tool === "web_search" || request.tool === "onclave_message") return customEffects(request);
+  if (request.tool === "browser_session" || request.tool === "browser_page" || request.tool === "web_fetch" || request.tool === "web_search") return customEffects(request);
   if (request.tool === "bash" || request.tool === "powershell") throw new Error("Shell requests require complete shell analysis");
   const raw = "path" in request.input && typeof request.input.path === "string" ? request.input.path : ".";
   const operation = request.tool === "read" || request.tool === "grep" ? "read" : request.tool === "find" || request.tool === "ls" ? "metadata" : request.tool === "write" && request.input.content.length === 0 ? "truncate" : "write";
@@ -125,10 +109,9 @@ function customEffects(request: Extract<ToolRequest, { tool: CustomToolName }>):
     try { path = fileURLToPath(new URL(input.url)); } catch { /* malformed URL remains unresolved evidence */ }
     return [{ id: `${request.callId}:file-handoff`, kind: "filesystem", operation: "read", sources: [{ resolution: "static", path }], targets: [], destinations: [], context: { cwd: request.cwd }, range: { start: 0, end: request.text.length }, resolution: "static" }];
   }
-  const recipients = tool === "onclave_message" && Array.isArray(input.to) ? input.to.filter((value): value is string => typeof value === "string") : [];
-  const destination = (tool === "web_fetch" || tool === "browser_page" || tool === "browser_session") && typeof input.url === "string" ? safeUrl(input.url) : tool === "web_search" ? "https://search-provider.invalid/" : tool === "onclave_message" && recipients.length && !input.recipientsOmitted ? `onclave://peer/${recipients.join(",")}` : undefined;
+  const destination = (tool === "web_fetch" || tool === "browser_page" || tool === "browser_session") && typeof input.url === "string" ? safeUrl(input.url) : tool === "web_search" ? "https://search-provider.invalid/" : undefined;
   const isRead = tool === "browser_page" && ["list", "snapshot", "scroll", "screenshot"].includes(action);
-  const common = { id: `${request.callId}:${tool}`, kind: "network" as const, operation: isRead ? "read" as const : "upload" as const, sources: isRead ? [] : [{ resolution: "unknown" as const, expression: "bounded prior observations or task payload", reason: "Payload not treated as trusted or fully taint-tracked" }], targets: [], destinations: destination ? [{ resolution: "static" as const, path: destination }] : [{ resolution: "unknown" as const, expression: "recipient or page destination", reason: "Destination resolved by owning tool at execution" }], context: { cwd: request.cwd }, range: { start: 0, end: request.text.length } };
+  const common = { id: `${request.callId}:${tool}`, kind: "network" as const, operation: isRead ? "read" as const : "upload" as const, sources: isRead ? [] : [{ resolution: "unknown" as const, expression: "bounded prior observations or task payload", reason: "Payload not treated as trusted or fully taint-tracked" }], targets: [], destinations: destination ? [{ resolution: "static" as const, path: destination }] : [{ resolution: "unknown" as const, expression: "page destination", reason: "Destination resolved by owning tool at execution" }], context: { cwd: request.cwd }, range: { start: 0, end: request.text.length } };
   return isRead ? [{ ...common, resolution: "static" }] : [{ ...common, resolution: "unknown", reason: "Outbound transfer candidate requires contextual review" }];
 }
 

@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/antigravity-setup.py"
 SKILLS_DIR = Path("pi/profiles/default/skills")
-YT_SKILL = Path("modules/onclave/extensions/onclave-mcp/skills/yt")
+YT_SKILL = Path("modules/onclave/skills/yt")
 RULE = "config/t3-code/antigravity-orchestrator.md"
 
 

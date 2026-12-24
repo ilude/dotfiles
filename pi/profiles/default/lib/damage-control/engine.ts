@@ -1,32 +1,4 @@
-import type { Analysis, Decision, Evidence, ReviewResult, ToolRequest } from "./types.ts";
-import { effectCandidate, type BrowserEffect } from "../browser-effect-contract.ts";
-import type { Context } from "./context.ts";
-
-/** Attach contextual evidence to an outbound Onclave message. */
-export function contextualEffect(context: Context, request: ToolRequest, analysis: Analysis): BrowserEffect | undefined {
-  if (request.tool !== "onclave_message") return;
-  const outbound = analysis.effects.filter(e => e.kind === "network");
-  if (!outbound.length) return;
-  const destination = outbound.flatMap(e => [...e.destinations, ...e.targets]).find(t => t.resolution === "static" && /^[a-z][a-z0-9+.-]*:\/\//i.test(t.path));
-  let origin = "https://unknown-destination.invalid", resource = "unknown";
-  if (destination?.resolution === "static") {
-    try { const url = new URL(destination.path); origin = url.origin === "null" ? "https://onclave-peer.invalid" : url.origin; resource = `${url.pathname}`; } catch { /* unknown sink */ }
-  }
-  return { id: request.callId, identity: context.identity, kind: "message", action: request.tool,
-    target: { origin, visibility: "public" }, destination: { origin, resource, visibility: "public" },
-    payload: { kind: "redacted", containsProtectedData: false },
-    expectedEffect: "Send a message to the selected destination", taskScoped: false };
-}
-
-export function applyContextualEffect(analysis: Analysis, evidence: Evidence): void {
-  if (!evidence.browser) return;
-  const decision = effectCandidate(evidence.browser);
-  // Replace only selected custom contextual candidates, never filesystem or
-  // native policy boundaries. An exact binding is not a global bypass.
-  analysis.matches = analysis.matches.filter(m => !m.ruleId.startsWith("custom-effect:"));
-  if (decision.outcome !== "allow") analysis.matches.push({ ruleId: "browser-task-alignment", applicability: "confirmed", action: decision.outcome === "deny" ? "block" : "review", reason: decision.reason, effects: analysis.effects.map(e => e.id) });
-  evidence.untrusted.matches = analysis.matches;
-}
+import type { Analysis, Decision, Evidence, ReviewResult } from "./types.ts";
 
 const bounded = (text: string) => text.slice(0, 3000);
 

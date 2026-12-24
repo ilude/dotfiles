@@ -244,19 +244,12 @@ it("keeps scoped local cleanup and read-only pipelines quiet", async () => {
   expect(h.select).not.toHaveBeenCalled();
   expect(h.review).not.toHaveBeenCalled();
 });
-it("routes browser and selected outbound tools through candidate review with redacted evidence", async () => {
+it("loads sessions that contain retired browser-intent entries", async () => {
   const h = await harness();
-  const result = await h.emit("tool_call", { toolName: "onclave_message", toolCallId: "message", input: { kind: "request", to: ["peer-a"], body: "private account details" } });
-  expect(result).toBeUndefined();
-  expect(h.review).toHaveBeenCalledTimes(1);
-  const evidence = h.review.mock.calls[0][0];
-  expect(JSON.stringify(evidence)).not.toContain("private account details");
-  expect(evidence.untrusted.effects).toContainEqual(expect.objectContaining({ kind: "network", operation: "upload" }));
-  const browser = await h.emit("tool_call", { toolName: "browser_page", toolCallId: "click", input: { action: "click", session_id: "secret-session", target_id: "raw-target", selector: "#submit" } });
-  expect(browser).toBeUndefined();
-  // Selector arguments are not executor-observed effect facts. Actual browser
-  // target/frame actions reach review through the policy event bus.
-  expect(h.review).toHaveBeenCalledTimes(1);
+  h.entries.push({ id: "old", type: "custom", customType: "damage-control:trusted-browser-intent:v1", data: { version: 1, request: { id: "r", source: "rpc", text: "Read docs", directText: "Read docs" }, bindings: [] } });
+  await h.emit("session_start", { reason: "resume" });
+  await h.emit("session_tree");
+  expect(await h.emit("tool_call", { toolName: "bash", toolCallId: "after-old-entry", input: { command: "ls" } })).toBeUndefined();
 });
 
 it("leaves unadapted tools uncovered instead of inventing a block", async () => {

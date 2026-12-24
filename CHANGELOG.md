@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23: Finish removing Onclave messaging
+
+- Onclave Core no longer has agent messaging and does not need RabbitMQ. It keeps the vault, archive, analytics and Firecrawl status. Use the `ask-agent` skill or T3 threads to reach another agent.
+- Damage Control no longer handles `onclave_message`. The browser intent interpretation that only that tool used is gone, including a model call on every message. Browser tools behave as before.
+- `herdr_agent` targets are a pane ID or a live name. Onclave IDs and aliases are no longer resolved.
+- Antigravity's `/yt` skill moved to `modules/onclave/skills/yt`. The old stdio vault adapter is deleted. Rerun `scripts/antigravity-setup.py` and point `~/.gemini/config/mcp_config.json` at `https://onclave.ilude.com/mcp`.
+
 ## 2026-12-23: Ask Hermes, Grok Bot or the home T3 server from any harness
 
 - `scripts/ask-agent.py hermes|grok|t3` sends a task and prints the answer. The `ask-agent` skill covers Pi, Claude, Codex and Antigravity, with one table of which agent fits which job. It needs the SSH aliases `hermes-home` and `t3-home`.

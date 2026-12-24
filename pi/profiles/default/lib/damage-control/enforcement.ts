@@ -8,13 +8,10 @@ import { Breaker, fingerprint, type BreakerSnapshot } from "./breaker.ts";
 import { bypassEligibility } from "./bypass.ts";
 import { fullSendAuthorization } from "../goal/full-send.ts";
 import { authorizedPlanIntegration } from "./plan-integration-authority.ts";
-import { Context, BROWSER_INTENT_ENTRY, DIRECT_INPUT_LIMIT, activeConversation, processVariableEvidence } from "./context.ts";
-import { decide, applyContextualEffect, contextualEffect } from "./engine.ts";
+import { Context, DIRECT_INPUT_LIMIT, processVariableEvidence } from "./context.ts";
+import { decide } from "./engine.ts";
 import { classifyInspection } from "./inspection.ts";
 import { reviewInspection } from "./inspection-judge.ts";
-import { randomUUID } from "node:crypto";
-import { samePolicyIdentity, type IntentScope, type TrustedRequest } from "../browser-effect-contract.ts";
-import { interpretBrowserRequest, type BrowserIntentContext, type BrowserIntentInterpretation } from "./judge.ts";
 import { loadPolicy } from "./policy.ts";
 import type { PathFacts } from "./paths.ts";
 import { promptDecision } from "./prompt.ts";
@@ -30,7 +27,6 @@ export type GateDependencies = AnalysisDependencies & {
   scriptReview?: (request: ScriptReviewRequest) => Promise<unknown>;
   scriptScan?: (cwd: string, origin: string, notify: (message: string, level?: "info" | "warning") => void, signal?: AbortSignal) => Promise<unknown>;
   cancelScriptReviews?: () => void;
-  interpretIntent?: (request: TrustedRequest, ctx: ExtensionContext, settings: Settings, signal: AbortSignal, context?: BrowserIntentContext, pi?: Pick<ExtensionAPI, "events">) => Promise<IntentScope[] | BrowserIntentInterpretation>;
 };
 const WATCHDOG_STATE = "damage-control-watchdog";
 const JUDGE_REVIEW_LOG = "damage-control-judge-review-v1";
@@ -68,35 +64,6 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
   let mode: "default" | "noshell" = "default";
   let bypassed = false;
   let deferred: { source: "interactive" | "rpc"; text: string }[] = [];
-  let intentReady: Promise<void> = Promise.resolve();
-  const persistIntent = () => { for (const record of context.browserIntentRecords()) pi.appendEntry(BROWSER_INTENT_ENTRY, record); };
-  const captureIntent = (source: "interactive" | "rpc", text: string, ctx: ExtensionContext) => {
-    const request = context.recordBrowserRequest(randomUUID(), source, text);
-    if (!request) return;
-    persistIntent();
-    const signal = context.policySignal;
-    const task = context.previousBrowserTask();
-    const interpretationContext: BrowserIntentContext = { ...(task ? { task } : {}),
-      // Conversation disambiguates manual-step completion, never supplies scope.
-      conversation: activeConversation(ctx.sessionManager.getBranch()).messages.slice(-8),
-    };
-    intentReady = (dependencies.interpretIntent ?? interpretBrowserRequest)(request, ctx, dependencies.settings, signal, interpretationContext, pi).then(result => {
-      if (signal.aborted || !samePolicyIdentity(request.identity, context.identity)) return;
-      // Array results are standalone replacement scopes from injected interpreters.
-      // Continuation can only rebind unchanged independent scope, not model-created
-      // scopes or one-time operator decisions from a pending action.
-      if (!Array.isArray(result) && result.task === "continue") context.continueBrowserTask(request.id);
-      else if (Array.isArray(result) || result.task === "replace") {
-        for (const scope of Array.isArray(result) ? result : result.scopes) context.bindBrowserIntent(request.id, request.directText, scope, "independent-interpretation");
-      }
-      persistIntent();
-    }).catch(() => {});
-  };
-  const restoreBrowser = (ctx: ExtensionContext) => {
-    const branch = ctx.sessionManager.getBranch();
-    context.restoreBrowserIntent({ sessionId: ctx.sessionManager.getSessionId(), branchId: ctx.sessionManager.getLeafId?.() ?? "root" }, branch.filter(e => e.type === "custom" && e.customType === BROWSER_INTENT_ENTRY).map(e => e.type === "custom" ? e.data : undefined));
-    intentReady = Promise.resolve();
-  };
   const invalidate = () => { clearAbortListeners(); for (const controller of pending.values()) controller.abort(); pending.clear(); watchdogCalls.clear(); deferred = []; dependencies.cancelScriptReviews?.(); context.invalidate(); sequence.reset(); };
   const saveBreaker = () => pi.appendEntry(WATCHDOG_STATE, breaker.snapshot());
   const restoreBreaker = (ctx: ExtensionContext) => {
@@ -104,10 +71,10 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
     const entry = [...ctx.sessionManager.getBranch()].reverse().find(item => item.type === "custom" && item.customType === WATCHDOG_STATE);
     if (entry?.type === "custom") breaker.restore(entry.data as BreakerSnapshot);
   };
-  pi.on("session_start", (_event, ctx) => { bypassed = false; invalidate(); restoreBreaker(ctx); restoreBrowser(ctx); });
-  pi.on("session_tree", (_event, ctx) => { invalidate(); restoreBreaker(ctx); restoreBrowser(ctx); });
+  pi.on("session_start", (_event, ctx) => { bypassed = false; invalidate(); restoreBreaker(ctx); });
+  pi.on("session_tree", (_event, ctx) => { invalidate(); restoreBreaker(ctx); });
   pi.on("session_shutdown", invalidate);
-  pi.on("input", (event, ctx) => {
+  pi.on("input", event => {
     if (event.source !== "interactive" && event.source !== "rpc") return;
     if (!event.streamingBehavior) { breaker.reset(); saveBreaker(); }
     if (event.streamingBehavior) {
@@ -115,9 +82,9 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
       while (deferred.length > DIRECT_INPUT_LIMIT || deferred.reduce((n, item) => n + Buffer.byteLength(item.text, "utf8"), 0) > 16 * 1024) {
         deferred.shift(); context.noteOmission();
       }
-    } else { context.recordDirectInput(event.source, event.text); captureIntent(event.source, event.text, ctx); }
+    } else { context.recordDirectInput(event.source, event.text); }
   });
-  pi.on("message_start", (event, ctx) => {
+  pi.on("message_start", event => {
     // Queued steering/follow-ups are evidence only after actual delivery, not at enqueue time.
     if (event.message.role !== "user") return;
     const content = event.message.content;
@@ -126,7 +93,6 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
     if (index >= 0) {
       const [input] = deferred.splice(index, 1);
       context.recordDirectInput(input.source, input.text);
-      captureIntent(input.source, input.text, ctx);
     }
   });
   pi.on("agent_settled", () => { clearAbortListeners(); });
@@ -190,18 +156,15 @@ export function registerGate(pi: ExtensionAPI, profile: string, repo: string, de
           sequence.record(request.tool, request.text);
           return undefined;
         }
-        await intentReady;
         if (!fresh()) return blocked("Task changed; action not executed");
-        const contextual = contextualEffect(context, request, analysis);
         const variables = [...(analysis.internal?.variables ?? []), ...processVariableEvidence(analysis.effects, process.env)];
         const evidence = context.buildEvidence(
           call.callId, request.text, analysis.effects, analysis.matches, analysis.uncertainties, variables, sequenceDecision?.evidence,
           { tool: request.tool, input: request.input, cwd: request.cwd }, typeof ctx.sessionManager.getBranch === "function" ? ctx.sessionManager.getBranch() : undefined,
         );
-        if (contextual) { evidence.browser = context.browserEvidence(contextual); applyContextualEffect(analysis, evidence); }
         // Only the owning goal can supply this command-originated authority.
-        // Contextual review and inspection never inherit local preapproval.
-        const taskAuthorization = !inspectionBound && !evidence.browser
+        // Inspection never inherits local preapproval.
+        const taskAuthorization = !inspectionBound
           ? fullSendAuthorization(pi.events, ctx.sessionManager.getSessionId()) : undefined;
         if (taskAuthorization) evidence.taskAuthorization = taskAuthorization;
         let decision = decide(analysis, evidence);

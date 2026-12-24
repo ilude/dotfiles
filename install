@@ -622,16 +622,6 @@ ONCLAVE_DIR="${BASEDIR}/modules/onclave"
 if [[ -f "$ONCLAVE_DIR/package.json" ]] && command -v pnpm &>/dev/null; then
     echo "Installing Onclave adapter dependencies..."
     if CI=true pnpm install --dir "$ONCLAVE_DIR" --frozen-lockfile; then
-        # The onclave-pi extension is loaded by pi from the workspace package, so its
-        # own dependencies must resolve, not just the ones at the Onclave root.
-        ONCLAVE_PI_DIR="${ONCLAVE_DIR}/extensions/onclave-pi"
-        if [[ -f "$ONCLAVE_PI_DIR/package.json" ]] && command -v node &>/dev/null; then
-            if (cd "$ONCLAVE_PI_DIR" && node -e "require.resolve('amqplib')" 2>/dev/null); then
-                echo "Onclave adapter deps: OK"
-            else
-                echo "[warn] onclave-pi deps unresolved; try: pnpm install --dir modules/onclave"
-            fi
-        fi
         completed_steps+=("Onclave adapter dependencies")
     else
         echo "Warning: Onclave adapter dependency install failed; continuing" >&2

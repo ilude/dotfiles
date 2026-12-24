@@ -20,7 +20,7 @@ describe("actual native adapters", () => {
     for (const tool of ["pwsh", "bg_start", "text_edit", "structured_edit", "glob", "future_tool"]) expect(adapt(tool, "id", {}, "/cwd").status).toBe("uncovered");
   });
   it("adapts selected custom tools through redacted, explicit projections", () => {
-    for (const [tool, input] of [["browser_session", { action: "status" }], ["browser_page", { action: "snapshot", session_id: "s", target_id: "t" }], ["web_fetch", { url: "https://host.test/path?token=private" }], ["web_search", { query: "private email" }], ["onclave_message", { kind: "note", to: ["peer"], body: "private body" }]] as const) expect(adapt(tool, "coverage", input, "/cwd").status).toBe("adapted");
+    for (const [tool, input] of [["browser_session", { action: "status" }], ["browser_page", { action: "snapshot", session_id: "s", target_id: "t" }], ["web_fetch", { url: "https://host.test/path?token=private" }], ["web_search", { query: "private email" }]] as const) expect(adapt(tool, "coverage", input, "/cwd").status).toBe("adapted");
     const fetch = adapt("web_fetch", "fetch", { url: "https://host.test/path?token=private", max_chars: 1200 }, "/cwd");
     expect(fetch.status).toBe("adapted");
     if (fetch.status !== "adapted") throw new Error();
@@ -30,25 +30,6 @@ describe("actual native adapters", () => {
     expect(search.status).toBe("adapted");
     if (search.status !== "adapted") throw new Error();
     expect(search.request.input).toEqual({ query: "[search query redacted]" });
-    const messageInput = { kind: "request", to: ["peer-a", "peer-b"], body: "private body" };
-    const message = adapt("onclave_message", "message", messageInput, "/cwd");
-    expect(message.status).toBe("adapted");
-    if (message.status !== "adapted") throw new Error();
-    expect(message.request.input).toMatchObject({ kind: "request", body: "[message body redacted]", to: expect.arrayContaining([expect.any(String)]) });
-    expect((message.request.input as Record<string, unknown>).to).toHaveLength(2);
-    expect(JSON.stringify(message.request)).not.toContain("private body");
-    const destination = fileEffects(message.request)[0].destinations[0];
-    expect(destination).toMatchObject({ resolution: "static" });
-    if (destination.resolution === "static") {
-      expect(destination.path).toContain("onclave://peer/");
-      expect(destination.path).not.toContain("broadcast");
-    }
-    expect(adapt("onclave_message", "response", { to: ["peer-a"], body: "reply" }, "/cwd").status).toBe("adapted");
-    expect(adapt("onclave_message", "note", { kind: "note", to: ["peer-a"], body: "note" }, "/cwd").status).toBe("adapted");
-    expect(adapt("onclave_message", "bad", { kind: "unexpected", to: ["peer-a"], body: "x" }, "/cwd").status).toBe("unsupported");
-    expect(adapt("onclave_message", "large-body", { kind: "request", to: ["peer-a"], body: "x".repeat(16_385) }, "/cwd").status).toBe("adapted");
-    expect(adapt("onclave_message", "inbound-reply", { body: "reply" }, "/cwd").status).toBe("adapted");
-    expect(adapt("onclave_message", "bad-body", { kind: "request", to: ["peer-a"], body: "x".repeat(100_001) }, "/cwd").status).toBe("unsupported");
   });
   it("keeps browser session discovery, status, and stop out of global review candidates", async () => {
     const { analyzeRequest } = await import("../../lib/damage-control/analysis.ts");

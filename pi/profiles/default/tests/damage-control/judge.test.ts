@@ -2,7 +2,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { interpretBrowserRequest, review } from "../../lib/damage-control/judge.ts";
+import { review } from "../../lib/damage-control/judge.ts";
 import * as accounting from "../../lib/bedrock/accounting.ts";
 import { modelFixture, registryFixture } from "../helpers/model-selection.ts";
 import { Context, DIRECT_INPUT_LIMIT } from "../../lib/damage-control/context.ts";
@@ -41,25 +41,6 @@ describe("Luna review", () => {
       expect(account).toHaveBeenCalledTimes(2);
       expect(account).toHaveBeenNthCalledWith(1, partial, "judge-origin.jsonl");
       expect(account).toHaveBeenNthCalledWith(2, success, "judge-origin.jsonl");
-    } finally { account.mockRestore(); }
-  });
-
-  it("accounts a late browser-intent partial response after cancellation without granting scope", async () => {
-    const account = vi.spyOn(accounting, "accountBedrockMessage").mockResolvedValue(undefined);
-    try {
-      let resolve!: (response: AssistantMessage) => void;
-      const complete = vi.fn(() => new Promise<AssistantMessage>(done => { resolve = done; }));
-      let session = "intent-origin.jsonl";
-      const ctx = { ...context(complete), sessionManager: { getSessionFile: () => session } as ExtensionContext["sessionManager"] };
-      const signal = new AbortController();
-      const request = { directText: "inspect the page" } as Parameters<typeof interpretBrowserRequest>[0];
-      const result = interpretBrowserRequest(request, ctx, settings, signal.signal);
-      signal.abort();
-      expect(await result).toEqual({ task: "replace", scopes: [] });
-      session = "other-session.jsonl";
-      const partial = { ...textResponse(null, "aborted"), provider: "bedrock-mantle", responseModel: "unknown-route" };
-      resolve(partial);
-      await vi.waitFor(() => expect(account).toHaveBeenCalledExactlyOnceWith(partial, "intent-origin.jsonl"));
     } finally { account.mockRestore(); }
   });
 

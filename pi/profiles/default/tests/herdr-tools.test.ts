@@ -160,8 +160,6 @@ describe("structured Herdr agent control", () => {
   });
 
   const uuid = "01a14143-5678-7abc-9def-a123456789ab";
-  const fullId = `pi-${uuid}`;
-  const alias = "pi-a1234567";
   const liveAgent = (pane = "w2:p7", session = uuid, name?: string) => ({
     agent: "pi", agent_name: name, pane_id: pane, agent_status: "idle",
     agent_session: { kind: "path", value: `C:\\sessions\\2026-10-23T10-00-00_${session}.jsonl` },
@@ -178,58 +176,14 @@ describe("structured Herdr agent control", () => {
     });
   }
 
-  it("discovers native unnamed and named agents with optional context and derived default identities", async () => {
+  it("discovers native unnamed and named agents with optional context and session identity", async () => {
     const cli = identityCli([liveAgent(), liveAgent("w3:p1", uuid, "reviewer"), { agent: "claude", pane_id: "w4:p1", agent_status: "working", agent_session: { kind: "path", value: uuid } }]);
     const tool = setup(cli);
     const answer = await tool.execute("id", { action: "list" }, undefined, undefined, ctx);
     expect(Value.Check(tool.outputSchema, answer.structuredContent)).toBe(true);
-    expect(answer.structuredContent.agents[0]).toEqual({ kind: "pi", pane_id: "w2:p7", status: "idle", label: "Communications", tab_id: "w2:t4", workspace_id: "w2", cwd: "C:/project", pi_session_uuid: uuid, onclave_default_id: fullId, onclave_alias: alias });
+    expect(answer.structuredContent.agents[0]).toEqual({ kind: "pi", pane_id: "w2:p7", status: "idle", label: "Communications", tab_id: "w2:t4", workspace_id: "w2", cwd: "C:/project", pi_session_uuid: uuid });
     expect(answer.structuredContent.agents[1]).toMatchObject({ name: "reviewer", kind: "pi" });
     expect(answer.structuredContent.agents[2]).toEqual({ kind: "claude", pane_id: "w4:p1", status: "working" });
-  });
-
-  it.each([fullId, alias])("resolves %s for all targeted actions to the exact native pane", async target => {
-    const cli = identityCli();
-    const tool = setup(cli);
-    for (const action of ["get", "read", "prompt", "wait", "sendKeys"]) {
-      cli.mockClear();
-      const answer = await tool.execute("id", { action, target, message: "Brief", keys: ["esc"] }, undefined, undefined, ctx);
-      expect(Value.Check(tool.outputSchema, answer.structuredContent)).toBe(true);
-      expect(answer.structuredContent).toMatchObject({ requested_target: target, resolved_agent: { pane_id: "w2:p7", tab_id: "w2:t4", workspace_id: "w2", onclave_default_id: fullId } });
-      expect(cli.mock.calls[2]![0].slice(0, 3)).toEqual(["agent", action === "sendKeys" ? "send-keys" : action, "w2:p7"]);
-    }
-  });
-
-  it("resolves against full inventory before the display cap and deduplicates name/alias matches", async () => {
-    const agents = Array.from({ length: 80 }, (_, i) => ({ ...liveAgent(`w1:p${i}`), agent_session: { kind: "path", value: "unknown" } }));
-    const cli = identityCli([...agents, liveAgent("w2:p7", uuid, alias)]);
-    await setup(cli).execute("id", { action: "prompt", target: alias, message: "Brief" }, undefined, undefined, ctx);
-    expect(cli.mock.calls[2]![0]).toEqual(["agent", "prompt", "w2:p7", "Brief"]);
-  });
-
-  it.each([
-    { agents: [liveAgent(), liveAgent("w3:p1")], target: fullId },
-    { agents: [liveAgent(), liveAgent("w3:p1", "01a14143-5678-7abc-9def-a1234567ffff")], target: alias },
-    { agents: [liveAgent(), liveAgent("w3:p1", "01a14143-5678-7abc-9def-b123456789ab", alias)], target: alias },
-    { agents: [liveAgent()], target: "pi-absent" },
-  ])("rejects ambiguous or absent references without submitting a prompt: $target", async ({ agents, target }) => {
-    const cli = identityCli(agents);
-    await expect(setup(cli).execute("id", { action: "prompt", target, message: "Brief" }, undefined, undefined, ctx)).rejects.toThrow(target === "pi-absent" ? "No local Herdr match" : /Ambiguous.*tab_id.*pane_id/);
-    expect(cli.mock.calls.some(([args]) => args[1] === "prompt")).toBe(false);
-  });
-
-  it("preserves exact pi-form native names but rejects incomplete or unavailable identity inventories", async () => {
-    const namedCli = identityCli([liveAgent("w2:p7", uuid, "pi-custom-name")]);
-    await setup(namedCli).execute("id", { action: "prompt", target: "pi-custom-name", message: "Brief" }, undefined, undefined, ctx);
-    expect(namedCli.mock.calls[2]![0][2]).toBe("w2:p7");
-    for (const response of [{ agents: [liveAgent()], truncated: true }, { agents: [], total: 1 }]) {
-      const cli = vi.fn<HerdrCli>().mockResolvedValue(json(response));
-      await expect(setup(cli).execute("id", { action: "prompt", target: alias, message: "Brief" }, undefined, undefined, ctx)).rejects.toThrow("incomplete");
-      expect(cli).toHaveBeenCalledTimes(1);
-    }
-    const cli = vi.fn<HerdrCli>().mockRejectedValue(new Error("inventory unavailable"));
-    await expect(setup(cli).execute("id", { action: "prompt", target: alias, message: "Brief" }, undefined, undefined, ctx)).rejects.toThrow("inventory unavailable");
-    expect(cli).toHaveBeenCalledTimes(1);
   });
 
   it("renders nested native wait state and describes waited prompts as submission, not answers", async () => {

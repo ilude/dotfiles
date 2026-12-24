@@ -33,9 +33,9 @@ Use upstream docs for current options and installed CLI help for supported synta
 
 ## Independent-session communication
 
-For explicitly directed communication on this server, use native `herdr_agent`, including for Herdr-supported non-Pi CLI agents. Use Onclave for supported instances outside this server, not arbitrary remote CLI sessions. Keep owned delegation on `subagent` / `subagent_control`.
+For explicitly directed communication on this server, use native `herdr_agent`, including for Herdr-supported non-Pi CLI agents. To reach agents outside this server, use the ask-agent skill. Keep owned delegation on `subagent` / `subagent_control`.
 
-1. Use `list` to recognize the target by labels, cwd, type, and pane/tab/workspace context. Target an exact pane, real unique live name, or default Onclave full ID/short alias. An Onclave reference resolves through current Herdr Pi session identity to its pane; it does not mandate Onclave transport. Derived IDs do not prove registration, and custom `--onclave-id` overrides cannot be resolved this way. Disambiguate candidates; no local match does not prove remote placement. Do not automatically switch routes on errors.
+1. Use `list` to recognize the target by labels, cwd, type, and pane/tab/workspace context. Target an exact pane or real unique live name. Disambiguate candidates. Do not automatically switch routes on errors.
 2. Use `prompt` with an ordinary brief. If a return reply is useful, include your originating pane and ask the recipient to prompt it back through Herdr.
 3. When the answer is needed now, use a bounded `wait` and `read` the actual terminal answer. Submission and observed settled state are not a correlated answer or proof of task completion. Do not poll repeatedly or blindly resubmit after an ambiguous timeout.
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 SKILLS_DIR = Path("pi/profiles/default/skills")
 ORCHESTRATOR_RULE = Path("config/t3-code/antigravity-orchestrator.md")
-YT_SKILL = Path("modules/onclave/extensions/onclave-mcp/skills/yt")
+YT_SKILL = Path("modules/onclave/skills/yt")
 HOOK_SCRIPT = Path("scripts/damage-control-hook.mjs")
 HOOK_MATCHER = "run_command|read_file|view_file|write_file|edit_file"
 RULE_INCLUDE = re.compile(r"[ \t]*@\[[^\]]*\]\((.+)\)[ \t]*")
