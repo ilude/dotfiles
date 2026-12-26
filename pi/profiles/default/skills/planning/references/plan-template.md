@@ -21,7 +21,7 @@ Paths are relative to <repository root> unless stated otherwise. Read applicable
 - Ownership and required reading: <repositories, boundaries and relevant paths>.
 - Verified starting behavior and evidence limits: <current facts>.
 - Work to preserve: <known overlapping changes>.
-- Profile and workflow, if relevant: <planning/execution profiles and exact checkout or integration coordinates>. For `/do-it`, reference `pi/profiles/default/prompts/do-it.md` in dotfiles instead of duplicating it.
+- Profile and workflow, if relevant: <portable profile and integration references; give a lookup procedure for private coordinates>. For `/do-it`, reference `pi/profiles/default/prompts/do-it.md` in dotfiles instead of duplicating it.
 
 ## Decisions and implementation contract
 

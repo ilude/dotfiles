@@ -5,11 +5,10 @@ import { fileURLToPath } from "node:url";
 import timers from "node:timers/promises";
 import { Agent } from "@earendil-works/pi-agent-core";
 import { isContextOverflow, isRetryableAssistantError, type Api, type ImageContent, type Model, type TextContent, type Usage } from "@earendil-works/pi-ai";
-import { createBashTool, createReadTool, type ExtensionAPI, type ExtensionContext, type ModelRuntime, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
+import { createBashTool, createReadTool, type ExtensionAPI, type ExtensionContext, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { createProfileModelRuntime } from "../../lib/model-runtime.ts";
 import { accountHelperStream, helperResponseAccounting } from "../../lib/bedrock/helper-accounting.ts";
 import { resolveLatestCodexModelFromRuntime } from "../../lib/model-selection.ts";
-import { compareModelVersions, modelFamilyVersion } from "../../lib/model-family.ts";
 import { normalizeRepositoryId, repositoryId, samePlatformPath } from "../../lib/path-identity.ts";
 import { Type } from "typebox";
 import { commitShellCommand, formatStatus } from "./tools.ts";
@@ -18,23 +17,10 @@ import { discoverCommitRepositories } from "./repositories.ts";
 import { withCommitStatusRetry } from "./status.ts";
 
 const MODEL_FAMILY = "terra";
-const FALLBACK_PROVIDER = "anthropic";
-const FALLBACK_FAMILY = "haiku";
 const GIT_TIMEOUT_MS = 15_000;
 const PUBLICATION_TIMEOUT_MS = 120_000;
 const RESPONSE_RETRIES = 3;
 const STATUS_ARGS = ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=dirty"];
-
-/** Latest undated Haiku from the Anthropic subscription provider. */
-export async function resolveFallbackModel(runtime: Pick<ModelRuntime, "getAvailable">, signal?: AbortSignal): Promise<Model<Api>> {
-	const models = await runtime.getAvailable(FALLBACK_PROVIDER, { signal });
-	const model = models.filter((candidate) => !/-\d{8}$/.test(candidate.id)).flatMap((candidate) => {
-		const parsed = modelFamilyVersion(candidate.id);
-		return parsed?.family === FALLBACK_FAMILY ? [{ candidate, version: parsed.version }] : [];
-	}).sort((a, b) => compareModelVersions(b.version, a.version))[0]?.candidate;
-	if (!model) throw new Error(`No authenticated ${FALLBACK_PROVIDER} ${FALLBACK_FAMILY} model is available`);
-	return model;
-}
 
 export function validateGitignorePattern(pattern: string): string {
 	if (!pattern || pattern.includes("\n") || pattern.includes("\r") || pattern.trim() !== pattern)
@@ -113,7 +99,9 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 			let userWaitMs = 0;
 			let agent: Agent | undefined;
 			let selectedModel: Model<Api> | undefined;
-			let thinkingLevel: "low" | "medium" = "medium";
+			const conversationModel = ctx.model;
+			const conversationEffort = conversationModel && pi.getThinkingLevel();
+			let thinkingLevel: ReturnType<ExtensionAPI["getThinkingLevel"]> = "medium";
 			let unsubscribe: (() => void) | undefined;
 			const abort = () => agent?.abort();
 			combined.addEventListener("abort", abort, { once: true });
@@ -124,6 +112,7 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 			const preservedIndex: string[] = [];
 			const exclusionsByRepository = new Map<string, Map<string, string>>();
 			const requiredExclusions = new Map<string, Map<string, string>>();
+			const includedByOperator = new Map<string, Set<string>>();
 			const activeTools = new Map<string, { description: string; startedAt: number; terminal: boolean; mutating?: boolean }>();
 			const leftOut: string[] = [];
 			const publicationBranches = new Map<string, { path: string; branch: string }>();
@@ -170,15 +159,22 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 				}
 				progress("Resolving commit model…");
 				const runtime = await createProfileModelRuntime(combined);
-				let usedFallback = false;
+				let terraFailure: string | undefined;
+				const useConversationModel = (reason: string) => {
+					if (!conversationModel || !conversationEffort || terraFailure ||
+						(selectedModel?.provider === conversationModel.provider && selectedModel.id === conversationModel.id)) return;
+					terraFailure = reason;
+					thinkingLevel = conversationEffort;
+					progress(`Terra failed (${reason}); using ${conversationModel.provider}/${conversationModel.id}…`);
+					return conversationModel;
+				};
 				let model: Model<Api>;
 				try { model = await resolveLatestCodexModelFromRuntime(MODEL_FAMILY, runtime, combined); }
 				catch (error) {
 					combined.throwIfAborted();
-					progress(`Terra unavailable (${error instanceof Error ? error.message : String(error)}); using ${FALLBACK_FAMILY}…`);
-					model = await resolveFallbackModel(runtime, combined);
-					usedFallback = true;
-					thinkingLevel = "low";
+					const fallback = useConversationModel(error instanceof Error ? error.message : String(error));
+					if (!fallback) throw error;
+					model = fallback;
 				}
 				selectedModel = model;
 
@@ -309,10 +305,10 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 						preservedIndex.push(`Preserved index content: ${oid} (${repositoryId(root!, repository)}; retained in refs/stash)`);
 					}
 					const excluded = exclusionsByRepository.get(repository);
-					// Keep previously excluded untracked directory entries out of retry staging.
+					// Keep previously excluded untracked files and embedded repositories out of retry staging.
 					// With --untracked-files=all, regular new files below a directory still
 					// have their own entries and remain eligible for review.
-					const keepUntracked = entries.filter(entry => entry.untrackedDirectory && excluded?.has(entry.path));
+					const keepUntracked = entries.filter(entry => entry.xy === "??" && excluded?.has(entry.path));
 					await git(["add", "-A", ...(keepUntracked.length ? ["--", ...keepUntracked.map(entry => `:(top,literal,exclude)${entry.path}`)] : [])], combined, repository);
 					const staged = parseCommitStatus(await git(STATUS_ARGS, combined, repository));
 					if (staged.some(entry => entry.path === ".pi/settings.json")) {
@@ -377,8 +373,9 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 									const status = await git(STATUS_ARGS, combined, currentRepository);
 									const validation = validateCommitPlan(input, status, repositoryId(root!, currentRepository), reviewStatus);
 									if (!validation.ok) throw new Error(validation.errors.join("\n"));
-									const mandatory = requiredExclusions.get(currentRepository);
+									const mandatory = exclusionsByRepository.get(currentRepository);
 									const errors = validation.plan.commits.flatMap(commit => commit.paths.filter(path => mandatory?.has(path)).map(path => `Path must remain excluded: ${JSON.stringify(path)} (${mandatory?.get(path)}).`));
+									for (const { path } of validation.plan.exclusions) if (includedByOperator.get(currentRepository)?.has(path)) errors.push(`Operator chose to include ${JSON.stringify(path)}. Report a blocker if unsafe.`);
 									if (errors.length) throw new Error(errors.join("\n"));
 									submittedPlan = validation.plan;
 									return { content: [{ type: "text" as const, text: "Plan accepted. The runner will execute the reviewed commits." }], details: {}, terminate: true };
@@ -412,10 +409,10 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 							} },
 							{
 								name: "ask_ignore", label: "Ignore decision",
-								description: "After staging, ask only about a genuinely consequential inclusion ambiguity or a concrete reason to intentionally include an ignored new file. Exclude obvious generated artifacts and honor existing ignore rules through the commit plan without asking. Choices are include, add to that repository's .gitignore, or leave untracked. Exclusions are unstaged without deleting working contents; ignore changes are staged.",
-								parameters: Type.Object({ repo: Type.String(), candidate: Type.String(), reason: Type.String(), pattern: Type.String() }),
+								description: "Ask about consequential ambiguity or an intentional ignore exception. Only set recurring=true for a proven recurring local or generated file under repository policy: without a dialog, code ignores the exact path instead of using pattern. Preserve working contents. Use plan exclusions for one-offs and existing ignore matches.",
+								parameters: Type.Object({ repo: Type.String(), candidate: Type.String(), reason: Type.String(), pattern: Type.String(), recurring: Type.Optional(Type.Boolean()) }),
 								execute: async (_id, input) => {
-									const { repo, candidate: candidatePath, reason, pattern } = input as { repo: string; candidate: string; reason: string; pattern: string };
+									const { repo, candidate: candidatePath, reason, pattern, recurring } = input as { repo: string; candidate: string; reason: string; pattern: string; recurring?: boolean };
 									const candidate = normalizeRepositoryId(candidatePath);
 									const active = activeTools.get(_id);
 									const id = normalizeRepositoryId(repo);
@@ -436,13 +433,16 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 										if (!entry) throw new Error(`Path is not changed in ${id}: ${candidate}. Use this repository's current staged status.`);
 										throw new Error(`Not a staged new file in ${id}: ${candidate} (status ${entry.xy}). ${entry.xy === "??" ? "Stage new files before requesting an ignore decision." : "Tracked modifications do not need ignore decisions."}`);
 									}
-									const rule = validateGitignorePattern(pattern);
+									if (includedByOperator.get(repository)?.has(candidate) || exclusionsByRepository.get(repository)?.has(candidate)) throw new Error(`Honor the existing decision for ${candidate}.`);
+									if (recurring && (candidate === ".gitignore" || !reason.trim() || !lstatSync(join(repository, candidate)).isFile()))
+										throw new Error("Automatic rules require a new regular file other than .gitignore and a concrete reason.");
+									const rule = validateGitignorePattern(recurring ? "/" + candidate.replace(/[\\*?\[\]]/g, char => `\\${char}`) : pattern);
 									if (active) active.terminal = true;
-									if (!ctx.hasUI) throw new Error(`User input required for ${candidate}: ${reason}. Run /commit interactively.`);
+									if (!recurring && !ctx.hasUI) throw new Error(`User input required for ${candidate}: ${reason}. Run /commit interactively.`);
 									const waitingSince = Date.now();
-									progress("Waiting for ignore-file decision…");
+									if (!recurring) progress("Waiting for ignore-file decision…");
 									try {
-										const answer = await ctx.ui.select(`Candidate: ${candidate}\nReason: ${reason}\nProposed rule: ${rule}`, ["Include in commit", "Add to .gitignore", "Leave untracked"], { signal: combined });
+										const answer = recurring ? "Add to .gitignore" : await ctx.ui.select(`Candidate: ${candidate}\nReason: ${reason}\nProposed rule: ${rule}`, ["Include in commit", "Add to .gitignore", "Leave untracked"], { signal: combined });
 										if (!answer) throw new Error("Ignore-file decision cancelled.");
 										if (answer !== "Include in commit") {
 											combined.throwIfAborted();
@@ -463,8 +463,11 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 											reviewStatus = await git(STATUS_ARGS, combined, repository);
 											return { content: [{ type: "text" as const, text: `${answer}: ${id}/${candidate}\n\n${formatStatus(reviewStatus)}` }], details: {} };
 										}
+										const included = includedByOperator.get(repository) ?? new Set<string>();
+										included.add(candidate);
+										includedByOperator.set(repository, included);
 										return { content: [{ type: "text" as const, text: `${answer}: ${id}/${candidate}` }], details: {} };
-									} finally { userWaitMs += Date.now() - waitingSince; progress("Reviewing changes…"); }
+									} finally { if (!recurring) userWaitMs += Date.now() - waitingSince; progress("Reviewing changes…"); }
 								},
 							},
 						],
@@ -545,18 +548,13 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 						combined.throwIfAborted();
 						if (failure) throw new Error(failure);
 						const last = lastError();
-						if (!last || usedFallback) break;
-						// Terra failed after retries: continue the same transcript on Haiku.
-						let fallback: Model<Api>;
-						try { fallback = await resolveFallbackModel(runtime, combined); }
-						catch { break; }
-						usedFallback = true;
+						if (!last) break;
+						const fallback = useConversationModel(last.errorMessage || "No response");
+						if (!fallback) break;
 						model = fallback;
 						selectedModel = fallback;
-						progress(`Terra failed (${last.errorMessage ?? "error"}); retrying with ${fallback.id}…`);
 						reviewer.state.messages = reviewer.state.messages.slice(0, -1);
 						reviewer.state.model = fallback;
-						thinkingLevel = "low";
 						reviewer.state.thinkingLevel = thinkingLevel;
 						await reviewer.continue();
 					}
@@ -569,7 +567,12 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 					try { await promptReviewer(task); }
 					catch (error) {
 						// Provider/lifecycle failures are not local Git problems the agent can fix.
-						failure ??= error instanceof Error ? error.message : String(error);
+						const detail = error instanceof Error ? error.message : String(error);
+						if (!failure && terraFailure && !combined.aborted) {
+							failure = `Terra failed: ${terraFailure}\nConversation fallback ${model.provider}/${model.id} failed: ${detail}`;
+							throw new Error(failure);
+						}
+						failure ??= detail;
 						throw error;
 					}
 				};
@@ -605,8 +608,7 @@ export async function runCommitReviewer(pi: ExtensionAPI, ctx: ExtensionContext,
 								continue;
 							}
 							const excluded = exclusionsByRepository.get(currentRepository) ?? new Map<string, string>();
-							for (const group of plan.commits) for (const path of group.paths) excluded.delete(path);
-							for (const entry of plan.exclusions) excluded.set(entry.path, entry.reason);
+							for (const entry of plan.exclusions) if (!excluded.has(entry.path)) excluded.set(entry.path, entry.reason);
 							exclusionsByRepository.set(currentRepository, excluded);
 							progress("Executing reviewed commits…");
 							const result = await executeCommitPlan(exec, currentRepository, combined, plan);

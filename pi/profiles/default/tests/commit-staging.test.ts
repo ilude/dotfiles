@@ -224,11 +224,42 @@ it("accepts native Windows candidate separators and preserves POSIX literal back
 	const gitPath = process.platform === "win32" ? "new/file.txt" : candidate;
 	if (process.platform === "win32") mkdirSync(join(root, "new"));
 	writeFileSync(join(root, candidate), "native candidate\n"); answers.push("Include in commit");
-	steps.push(ask(candidate), plan("native candidate", [gitPath]));
+	steps.push(ask(candidate), empty(".", [{ path: gitPath, reason: "Reversing operator decision" }]), plan("native candidate", [gitPath]));
 	const report = await run();
+	expect(requestTexts.some(text => text.includes("Operator chose to include"))).toBe(true);
 	expect(answers).toEqual([]); expect(report.text).toContain("native candidate");
 	expect(git(root, "show", `HEAD:${gitPath}`)).toBe("native candidate\n");
 });
+
+it("ignores only the exact recurring output without asking or trusting a proposed glob", async () => {
+	const candidate = "report[1].txt";
+	writeFileSync(join(root, candidate), "local output\n");
+	writeFileSync(join(root, "report1.txt"), "portable example\n");
+	steps.push({ name: "ask_ignore", arguments: { ...ask(candidate).arguments, pattern: "*.txt", recurring: true, reason: "Documented local build output" } },
+		plan("keep portable example", [".gitignore", "report1.txt"]));
+	const report = await run();
+	expect(report.text).toContain(`Left out: ${candidate}`);
+	expect(git(root, "show", "HEAD:.gitignore")).toBe("/report\\[1\\].txt\n");
+	expect(git(root, "show", "HEAD:report1.txt")).toBe("portable example\n");
+	expect(readFileSync(join(root, candidate), "utf8")).toBe("local output\n");
+	expect(git(root, "status", "--short")).toBe("");
+}, 30_000);
+
+it("rejects a retry that sweeps a previous exclusion into a directory group", async () => {
+	mkdirSync(join(root, "out"));
+	writeFileSync(join(root, "out/snapshot"), "baseline\n");
+	git(root, "add", "--", "out/snapshot"); git(root, "commit", "-qm", "snapshot baseline");
+	writeFileSync(join(root, "out/snapshot"), "local\n");
+	writeFileSync(join(root, "base.txt"), "first\n");
+	const hook = join(root, ".git", "hooks", "post-commit");
+	writeFileSync(hook, "#!/bin/sh\nprintf 'new\\n' > out/source\n"); chmodSync(hook, 0o755);
+	const exclusions = [{ path: "out/snapshot", reason: "Generated handoff" }];
+	steps.push(plan("first", ["base.txt"], ".", exclusions), plan("sweep", ["out/"]), plan("second", ["out/source"], ".", exclusions));
+	const report = await run();
+	expect(requestTexts.some(text => text.includes("Path must remain excluded"))).toBe(true);
+	expect(report.text).toContain("Left out: out/snapshot: Generated handoff");
+	expect(git(root, "status", "--short", "-uall").trim()).toBe("M out/snapshot");
+}, 45_000);
 
 it("reports reviewer-selected exclusion reasons and unstages them without losing contents", async () => {
 	writeFileSync(join(root, "base.txt"), "remaining\n");

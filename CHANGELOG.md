@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26: Use the conversation model for commit fallback
+
+- When Terra is unavailable, `/commit` now uses the selected conversation model and effort instead of requiring separate Anthropic credentials. If both fail, the report retains the Terra error.
+
+## 2026-12-26: Preserve commit decisions across fresh reviews
+
+- The default Pi reviewer distinguishes portable changes from generated outputs and local overrides using repository evidence. It can ignore a proven recurring output by exact path. Revised plans cannot reverse accepted exclusions or operator inclusion decisions.
+- Planning guidance separates publishable handoffs from private operational evidence at creation time. Existing work is not silently rewritten.
+
 ## 2026-12-26: Keep unrelated `/commit` groups independent of vault sync
 
 - Dolos still scans every reviewed group, but no longer blocks unrelated `/commit` groups on private vault changes or adds an archive that was not reviewed. Vault changes still require explicit synchronization. Ordinary Git auto-packing is unchanged.

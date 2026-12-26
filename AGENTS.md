@@ -7,6 +7,10 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 - Codex: [Codex global instructions](config/codex/AGENTS.md).
 - Before Herdr remote attachment, PowerShell remoting, or changes to their network access, read [remote workstation access](docs/remote-workstation-access.md). Workstation launchers belong here; live access inventory belongs in BWS.
 
+## Repository audience
+
+This repository is public. Keep portable instructions, decisions, task status and summarized verification here. Keep live inventory, private endpoints and raw operational evidence in their owning private stores. Refer to the owner or lookup procedure instead of copying values. Track portable examples, not workstation overrides or reproducible handoff exports, unless this repository intentionally versions them. For recurring local outputs use a narrow ignore rule; do not hide tracked changes.
+
 ## Ownership
 
 - `# Working preferences` is copied in four harness files (`pi/profiles/default/AGENTS.md`, `claude/CLAUDE.md`, `config/codex/AGENTS.md`, `config/t3-code/antigravity-orchestrator.md`); edit all copies together.

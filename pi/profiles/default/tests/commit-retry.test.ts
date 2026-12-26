@@ -54,7 +54,7 @@ beforeEach(() => {
 	doubles.shell.mockReset().mockImplementation(async (id) => ({ content: [{ type: "text", text: `completed ${id}` }], details: {} }));
 	doubles.stream.mockReset().mockImplementation((_model, context, options) => {
 		expect(options?.maxRetries).toBe(0);
-		expect(options?.reasoning).toBe(_model.provider === "anthropic" ? "low" : "medium");
+		expect(options?.reasoning).toBe(_model.id === astra.id ? "high" : "medium");
 		const system = context.messages.filter((message) => message.role === "system").at(-1);
 		requests.push({ systemPrompt: typeof system?.content === "string" ? system.content : "", messages: structuredClone(context.messages), tools: system?.toolsAdded });
 		const response = responses.shift();
@@ -105,9 +105,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function start(signal?: AbortSignal, push = false, update?: (text: string) => void) {
-	const pi = { exec: git } as unknown as ExtensionAPI;
-	const ctx = { cwd: root, hasUI: false, sessionManager: { getSessionFile: () => "commit-origin.jsonl" } } as ExtensionContext;
+function start(signal?: AbortSignal, push = false, update?: (text: string) => void, current?: typeof model) {
+	const pi = { exec: git, getThinkingLevel: () => "high" } as unknown as ExtensionAPI;
+	const ctx = { cwd: root, model: current, hasUI: false, sessionManager: { getSessionFile: () => "commit-origin.jsonl" } } as ExtensionContext;
 	const run = runCommitReviewer(pi, ctx, push, signal, text => { progress.push(text); update?.(text); });
 	return { run };
 }
@@ -439,26 +439,33 @@ it("reports a code-retained index reference without losing confirmed publication
 	expect(operations.indexOf("stash create")).toBeLessThan(operations.indexOf("add -A"));
 });
 
-const haiku = { ...model, id: "claude-haiku-4-5", provider: "anthropic", api: "anthropic-messages" } as unknown as Model<"openai-responses">;
-const withHaiku = () => doubles.getAvailable.mockImplementation(async provider => provider === "anthropic"
-	? [{ ...haiku, id: "claude-haiku-4-5-20251001" }, { ...haiku, id: "claude-haiku-4-4" }, haiku] : [model]);
+const astra = { ...model, id: "gpt-6.3-astra" };
+const runWith = (current: typeof model) => start(undefined, false, undefined, current).run;
 
-it("continues the same transcript on the latest Anthropic Haiku after Terra fails", async () => {
-	withHaiku(); changed.set("unfinished.txt", "M ");
-	const models: string[] = [];
-	doubles.stream.mockImplementation(((original) => (m, c, o) => { models.push(m.id); return original(m, c, o); })(doubles.stream.getMockImplementation()!));
+it("continues the reviewed transcript on the conversation model and effort after Terra fails", async () => {
+	changed.set("unfinished.txt", "M ");
 	responses.push({ message: message([inspect("staged review")], "toolUse") }, { message: failed("insufficient_quota") }, { message: message([submit("reviewed commit")], "toolUse") });
-	const result = await start().run;
-	expect(models).toEqual(["gpt-6.1-terra", "gpt-6.1-terra", "claude-haiku-4-5"]); expect(requests[2]!.messages).toEqual(requests[1]!.messages);
-	expect(result.model).toBe("anthropic/claude-haiku-4-5:low"); expect(commits).toEqual(["reviewed commit"]);
+	const result = await runWith(astra);
+	expect(doubles.stream.mock.calls.map(([m]) => m.id)).toEqual([model.id, model.id, astra.id]);
+	expect(requests[2]!.messages).toEqual(requests[1]!.messages);
+	expect(result.model).toBe("openai/gpt-6.3-astra:high"); expect(commits).toEqual(["reviewed commit"]);
+	expect(doubles.getAvailable).toHaveBeenCalledTimes(1);
 });
 
-it("uses Haiku when no Terra model is available", async () => {
-	doubles.getAvailable.mockImplementation(async provider => provider === "anthropic" ? [haiku] : []); responses.push({ message: done() });
-	expect((await start().run).model).toBe("anthropic/claude-haiku-4-5:low");
+it("uses the selected model without another provider lookup when Terra is unavailable", async () => {
+	doubles.getAvailable.mockResolvedValue([]); responses.push({ message: done() });
+	expect((await runWith(astra)).model).toBe("openai/gpt-6.3-astra:high");
+	expect(doubles.getAvailable.mock.calls.map(([provider]) => provider)).toEqual(["openai"]);
 });
 
-it("does not fall back again when Haiku also fails", async () => {
-	withHaiku(); responses.push({ message: failed("insufficient_quota") }, { message: failed("Invalid request") });
-	await expect(start().run).rejects.toThrow("Invalid request"); expect(requests).toHaveLength(2);
+it("preserves both failures without falling back a second time", async () => {
+	responses.push({ message: failed("insufficient_quota") }, { message: failed("Invalid request") });
+	await expect(runWith(astra)).rejects.toThrow(/Terra failed: insufficient_quota\nConversation fallback openai\/gpt-6.3-astra failed: Invalid request/);
+	expect(requests).toHaveLength(2);
+});
+
+it("does not repeat the same Terra model as a fallback", async () => {
+	responses.push({ message: failed("insufficient_quota") });
+	await expect(runWith({ ...model })).rejects.toThrow("insufficient_quota");
+	expect(requests).toHaveLength(1);
 });
