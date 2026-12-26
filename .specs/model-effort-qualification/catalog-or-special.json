@@ -1,0 +1,26 @@
+[
+  {
+    "id": "intellect-4",
+    "provider": "openrouter",
+    "model": "prime-intellect/intellect-4:free",
+    "effort": "default"
+  },
+  {
+    "id": "flint-or",
+    "provider": "openrouter",
+    "model": "recursive/flint-v1.1:free",
+    "effort": "default"
+  },
+  {
+    "id": "scaledown-toolcall",
+    "provider": "openrouter",
+    "model": "scaledown/toolcall:free",
+    "effort": "default"
+  },
+  {
+    "id": "glm-5.3",
+    "provider": "openrouter",
+    "model": "z-ai/glm-5.3:free",
+    "effort": "default"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "luna-default",
+    "provider": "subscription",
+    "model": "gpt-6-luna",
+    "effort": "default"
+  },
+  {
+    "id": "terra-default",
+    "provider": "subscription",
+    "model": "gpt-6.1-terra",
+    "effort": "default"
+  }
+]

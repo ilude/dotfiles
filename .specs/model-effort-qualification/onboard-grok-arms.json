@@ -1,0 +1,4 @@
+[
+  {"id":"grok-default","provider":"subscription","model":"grok-4.7","effort":"default"},
+  {"id":"deepseek-free-default","provider":"opencode","model":"deepseek-v4.1-flash-free","effort":"default"}
+]

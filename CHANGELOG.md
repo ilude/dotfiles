@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25: Compare model and effort settings on the same task
+
+- Reviewed synthetic Onboard comparisons can prioritize new free candidates in the hourly router without bypassing paired qualification. The installed worker ranks qualified routes per task by recent reliability, fixture quality and latency, and exposes the order in `free_shortlist`.
+
+- The default Pi `model-evaluation` skill describes a reusable two-to-six-arm comparison, from frozen synthetic fixtures through task-specific grading and advisory Jev review. The personal T3 pilot records evaluation calls and does not promote routes automatically.
+- CLIProxy effort probes separate reported from verified settings. The FreeLLMAPI inventory command checks the installed API without sending a prompt or treating an advertised free model as an eligible route.
+- Claude comparison requests no longer override the provider's completion limit. Evaluation receipts report completion status and token counts without logging raw failed replies.
+- Personal routing skips reported exhausted quota and observes provider rate limits instead of holding back a predicted reserve. Operator-run comparisons no longer share the timer's per-run workload cap or have a local daily call limit.
+
 ## 2026-12-24: Verify Hatchery dispatcher activation separately
 
 - The homelab skill names the jobs service and checks its running release against the release selected by controller bootstrap. Bootstrap alone does not activate the dispatcher, and the skill does not authorize a restart or starting an inactive service.

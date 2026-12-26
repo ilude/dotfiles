@@ -1,0 +1,26 @@
+[
+  {
+    "id": "nemotron-omni",
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "effort": "default"
+  },
+  {
+    "id": "nemotron-ultra",
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "effort": "default"
+  },
+  {
+    "id": "nemotron-super-or",
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "effort": "default"
+  },
+  {
+    "id": "particle-1",
+    "provider": "openrouter",
+    "model": "particle-ai/particle-1:free",
+    "effort": "default"
+  }
+]

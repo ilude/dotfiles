@@ -1,0 +1,5 @@
+[
+  {"id":"terra-default","provider":"subscription","model":"gpt-6.1-terra","effort":"default"},
+  {"id":"luna-default","provider":"subscription","model":"gpt-6-luna","effort":"default"},
+  {"id":"deepseek-free-default","provider":"opencode","model":"deepseek-v4.1-flash-free","effort":"default"}
+]

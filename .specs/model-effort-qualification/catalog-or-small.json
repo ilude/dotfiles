@@ -1,0 +1,26 @@
+[
+  {
+    "id": "gemma-26b",
+    "provider": "openrouter",
+    "model": "google/gemma-4-26b-a4b-it:free",
+    "effort": "default"
+  },
+  {
+    "id": "gemma-31b",
+    "provider": "openrouter",
+    "model": "google/gemma-4-31b-it:free",
+    "effort": "default"
+  },
+  {
+    "id": "lfm-1.7b",
+    "provider": "openrouter",
+    "model": "liquid/lfm-3-1.7b:free",
+    "effort": "default"
+  },
+  {
+    "id": "nemotron-lightning-or",
+    "provider": "openrouter",
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "effort": "default"
+  }
+]

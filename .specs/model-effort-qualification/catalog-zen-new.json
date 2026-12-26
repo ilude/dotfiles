@@ -1,0 +1,26 @@
+[
+  {
+    "id": "iceman",
+    "provider": "opencode",
+    "model": "iceman-free",
+    "effort": "default"
+  },
+  {
+    "id": "mimo-flash",
+    "provider": "opencode",
+    "model": "mimo-v2.6-flash-free",
+    "effort": "default"
+  },
+  {
+    "id": "nemotron-lightning-zen",
+    "provider": "opencode",
+    "model": "nemotron-3.5-lightning-free",
+    "effort": "default"
+  },
+  {
+    "id": "nemotron-super-zen",
+    "provider": "opencode",
+    "model": "nemotron-3.5-super-vl-free",
+    "effort": "default"
+  }
+]

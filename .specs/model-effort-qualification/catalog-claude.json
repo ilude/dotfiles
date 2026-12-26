@@ -1,0 +1,14 @@
+[
+  {
+    "id": "sonnet-default",
+    "provider": "subscription",
+    "model": "claude-sonnet-5-5",
+    "effort": "default"
+  },
+  {
+    "id": "haiku-default",
+    "provider": "subscription",
+    "model": "claude-haiku-5-5",
+    "effort": "default"
+  }
+]

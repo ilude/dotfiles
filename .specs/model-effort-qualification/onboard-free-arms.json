@@ -1,0 +1,5 @@
+[
+  {"id":"deepseek-free-default","provider":"opencode","model":"deepseek-v4.1-flash-free","effort":"default"},
+  {"id":"hy4-free-default","provider":"opencode","model":"hy4-flash-free","effort":"default"},
+  {"id":"flint-free-default","provider":"opencode","model":"flint-v1.1-free","effort":"default"}
+]

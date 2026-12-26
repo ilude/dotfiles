@@ -1,0 +1,5 @@
+[
+  {"id":"sonnet-default","provider":"subscription","model":"claude-sonnet-5-5","effort":"default"},
+  {"id":"haiku-default","provider":"subscription","model":"claude-haiku-5-5","effort":"default"},
+  {"id":"deepseek-free-default","provider":"opencode","model":"deepseek-v4.1-flash-free","effort":"default"}
+]

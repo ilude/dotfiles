@@ -1,0 +1,4 @@
+[
+  {"id":"luna-low","provider":"subscription","model":"gpt-6-luna","effort":"low"},
+  {"id":"luna-high","provider":"subscription","model":"gpt-6-luna","effort":"high"}
+]
