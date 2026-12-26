@@ -17,6 +17,7 @@
 # =============================================================================
 .env
 /config/bws/settings.local.json
+/pi/profiles/default/hermes.local.json
 
 # Retired local checkout contains the independent private values/artifact store.
 /modules/homelab-infra/
@@ -185,6 +186,7 @@ sessions/
 /.tmp/
 claude/commands/yt/hermes-transcript.tmp.txt
 /.specs/**/execution-evidence/
+/.specs/hatchery-blood-pilot/pilot-handoff.patch
 .specs/archive/pi-orchestration-telemetry/review-1/execution-state.md
 /pi/workflow-friction/queue/pending/
 /pi/workflow-friction/queue/processing/
