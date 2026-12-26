@@ -17,7 +17,7 @@ Dolos belongs in this dotfiles repository because its commands, metadata, Git ho
 - `../../.dolos/` - tracked recipient metadata and encrypted private archive.
 - `../../private/` - ignored plaintext vault.
 
-Do not commit generated binaries or plaintext private data. The dotfiles installer refreshes the shared command from the lasting checkout. On Unix it creates a symlink; on Windows it copies the executable because ordinary symlink creation may require extra privileges. The pre-commit hook prefers a checkout-local binary and falls back to `dolos` on `PATH`.
+Do not commit generated binaries or plaintext private data. The dotfiles installer refreshes the shared command from the lasting checkout. On Unix it creates a symlink; on Windows it copies the executable because ordinary symlink creation may require extra privileges. The pre-commit hook prefers a checkout-local binary and falls back to `dolos` on `PATH`. The installer rebuilds a legacy checkout binary if its help lacks `--if-plain-changed`. Such builds reported every mismatch as `diverged`, even when only plaintext changed.
 
 ## Build
 
@@ -71,7 +71,9 @@ Packing rejects symlinks, junctions and other non-regular entries instead of omi
 
 `scripts/install-dolos-hook` installs the hook explicitly; changing Dolos does not enable it automatically. The hook always scans staged paths, using lossless Git path output, including quoted/non-ASCII names and `private.bak`.
 
-Where `private/` exists, the hook auto-packs only `plain-changed`. It uses `pack private --if-plain-changed` to recheck that state under the lock. It refuses to choose a direction for changed artifacts, divergence or an unknown baseline. Artifact-only worktrees without `private/` retain scan-only behavior.
+Pi's `/commit` marks each reviewed Git invocation with `-c dolos.reviewedIndex=true`. The hook still scans staged paths. If the group has no staged `.dolos` changes, the hook leaves the vault alone, even with local plaintext edits or an incoming archive. For a group touching `.dolos` with a local vault, the hook requires synchronized state and never auto-packs. To publish local vault edits, check `dolos status`, use `dolos pack private --if-plain-changed` only for `plain-changed`, then stage and review the archive. For real divergence, compare both sides before choosing a direction.
+
+For ordinary Git commits where `private/` exists, the hook auto-packs only `plain-changed`. It uses `pack private --if-plain-changed` to recheck that state under the lock. It refuses to choose a direction for changed artifacts, divergence or an unknown baseline. Artifact-only worktrees without `private/` retain scan-only behavior.
 
 Full-index commits, including `git commit -a` and `git commit -i PATH`, can auto-pack; Git's normal `index.lock` used for those commits is accepted. Automatic packing is refused for other alternate-index commits such as `git commit --only PATH`, because staging from that hook can desynchronize the normal index. Pack explicitly, stage the intended artifact and make a full-index commit instead. Clean pathspec commits that need no packing remain allowed.
 

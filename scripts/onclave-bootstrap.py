@@ -86,7 +86,10 @@ def shared_dolos_target(home: Path) -> Path:
 
 def install_dolos_command(repo_root: Path, home: Path) -> Path:
     source = dolos_target(repo_root)
-    if not source.is_file():
+    # Earlier builds called every difference 'diverged' and lack guarded packing.
+    if not source.is_file() or "--if-plain-changed" not in subprocess.run(
+        [str(source), "--help"], cwd=repo_root, text=True, capture_output=True, check=True
+    ).stdout:
         build_dolos(repo_root, source)
     target = shared_dolos_target(home)
     target.parent.mkdir(parents=True, exist_ok=True)

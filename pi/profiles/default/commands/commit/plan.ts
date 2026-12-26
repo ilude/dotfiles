@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -141,7 +141,10 @@ export async function executeCommitPlan(exec: ExtensionAPI["exec"], repository: 
 	const git = async (args: string[], observe = false): Promise<string> => {
 		const requestSignal = observe ? undefined : signal;
 		requestSignal?.throwIfAborted();
-		const output = await exec("git", ["-C", repository, ...args], { signal: requestSignal, timeout: 15_000 });
+		// Dolos must scan the reviewed group without adding an unreviewed archive to it.
+		const config = args[0] === "commit" && existsSync(join(repository, "scripts/git-hooks/pre-commit-dolos"))
+			? ["-c", "dolos.reviewedIndex=true"] : [];
+		const output = await exec("git", ["-C", repository, ...config, ...args], { signal: requestSignal, timeout: 15_000 });
 		if (output.killed || output.code !== 0) throw new Error(`Git ${args[0]} failed: ${output.killed ? "cancelled or timed out" : output.stderr.trim()}`);
 		return output.stdout;
 	};

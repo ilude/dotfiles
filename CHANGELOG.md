@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: Keep unrelated `/commit` groups independent of vault sync
+
+- Dolos still scans every reviewed group, but no longer blocks unrelated `/commit` groups on private vault changes or adds an archive that was not reviewed. Vault changes still require explicit synchronization. Ordinary Git auto-packing is unchanged.
+- The installer rebuilds old Dolos binaries that labeled plaintext-only changes as divergence.
+
 ## 2026-12-25: Compare model and effort settings on the same task
 
 - Reviewed synthetic Onboard comparisons can prioritize new free candidates in the hourly router without bypassing paired qualification. The installed worker ranks qualified routes per task by recent reliability, fixture quality and latency, and exposes the order in `free_shortlist`.

@@ -98,6 +98,16 @@ function hook(script: string) {
 beforeEach(() => { root = realpathSync(mkdtempSync(join(tmpdir(), "commit-plan-"))); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
+it("marks only the reviewed Git invocation for the Dolos hook", async () => {
+	init(root);
+	mkdirSync(join(root, "scripts/git-hooks"), { recursive: true });
+	writeFileSync(join(root, "scripts/git-hooks/pre-commit-dolos"), "fixture\n");
+	git(root, "add", "-A");
+	hook('test "$(git config --bool --get dolos.reviewedIndex)" = true');
+	const result = await run(proposal(["scripts/git-hooks/pre-commit-dolos"]));
+	expect(result.ok, result.error).toBe(true);
+	expect(git(root, "config", "--local", "--list")).not.toContain("dolos.reviewedindex");
+});
 it("commits multiple whole-file groups and leaves excluded contents unstaged", async () => {
 	init(root);
 	writeFileSync(join(root, "a file"), "first\n"); writeFileSync(join(root, "b"), "second\n");

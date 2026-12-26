@@ -231,6 +231,29 @@ def test_real_dolos_pull_then_commit_preserves_newer_artifact(tmp_path, real_dol
     assert run(["git", "diff", "--cached", "--name-only"], cwd=clone).stdout == "README.md\n"
 
 
+def test_reviewed_commit_scans_without_packing_or_resolving_divergence(tmp_path, real_dolos):
+    binary, _ = real_dolos
+    repo = make_real_repo(tmp_path, real_dolos)
+    commit = ["git", "-c", "dolos.reviewedIndex=true", "commit", "-m", "reviewed"]
+    artifact = repo / ".dolos/artifacts/private.tar.gz.age"
+    original = artifact.read_bytes()
+    (repo / "private/fixture.txt").write_text("local edit\n", encoding="utf-8")
+    for state in ("plain-changed", "diverged"):
+        if state == "diverged":
+            artifact.write_bytes(original + b"changed")
+        before = artifact.read_bytes()
+        (repo / "README.md").write_text(state, encoding="utf-8")
+        run(["git", "add", "README.md"], cwd=repo)
+        result = run(commit, cwd=repo)
+        assert "dolos scan ok" in result.stderr
+        paths = run(["git", "show", "--format=", "--name-only", "HEAD"], cwd=repo).stdout
+        assert paths == "README.md\n"
+        assert artifact.read_bytes() == before
+        assert f"status={state} " in run([str(binary), "status"], cwd=repo, check=False).stdout
+    run(["git", "add", ".dolos/artifacts/private.tar.gz.age"], cwd=repo)
+    assert "refusing automatic packing" in run(commit, cwd=repo, check=False).stderr
+
+
 def test_real_dolos_plaintext_auto_pack_and_alternate_index(tmp_path, real_dolos):
     binary, _ = real_dolos
     repo = make_real_repo(tmp_path, real_dolos)

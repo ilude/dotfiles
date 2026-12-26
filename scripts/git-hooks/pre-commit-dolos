@@ -25,6 +25,12 @@ if [ ! -d private ]; then
   exit 0
 fi
 
+# /commit verifies exact reviewed paths. Never add an archive behind its back.
+reviewed=$(git config --bool --get dolos.reviewedIndex || :)
+if [ "$reviewed" = true ] && git diff --cached --quiet -- .dolos; then
+  exit 0
+fi
+
 status_output=$("$dolos" status 2>&1) || status_code=$?
 status_code=${status_code:-0}
 if [ "$status_code" -ne 0 ] && [ "$status_code" -ne 4 ]; then
@@ -37,6 +43,10 @@ case "$status_output" in
     [ "$status_code" -eq 0 ] || exit "$status_code"
     ;;
   *"status=plain-changed "*)
+    if [ "$reviewed" = true ]; then
+      printf '%s\n' 'Dolos: this reviewed commit changes .dolos and private/ has local changes. Pack and review the intended archive separately before retrying.' >&2
+      exit 4
+    fi
     # Full-index commits use index, or index.lock for -a/--include.
     # Compare resolved paths; --only and other alternate indexes stay refused.
     current_index=$(git rev-parse --path-format=absolute --git-path index)

@@ -59,6 +59,9 @@ def test_install_dolos_command_creates_shared_command_and_refreshes_it(
     target.parent.mkdir(parents=True)
     target.write_bytes(b"stale dolos")
     monkeypatch.setattr(MODULE.platform, "system", lambda: system)
+    monkeypatch.setattr(
+        MODULE.subprocess, "run", lambda *_a, **_kw: SimpleNamespace(stdout="--if-plain-changed")
+    )
 
     installed = MODULE.install_dolos_command(repo, home)
 
@@ -71,15 +74,22 @@ def test_install_dolos_command_creates_shared_command_and_refreshes_it(
         assert installed.resolve() == source.resolve()
 
 
-def test_install_dolos_command_builds_missing_repository_binary(
-    tmp_path: Path, monkeypatch
+@pytest.mark.parametrize("stale", [False, True], ids=["missing", "legacy-status"])
+def test_install_dolos_command_builds_missing_or_legacy_repository_binary(
+    tmp_path: Path, monkeypatch, stale: bool
 ) -> None:
     repo = tmp_path / "repo"
     home = tmp_path / "home"
     monkeypatch.setattr(MODULE.platform, "system", lambda: "Linux")
+    if stale:
+        (repo / "bin").mkdir(parents=True)
+        (repo / "bin/dolos").write_bytes(b"legacy")
+        monkeypatch.setattr(
+            MODULE.subprocess, "run", lambda *_a, **_kw: SimpleNamespace(stdout="pack private")
+        )
 
     def fake_build(_repo: Path, target: Path) -> None:
-        target.parent.mkdir(parents=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(b"built dolos")
 
     monkeypatch.setattr(MODULE, "build_dolos", fake_build)
