@@ -56,12 +56,10 @@ webhooks. Its receipts are separate from the SSH service. All authorized
 remote clients share the home agents' permissions and the remote result
 namespace. Only approve trusted clients.
 
-On the LXC, identify the owner's personal desktop in `tailscale status --json`.
-Verify its stable peer ID against the intended device. Save that ID alone in
-`~/.local/state/agent-comms-grok/approver` (private directory, mode 0700).
-Do not use the bot device. The service checks the approval browser's address
-and login supplied by Tailscale Serve against that peer. Keep the backend
-on loopback and do not place another proxy in front of it.
+Tailscale Serve supplies the signed-in user's identity. Approval requires
+the personal account that owns the LXC, not a specific paired machine.
+Keep the backend on loopback behind Serve. Only the Grok Bot connector's
+registered Cursor HTTPS callback is accepted.
 
 ```sh
 systemctl --user enable --now ~/.dotfiles/scripts/agent-comms-grok.service
@@ -71,8 +69,8 @@ tailscale serve status
 
 Use the full HTTPS MagicDNS origin with port 8443 and path `/mcp` in a
 Grok Remote HTTPS connector. Leave headers, client ID and secret empty.
-Use automatic OAuth registration and PKCE. Open the approval link from the
-paired desktop. Check the callback destination before approving. There is
+Use automatic OAuth registration and PKCE. On a device signed in to the
+personal tailnet, check the Cursor callback and approve the connection. There is
 no pairing code. If asked for a T3 sign-in code, cancel and check the port.
 Verify `agent_list` returns only `t3` and `hermes`.
 

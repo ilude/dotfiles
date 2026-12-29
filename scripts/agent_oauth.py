@@ -1,7 +1,9 @@
-"""OAuth for the Grok MCP origin. Tailscale Serve authenticates the approving desktop."""
+"""OAuth for the Grok MCP origin. Tailscale Serve authenticates the approving account."""
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import os
 import secrets
@@ -9,6 +11,7 @@ import sqlite3
 import time
 from html import escape
 from pathlib import Path
+from urllib.parse import unquote, urlencode
 
 import uvicorn
 from mcp.server.auth.provider import (
@@ -24,9 +27,11 @@ from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, Re
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
+from starlette.requests import Request
 from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 SCOPE = "agent-comms"
+GROK_CALLBACK = "https://www.cursor.com/agents/mcp/oauth/callback"
 
 
 def digest(token):
@@ -36,10 +41,9 @@ def digest(token):
 class Provider:
     """The MCP SDK handles discovery, client authentication, redirect checks and PKCE."""
 
-    def __init__(self, origin, state, desktop, login):
+    def __init__(self, origin, state, login):
         self.origin = origin
         self.resource = origin + "/mcp"
-        self.desktop = desktop
         self.login = login
         self.pending = {}
         self.codes = {}
@@ -53,9 +57,8 @@ class Provider:
         """)
 
     async def register_client(self, client_info):
-        for uri in client_info.redirect_uris:
-            if uri.scheme != "https" or uri.fragment or uri.username or uri.password:
-                raise RegistrationError("invalid_redirect_uri", "Use an HTTPS callback")
+        if any(str(uri) != GROK_CALLBACK for uri in client_info.redirect_uris):
+            raise RegistrationError("invalid_redirect_uri", "Use the Grok Bot callback")
         with self.db:
             self.db.execute(
                 "INSERT INTO clients VALUES (?,?)",
@@ -67,6 +70,8 @@ class Provider:
         return OAuthClientInformationFull.model_validate_json(row[0]) if row else None
 
     async def authorize(self, client, params):
+        if str(params.redirect_uri) != GROK_CALLBACK:
+            raise AuthorizeError("invalid_request", "Not the Grok Bot callback")
         if params.resource and params.resource != self.resource:
             raise AuthorizeError("invalid_request", "Unexpected MCP resource")
         if params.scopes and params.scopes != [SCOPE]:
@@ -79,14 +84,8 @@ class Provider:
         return self.origin + "/consent/" + key
 
     async def consent(self, request):
-        # Serve supplies the peer identity. Never accept a forwarded chain from a client.
-        peers = request.headers.getlist("x-forwarded-for")
-        if (
-            len(peers) != 1
-            or peers[0] not in self.desktop
-            or request.headers.get("tailscale-user-login") != self.login
-        ):
-            return PlainTextResponse("Open this approval on the paired personal desktop.", 403)
+        if request.headers.getlist("tailscale-user-login") != [self.login]:
+            return PlainTextResponse("Connect to your personal Tailscale account to approve.", 403)
         key = request.path_params["key"]
         pending = self.pending.get(key)
         if not pending or pending[0] <= time.time():
@@ -102,12 +101,13 @@ class Provider:
         if request.method == "GET":
             return HTMLResponse(
                 f"""<!doctype html><meta charset=utf-8>
+            <meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Agent Communications</title>
             <style>body{{color-scheme:dark;background:#121417;color:#eee;font:18px/1.5 system-ui;
             max-width:35em;margin:8vh auto;padding:1em;overflow-wrap:anywhere}}
             button{{padding:.7em 1em;font:inherit}}</style>
-            <h1>Connect Agent Communications?</h1>
-            <p>Client (self-reported): {escape(client.client_name or "Unnamed")}</p>
+            <h1>Connect Grok Bot?</h1>
+            <p>Agent Communications via {escape(client.client_name or "Cursor")}</p>
             <p>Access goes to: <strong>{escape(str(params.redirect_uri))}</strong></p>
             <p>This client can send tasks to T3 Home and Hermes with their existing permissions
             and read remote results. Approve only a sign-in you started.</p>
@@ -202,14 +202,13 @@ class Provider:
 
 def remote_app(status):
     state = Path(os.environ["STATE_DIRECTORY"])
-    node = (state / "approver").read_text().strip()
-    peer = next(p for p in status["Peer"].values() if p["ID"] == node)
-    login = status["User"][str(peer["UserID"])]["LoginName"]
-    if not login or peer.get("Tags"):
-        raise RuntimeError("Expected a user-owned approval device")
+    owner = status["Self"]
+    login = status["User"][str(owner["UserID"])]["LoginName"]
+    if not login or owner.get("Tags"):
+        raise RuntimeError("Expected a user-owned Tailscale server")
     host = status["Self"]["DNSName"].rstrip(".") + ":8443"
     origin = "https://" + host
-    provider = Provider(origin, state, peer["TailscaleIPs"], login)
+    provider = Provider(origin, state, login)
     app = FastMCP(
         "agent-comms",
         stateless_http=True,
@@ -234,8 +233,33 @@ def remote_app(status):
 
 
 async def serve_remote(app):
+    http = app.streamable_http_app()
+
+    async def endpoint(scope, receive, send):
+        # MCP SDK 1.30 requires client_id in the form even for HTTP Basic.
+        # Keep the Authorization header intact: SDK verifies both ID and secret.
+        if scope["type"] == "http" and scope["path"] in {"/token", "/revoke"}:
+            request = Request(scope, receive)
+            auth = request.headers.get("authorization", "")
+            if auth.startswith("Basic "):
+                try:
+                    raw = base64.b64decode(auth[6:], validate=True).decode()
+                except (ValueError, binascii.Error):
+                    return await PlainTextResponse("Invalid credentials", 401)(scope, receive, send)
+                form = dict(await request.form())
+                form.setdefault("client_id", unquote(raw.partition(":")[0]))
+                if scope["path"] == "/revoke":
+                    form.setdefault("client_secret", "")
+                body = urlencode(form).encode()
+
+                async def form_body():
+                    return {"type": "http.request", "body": body, "more_body": False}
+
+                return await http(scope, form_body, send)
+        return await http(scope, receive, send)
+
     config = uvicorn.Config(
-        app.streamable_http_app(),
+        endpoint,
         host="127.0.0.1",
         port=3874,
         access_log=False,

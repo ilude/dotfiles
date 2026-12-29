@@ -2,7 +2,7 @@
 
 ## Agent Communications OAuth
 
-- Give Grok its own tailnet HTTPS origin and OAuth discovery so it cannot confuse the agent service with T3 pairing. Retire the static bearer token. Approval requires the paired personal desktop; clients use PKCE and rotating refresh tokens.
+- Grok uses its own tailnet HTTPS origin and OAuth discovery, not T3 pairing or a static token. Approve from the owner's personal Tailscale account without pairing a desktop. Support Grok's HTTP Basic client authentication, PKCE and rotating refresh tokens.
 
 ## 2026-12-29: Combine catchup and summarize
 
