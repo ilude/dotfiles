@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""On-demand, tailnet-only VNC for signing in to Brave on a headless Linux host.
+
+  scripts/brave-vnc start [--profile ALIAS] [--minutes 60]
+  scripts/brave-vnc stop
+  scripts/brave-vnc status
+
+start: ensures the Xvfb display is running, loads (or creates once) the VNC password
+from Bitwarden Secrets Manager secret BRAVE_VNC_PASSWORD, starts x11vnc bound ONLY to
+this host's Tailscale IPv4 address with that password, and optionally opens the real
+Brave profile ALIAS on the display with loopback CDP flags so agents can attach later.
+It stops itself after --minutes. The password is never printed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import signal
+import string
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+SECRET_NAME = "BRAVE_VNC_PASSWORD"
+DISPLAY = os.environ.get("BROWSER_DISPLAY", ":99")
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "brave-vnc"
+PID_FILE = STATE_DIR / "x11vnc.pid"
+BRAVE_PID_FILE = STATE_DIR / "brave.pid"
+PORT = 5900
+BWS_SETTINGS_CANDIDATES = (
+    Path(__file__).resolve().parents[1] / "config/bws/settings.local.json",
+    Path.home() / ".dotfiles/config/bws/settings.local.json",  # git worktrees do not carry the ignored locator
+)
+
+
+def fail(message: str) -> "NoReturn":  # type: ignore[name-defined]
+    print(f"brave-vnc: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+PRIVATE_SECRETS = Path.home() / ".dotfiles/private/secrets.env"
+
+
+def private_secrets() -> dict[str, str]:
+    """Dolos-restored workstation secrets (KEY=VALUE lines); values are never printed."""
+    values: dict[str, str] = {}
+    try:
+        for line in PRIVATE_SECRETS.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.removeprefix("export ").split("=", 1)
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return values
+
+
+def bws_env() -> dict[str, str]:
+    env = dict(os.environ)
+    stored = private_secrets()
+    token = env.get("BWS_ACCESS_TOKEN") or env.get("BITWARDEN_ACCESS_KEY") or stored.get("BITWARDEN_ACCESS_KEY")
+    if not token:
+        fail("no BWS access token in BWS_ACCESS_TOKEN or BITWARDEN_ACCESS_KEY")
+    env["BWS_ACCESS_TOKEN"] = token
+    api = env.get("BITWARDEN_API_SERVER") or stored.get("BITWARDEN_API_SERVER")
+    if not env.get("BWS_SERVER_URL") and api:
+        env["BWS_SERVER_URL"] = api.removesuffix("/api").removesuffix("/")
+    return env
+
+
+def bws(args: list[str]) -> str:
+    result = subprocess.run(["bws", *args, "--output", "json"], env=bws_env(), capture_output=True, text=True, timeout=60)
+    if result.returncode != 0:
+        fail(f"bws {' '.join(args[:2])} failed (exit {result.returncode})")
+    return result.stdout
+
+
+def project_id() -> str:
+    project = None
+    for candidate in BWS_SETTINGS_CANDIDATES:
+        try:
+            project = json.loads(candidate.read_text())["bws"]["project_id"]
+            break
+        except Exception:
+            continue
+    if project is None:
+        fail("cannot read the BWS project id from " + " or ".join(str(c) for c in BWS_SETTINGS_CANDIDATES))
+    if not isinstance(project, str) or not project:
+        fail("BWS project id is empty")
+    return project
+
+
+def load_or_create_password() -> str:
+    project = project_id()
+    items = json.loads(bws(["secret", "list", project]))
+    matches = [item for item in items if item.get("key") == SECRET_NAME]
+    if len(matches) > 1:
+        fail(f"more than one BWS secret named {SECRET_NAME}")
+    if matches:
+        value = matches[0].get("value", "")
+    else:
+        alphabet = string.ascii_letters + string.digits
+        value = "".join(secrets.choice(alphabet) for _ in range(8))  # classic VNC auth uses 8 characters
+        bws(["secret", "create", SECRET_NAME, value, project, "--note", "Tailnet-only VNC password for Brave sign-in on t3-home"])
+        print(f"brave-vnc: created BWS secret {SECRET_NAME}")
+    if not value:
+        fail(f"BWS secret {SECRET_NAME} is empty")
+    return value
+
+
+def tailscale_ip() -> str:
+    result = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=15)
+    ip = result.stdout.strip().splitlines()[0].strip() if result.stdout.strip() else ""
+    if result.returncode != 0 or not ip.startswith("100."):
+        fail("could not determine this host's Tailscale IPv4 address")
+    return ip
+
+
+def read_pid(path: Path) -> int | None:
+    try:
+        pid = int(path.read_text().strip())
+        os.kill(pid, 0)
+        return pid
+    except Exception:
+        return None
+
+
+def display_running() -> bool:
+    number = DISPLAY.lstrip(":").split(".")[0]
+    return Path(f"/tmp/.X11-unix/X{number}").exists()
+
+
+def start(profile: str | None, minutes: int) -> None:
+    for tool in ("x11vnc", "tailscale"):
+        if not shutil.which(tool):
+            fail(f"{tool} is not installed")
+    if read_pid(PID_FILE):
+        print("brave-vnc: already running")
+        status()
+        return
+    if not display_running():
+        fail(f"display {DISPLAY} is not running (start brave-xvfb.service)")
+    ip = tailscale_ip()
+    password = load_or_create_password()
+    STATE_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, passwd_path = tempfile.mkstemp(prefix="passwd-", dir=STATE_DIR)
+    os.close(fd)
+    try:
+        stored = subprocess.run(["x11vnc", "-storepasswd", password, passwd_path], capture_output=True, text=True, timeout=15)
+        if stored.returncode != 0:
+            fail("x11vnc could not store the password file")
+        os.chmod(passwd_path, 0o600)
+        log = STATE_DIR / "x11vnc.log"
+        proc = subprocess.Popen(
+            ["x11vnc", "-display", DISPLAY, "-listen", ip, "-no6", "-rfbportv6", "0", "-rfbport", str(PORT), "-rfbauth", passwd_path,
+             "-forever", "-shared", "-noxdamage", "-quiet", "-o", str(log)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+    finally:
+        password = ""
+    time.sleep(1.5)
+    if proc.poll() is not None:
+        Path(passwd_path).unlink(missing_ok=True)
+        fail("x11vnc exited immediately; see the log in the state directory")
+    PID_FILE.write_text(str(proc.pid))
+    (STATE_DIR / "passwd.path").write_text(passwd_path)
+    if profile:
+        open_brave(profile)
+    # Stop automatically after the time limit.
+    timer = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "_autostop", str(minutes), str(proc.pid)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    (STATE_DIR / "autostop.pid").write_text(str(timer.pid))
+    print(f"brave-vnc: listening on {ip}:{PORT} (tailnet only), display {DISPLAY}, stops after {minutes} minutes")
+    print(f"brave-vnc: password is in BWS secret {SECRET_NAME}")
+
+
+def open_brave(alias: str) -> None:
+    config_path = Path(os.environ.get("BROWSER_HOME") or os.environ.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi/agent") / "browser-profiles.json"
+    try:
+        entry = json.loads(config_path.read_text())["profiles"][alias]
+    except Exception:
+        fail(f"profile alias {alias!r} is not configured in {config_path}; run browser_setup first")
+    user_data = entry.get("userDataDir") or str(Path.home() / ".config/BraveSoftware/Brave-Browser")
+    brave = shutil.which("brave-browser") or shutil.which("brave")
+    if not brave:
+        fail("Brave is not installed")
+    proc = subprocess.Popen(
+        [brave, f"--user-data-dir={user_data}", f"--profile-directory={entry['profileDirectory']}",
+         "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=9222", "--no-first-run", "--no-default-browser-check"],
+        env={**os.environ, "DISPLAY": DISPLAY}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+    )
+    BRAVE_PID_FILE.write_text(str(proc.pid))
+    print(f"brave-vnc: opened Brave profile alias {alias} on {DISPLAY} with loopback CDP port 9222")
+
+
+def stop_pid(pid: int) -> None:
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        return
+    for _ in range(30):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.1)
+
+
+def stop() -> None:
+    pid = read_pid(PID_FILE)
+    if pid:
+        stop_pid(pid)
+    PID_FILE.unlink(missing_ok=True)
+    passwd = STATE_DIR / "passwd.path"
+    if passwd.exists():
+        Path(passwd.read_text().strip()).unlink(missing_ok=True)
+        passwd.unlink(missing_ok=True)
+    timer_file = STATE_DIR / "autostop.pid"
+    timer = read_pid(timer_file) if timer_file.exists() else None
+    if timer and timer != os.getpid():
+        try:
+            cmdline = Path(f"/proc/{timer}/cmdline").read_bytes().split(b"\0")
+            if b"_autostop" in cmdline:
+                os.kill(timer, signal.SIGTERM)
+        except (OSError, ProcessLookupError):
+            pass
+    timer_file.unlink(missing_ok=True)
+    print("brave-vnc: stopped" if pid else "brave-vnc: not running")
+    if read_pid(BRAVE_PID_FILE):
+        print("brave-vnc: the Brave window opened for sign-in is still running; close it yourself when done")
+
+
+def status() -> None:
+    pid = read_pid(PID_FILE)
+    print(f"brave-vnc: {'running (pid ' + str(pid) + ')' if pid else 'stopped'}")
+    if pid:
+        subprocess.run(["ss", "-ltn", f"sport = :{PORT}"])
+
+
+def autostop(minutes: int, pid: int) -> None:
+    time.sleep(minutes * 60)
+    if read_pid(PID_FILE) == pid:
+        stop()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("start")
+    s.add_argument("--profile", help="real Brave profile alias to open on the display for sign-in")
+    s.add_argument("--minutes", type=int, default=60)
+    sub.add_parser("stop")
+    sub.add_parser("status")
+    a = sub.add_parser("_autostop")
+    a.add_argument("minutes", type=int)
+    a.add_argument("pid", type=int)
+    args = parser.parse_args()
+    if args.command == "start":
+        if not 1 <= args.minutes <= 240:
+            fail("--minutes must be between 1 and 240")
+        start(args.profile, args.minutes)
+    elif args.command == "stop":
+        stop()
+    elif args.command == "status":
+        status()
+    else:
+        autostop(args.minutes, args.pid)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
