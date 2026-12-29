@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: Combine catchup and summarize
+
+- Use `/catchup [focus]` in Pi, Claude Code, and Antigravity, or `$catchup` in Codex. It replaces summarize with one read-only briefing that checks the request against current evidence, highlights changes since the last briefing, and distinguishes implementation from verified delivery.
+- The closing assessment explains what remains, why it stopped, and what would establish completion. It distinguishes pending automation from work that needs intervention and keeps optional suggestions out of the verdict. `/handoff` is unchanged.
+
 ## Shared personal agent communications
 
 - Grok Bot can connect over authenticated tailnet HTTPS. The separate remote service exposes T3 and Hermes without forwarding back to Grok or exposing local MCP receipts.

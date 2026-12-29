@@ -48,9 +48,6 @@
     ~/.codex/skills/project-goals:
       path: pi/profiles/default/skills/project-goals
       force: false
-    ~/.codex/skills/summarize:
-      path: pi/profiles/default/skills/summarize
-      force: false
     ~/.codex/skills/yt:
       path: config/codex/skills/yt
       force: false

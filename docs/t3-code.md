@@ -177,7 +177,7 @@ Use `/handoff [next-session focus]` in Pi, Claude Code, or Antigravity. In Codex
 select `$handoff` and optionally add a focus; T3 discovers Codex skills, not
 custom Codex slash commands. The command returns a Markdown brief in chat that
 you can paste into a fresh session. It doesn't write a file or change threads.
-Use `/summarize` for a shorter recap.
+Use `/catchup [focus]` (Codex: `$catchup`) for a [read-only briefing](../pi/profiles/default/skills/catchup/SKILL.md) that checks current evidence and ends with what remains, why, and whether you need to act.
 
 ## Machine-local scheduled prompts
 
