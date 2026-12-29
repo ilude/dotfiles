@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Keep automatic GitHub Actions on Ubuntu
+
+- Remove the Windows runner jobs and the separate platform-selection job. The full Ubuntu checks still run on relevant changes, macOS stays manual-only, and Windows tests remain available locally.
+
 ## 2026-12-29: Restore Ubuntu CI after the model evaluation changes
 
 - Fix Ruff errors in the model evaluation scripts and their offline tests without changing their behavior or weakening CI. Run the same repository-wide Ruff check before publishing Python changes, including one-off scripts.

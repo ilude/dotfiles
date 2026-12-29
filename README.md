@@ -374,11 +374,11 @@ make test-docker   # Run portable tests in Ubuntu 24.04
 make test-quick    # Run core tests only
 ```
 
-GitHub Actions runs the full Ubuntu checks on relevant changes and adds focused
-Windows checks for paths that affect Windows. macOS checks are manual-only.
-In Actions, manually run **Shell Tests** for the full matrix. Uncheck
-**include-macos** to run Ubuntu and Windows only, or **latest-pi** to use the
-CI baseline set in `.github/workflows/test.yml`.
+GitHub Actions runs the full Ubuntu checks on relevant pushes and pull requests.
+To include macOS checks, manually run **Shell Tests** with **include-macos**
+selected. Uncheck **latest-pi** to use the CI baseline set in
+`.github/workflows/test.yml`. Windows checks run locally with
+`make test-powershell` and the relevant installer or launcher tests.
 
 ### Default Pi validation
 

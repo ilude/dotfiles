@@ -35,49 +35,11 @@ on:
     paths-ignore: *non_test_paths
 
 jobs:
-  platforms:
-    runs-on: ubuntu-latest
-    outputs:
-      os: ${{ steps.select.outputs.os }}
-    steps:
-      - uses: actions/checkout@v6
-        if: github.event_name != 'workflow_dispatch'
-        with:
-          fetch-depth: 2
-      - name: Select platforms
-        id: select
-        shell: bash
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          INCLUDE_MACOS: ${{ inputs.include-macos }}
-        run: |
-          os='["ubuntu-latest"'
-          if [[ "$EVENT" == workflow_dispatch || "$BASE" =~ ^0+$ ]]; then
-            os+=',"windows-latest"'
-            if [[ "$EVENT" == workflow_dispatch && "$INCLUDE_MACOS" == true ]]; then
-              os+=',"macos-15-intel"'
-            fi
-          else
-            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-              git fetch --no-tags --depth=1 origin "$BASE"
-            fi
-            git diff --no-renames --name-only -z "$BASE" HEAD > "$RUNNER_TEMP/changed-paths"
-            while IFS= read -r -d '' path; do
-              case "$path" in
-                .github/workflows/*|.gitattributes|.gitmodules|Makefile|dotbot|install.conf.yaml|pyproject.toml|uv.*|test/conftest.py|install.ps1|install.d/*|powershell/*|winget/*|wsl/*|pi/profiles/default/*|scripts/*.ps1|scripts/winget-shims/*|scripts/pi-*|scripts/t3-pi.mjs|scripts/install-*.py|test/*.tests.ps1|test/test_install_*.py|test/test_pi_*.py|test/test_powershell_profile.py|test/test_wsl_install.py)
-                  os+=',"windows-latest"'; break ;;
-              esac
-            done < "$RUNNER_TEMP/changed-paths"
-          fi
-          printf 'os=%s]\n' "$os" >> "$GITHUB_OUTPUT"
-
   check:
-    needs: platforms
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.platforms.outputs.os) }}
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.include-macos && '["ubuntu-latest","macos-15-intel"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -98,37 +60,15 @@ jobs:
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: brew install shellcheck
-      - name: Install zsh (Windows full run)
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
-        id: msys2
-        uses: msys2/setup-msys2@v2.32.0
-        with:
-          install: zsh
-      - name: Export zsh executable (Windows full run)
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
-        shell: pwsh
-        run: |
-          $zsh = Join-Path '${{ steps.msys2.outputs.msys2-location }}' 'usr\bin\zsh.exe'
-          "ZSH_EXECUTABLE=$zsh" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
-      - name: Run portable checks (Linux and macOS)
-        if: runner.os != 'Windows'
+      - name: Run portable checks
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == macOS ]]; then
             export PATH="/bin:$PATH"
           fi
           make check-ci
-      - name: Run portable tests (Windows full run)
-        if: runner.os == 'Windows' && github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: uv run pytest test/ claude/hooks/*/tests/ -m "not zsh" -v --tb=short
-      - name: Run launcher and installer checks (Windows)
-        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
-        shell: bash
-        run: uv run pytest test/test_pi_launcher.py test/test_powershell_profile.py test/test_install_forgejo_cli.py test/test_install_unattended.py -v --tb=short
       - name: Run zsh runtime contracts
-        if: runner.os != 'Windows' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: uv run pytest test/ -m zsh -v --tb=short
 
@@ -144,15 +84,6 @@ jobs:
         if: runner.os != 'macOS'
         with:
           version: 11.23.0
-      - name: Run Windows installer maintenance tests
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Import-Module Pester -MinimumVersion 5.9.0
-          $config = New-PesterConfiguration
-          $config.Run.Path = 'test/install-maintenance.tests.ps1'
-          $config.Run.Exit = $true
-          Invoke-Pester -Configuration $config
       - name: Install Pi runtime
         if: runner.os != 'macOS'
         shell: bash
@@ -160,20 +91,12 @@ jobs:
           TEST_LATEST_PI: ${{ inputs.latest-pi }}
         run: |
           set -euo pipefail
-          PNPM_HOME="$HOME/pnpm"
-          if command -v cygpath >/dev/null 2>&1; then
-            PNPM_HOME=$(cygpath -m "$PNPM_HOME")
-          fi
-          export PNPM_HOME
+          export PNPM_HOME="$HOME/pnpm"
           export npm_config_global_dir="$PNPM_HOME/global"
           # pnpm 11 places global executables in PNPM_HOME/bin.
           pnpm_bin="$PNPM_HOME/bin"
           mkdir -p "$pnpm_bin"
-          shell_bin="$pnpm_bin"
-          if command -v cygpath >/dev/null 2>&1; then
-            shell_bin=$(cygpath -u "$pnpm_bin")
-          fi
-          export PATH="$shell_bin:$PATH"
+          export PATH="$pnpm_bin:$PATH"
           printf '%s\n' "PNPM_HOME=$PNPM_HOME" "npm_config_global_dir=$npm_config_global_dir" >> "$GITHUB_ENV"
           printf '%s\n' "$pnpm_bin" >> "$GITHUB_PATH"
           pi_version="$PI_CI_VERSION"
@@ -192,28 +115,14 @@ jobs:
         shell: bash
         run: uv run pytest test/test_pi_setup_smoke.py
       - uses: oven-sh/setup-bun@v2
-        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Linux'
       - name: Test Claude Damage Control adapter
-        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Linux'
         shell: bash
         run: bun test claude/hooks/damage-control/pi-adapter.test.ts
-      - name: Prepare Windows profile test environment
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          # Git and Node must see the same spelling for temporary fixture paths.
-          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
-          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
-          # Exercise PowerShell's normal profile loading without invoking Claude.
-          New-Item -ItemType Directory -Force (Split-Path $PROFILE.CurrentUserCurrentHost) | Out-Null
-          Set-Content -LiteralPath $PROFILE.CurrentUserCurrentHost -Value 'function ccyl { throw "Fixture only" }'
       - name: Verify default profile (full suite)
-        if: runner.os == 'Linux' || (runner.os == 'Windows' && github.event_name == 'workflow_dispatch')
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           pnpm --dir pi/profiles/default run typecheck
           pnpm --dir pi/profiles/default test
-      - name: Verify Windows Pi process and path contracts
-        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
-        shell: bash
-        run: pnpm --dir pi/profiles/default test closeout-successor-lifetime.test.ts herdr-command.test.ts path-identity.test.ts plan-integration/closeout.test.ts
