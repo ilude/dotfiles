@@ -2,13 +2,14 @@
 // Local stdio MCP server exposing the shared Brave browser tools to any agent harness.
 // Runs on the same machine as Brave. stdout is reserved for MCP messages.
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { createBrowserTools, SessionParameters, PageParameters } from "./tools.ts";
 import { BrowserControlError } from "./core/browser-control.js";
 
 const profileRequire = createRequire(new URL("../pi/profiles/default/package.json", import.meta.url));
-const { Server } = await import(profileRequire.resolve("@modelcontextprotocol/sdk/server/index.js"));
-const { StdioServerTransport } = await import(profileRequire.resolve("@modelcontextprotocol/sdk/server/stdio.js"));
-const { ListToolsRequestSchema, CallToolRequestSchema } = await import(profileRequire.resolve("@modelcontextprotocol/sdk/types.js"));
+const { Server } = await import(pathToFileURL(profileRequire.resolve("@modelcontextprotocol/sdk/server/index.js")).href);
+const { StdioServerTransport } = await import(pathToFileURL(profileRequire.resolve("@modelcontextprotocol/sdk/server/stdio.js")).href);
+const { ListToolsRequestSchema, CallToolRequestSchema } = await import(pathToFileURL(profileRequire.resolve("@modelcontextprotocol/sdk/types.js")).href);
 
 const tools = createBrowserTools({ cwd: () => process.cwd(), driver: "mcp" });
 

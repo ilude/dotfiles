@@ -15,6 +15,7 @@
 
 ## Shared Brave browser tools
 
+- Load the MCP SDK through file URLs so `brave-local` can start on Windows when Node resolves a module to a drive-letter path.
 - Pi and the local `brave-local` MCP server now share browser controls so other clients can use the same sessions and profiles. Only one driver can control a browser at a time. Claude setup no longer registers `browsermcp`.
 - Headless Linux hosts can run Brave on Xvfb. For interactive sign-in, `scripts/brave-vnc` opens a password-protected VNC listener on the host's Tailscale IPv4 address until stopped or the timer expires.
 
