@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import hmac
 import json
 import os
 import select
@@ -40,50 +39,16 @@ def relay() -> None:
                 client.sendall(chunk)
 
 
-async def serve_remote(app) -> None:
-    import agent_routes
-    import uvicorn
-    from starlette.datastructures import Headers
-    from starlette.responses import PlainTextResponse
-
-    token = agent_routes.ask.bws_records()["AGENT_COMMS_GROK_TOKEN"]
-    if not token.strip():
-        raise RuntimeError("Missing Grok connector token")
-    expected = b"Bearer " + token.encode("ascii")
-    mcp_http = app.streamable_http_app()
-
-    async def authenticated(scope, receive, send):
-        if scope["type"] == "http":
-            values = Headers(scope=scope).getlist("authorization")
-            if len(values) != 1 or not hmac.compare_digest(values[0].encode("latin1"), expected):
-                denied = PlainTextResponse(
-                    "Unauthorized", status_code=401, headers={"WWW-Authenticate": "Bearer"}
-                )
-                return await denied(scope, receive, send)
-        await mcp_http(scope, receive, send)
-
-    config = uvicorn.Config(authenticated, host="127.0.0.1", port=3874, access_log=False)
-    await uvicorn.Server(config).serve()
-
-
 async def serve(remote: bool = False) -> None:
     import agent_routes
     from mcp.server.fastmcp import FastMCP
     from mcp.server.stdio import stdio_server
 
     if remote:
-        from mcp.server.transport_security import TransportSecuritySettings
+        from agent_oauth import remote_app, serve_remote
 
         status = json.loads(agent_routes.ask.run(["tailscale", "status", "--json"], "", 10))
-        host = status["Self"]["DNSName"].rstrip(".")
-        app = FastMCP(
-            "agent-comms",
-            stateless_http=True,
-            json_response=True,
-            transport_security=TransportSecuritySettings(
-                allowed_hosts=[host, host + ":443"], allowed_origins=["https://" + host]
-            ),
-        )
+        app = remote_app(status)
     else:
         app = FastMCP("agent-comms")
     jobs: dict[str, asyncio.Task] = {}

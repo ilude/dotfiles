@@ -1,5 +1,9 @@
 # Changelog
 
+## Agent Communications OAuth
+
+- Give Grok its own tailnet HTTPS origin and OAuth discovery so it cannot confuse the agent service with T3 pairing. Retire the static bearer token. Approval requires the paired personal desktop; clients use PKCE and rotating refresh tokens.
+
 ## 2026-12-29: Combine catchup and summarize
 
 - Use `/catchup [focus]` in Pi, Claude Code, and Antigravity, or `$catchup` in Codex. It replaces summarize with one read-only briefing that checks the request against current evidence, highlights changes since the last briefing, and distinguishes implementation from verified delivery.
