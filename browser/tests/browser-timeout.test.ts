@@ -2,10 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as control from "../lib/browser-control.js";
-import { BrowserCdpTransport, type BrowserCdpOptions, type ManagedTargetSetup } from "../lib/browser-cdp-transport.js";
-import { BrowserRuntime } from "../lib/browser-runtime.js";
-import type { BrowserSessionState } from "../lib/browser-control.js";
+import * as control from "../core/browser-control.js";
+import { BrowserCdpTransport, type BrowserCdpOptions, type ManagedTargetSetup } from "../core/browser-cdp-transport.js";
+import { BrowserRuntime } from "../core/browser-runtime.js";
+import type { BrowserSessionState } from "../core/browser-control.js";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });

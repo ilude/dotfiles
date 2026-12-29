@@ -1,7 +1,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const credentialScript = join(dirname(fileURLToPath(import.meta.url)), "../extensions/web-tools/credential.py");
+const credentialScript = join(dirname(fileURLToPath(import.meta.url)), "../../pi/profiles/default/extensions/web-tools/credential.py");
 export type BrowserCredentialBinding = {
   record_id: string;
   expected_key: string;

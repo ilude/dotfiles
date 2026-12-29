@@ -2,11 +2,11 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { browserKey, pasteBrowserText, pressBrowserKey, uploadBrowserFiles } from "../lib/browser-input.js";
-import { browserFillExpression } from "../lib/browser-control.js";
-import { browserTextExpression } from "../lib/browser-observations.js";
+import { browserKey, pasteBrowserText, pressBrowserKey, uploadBrowserFiles } from "../core/browser-input.js";
+import { browserFillExpression } from "../core/browser-control.js";
+import { browserTextExpression } from "../core/browser-observations.js";
 import { browserDom } from "./helpers/browser-dom.js";
-import type { BrowserCdpTransport, CdpFrame } from "../lib/browser-cdp-transport.js";
+import type { BrowserCdpTransport, CdpFrame } from "../core/browser-cdp-transport.js";
 
 const directories: string[] = [];
 afterEach(async () => { for (const directory of directories.splice(0)) await fs.rm(directory, { recursive: true, force: true }); });

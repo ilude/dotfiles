@@ -1,12 +1,12 @@
 import http from "node:http";
 import fs from "node:fs";
-import * as browserControl from "../lib/browser-control.js";
+import * as browserControl from "../core/browser-control.js";
 import { createHash } from "node:crypto";
 import type { Duplex } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BrowserCdpTransport, CdpConnection, type CdpEvent } from "../lib/browser-cdp-transport.js";
-import { BrowserRuntime, processMatches, windowsCreationTime, type ProcessAdapter, type ProcessInfo } from "../lib/browser-runtime.js";
-import type { BrowserSessionState } from "../lib/browser-control.js";
+import { BrowserCdpTransport, CdpConnection, type CdpEvent } from "../core/browser-cdp-transport.js";
+import { BrowserRuntime, processMatches, windowsCreationTime, type ProcessAdapter, type ProcessInfo } from "../core/browser-runtime.js";
+import type { BrowserSessionState } from "../core/browser-control.js";
 import { browserDom } from "./helpers/browser-dom.js";
 
 interface WireCommand { id: number; method: string; params: Record<string, unknown>; sessionId?: string }

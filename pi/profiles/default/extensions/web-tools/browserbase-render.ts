@@ -1,4 +1,4 @@
-import { CdpConnection } from "../../lib/browser-cdp-transport.ts";
+import { CdpConnection } from "../../../../../browser/core/browser-cdp-transport.ts";
 import { AcquisitionError, acquisitionBudget, withinSignal } from "./acquisition.ts";
 import { browserbaseKey, requestBrowserbase, type Budget } from "./browserbase.ts";
 import { classifyUrl } from "./destinations.js";

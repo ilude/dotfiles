@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { getAgentDir, updateJsonObjectAtomic, writeJsonObjectAtomic } from "./settings-file.js";
+import { getAgentDir, updateJsonObjectAtomic, writeJsonObjectAtomic } from "./json-file.js";
 import { BrowserRuntime } from "./browser-runtime.js";
 import type { BrowserCdpTransport, CdpFrame } from "./browser-cdp-transport.js";
 import type { CredentialTarget } from "./browser-credentials.js";

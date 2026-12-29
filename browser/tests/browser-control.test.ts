@@ -3,11 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMockPi } from "./helpers/mock-pi";
+import { createMockPi } from "../../pi/profiles/default/tests/helpers/mock-pi";
 import { browserDom, scrollBox } from "./helpers/browser-dom";
-import * as browserControl from "../lib/browser-control";
+import * as browserControl from "../core/browser-control";
 import { Value } from "typebox/value";
-import registerBrowserControl, { parseSetupArgs, publicState, safeUrl } from "../extensions/browser-control";
+import registerBrowserControl, { parseSetupArgs, publicState, safeUrl } from "../../pi/profiles/default/extensions/browser-control";
 import {
 	BrowserControlError,
 	braveUserDataRoots,
@@ -19,8 +19,8 @@ import {
 	restartAuthorization,
 	validateBrowserConfig,
 	writeBrowserConfig,
-} from "../lib/browser-control";
-import { browserLaunchArgs, inspectCdpVersion, processMatches, windowsArgv } from "../lib/browser-runtime";
+} from "../core/browser-control";
+import { browserLaunchArgs, inspectCdpVersion, processMatches, windowsArgv } from "../core/browser-runtime";
 
 const temporary: string[] = [];
 afterEach(() => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acquisitionBudget } from "../extensions/web-tools/acquisition.ts";
 import { renderBrowserbase } from "../extensions/web-tools/browserbase-render.ts";
 const fixture = vi.hoisted(() => ({ commands: vi.fn(), closed: vi.fn(), navigation: undefined as undefined | (() => void), handler: undefined as undefined | ((event: { method: string; params: Record<string, unknown>; sessionId?: string }) => void) }));
-vi.mock("../lib/browser-cdp-transport.ts", () => ({
+vi.mock("../../../../browser/core/browser-cdp-transport.ts", () => ({
 	CdpConnection: class {
 		onEvent(handler: typeof fixture.handler) { fixture.handler = handler; return () => {}; }
 		close() { fixture.closed(); }

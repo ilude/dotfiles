@@ -20,7 +20,7 @@ import {
 	type ExtensionMode,
 	type ProfileMode,
 } from "./browser-control.js";
-import { getAgentDir } from "./settings-file.js";
+import { getAgentDir } from "./json-file.js";
 import { BrowserCdpTransport, type BrowserCdpOptions } from "./browser-cdp-transport.js";
 
 const execFileAsync = promisify(execFile);
@@ -205,9 +205,11 @@ export function createProcessAdapter(platform = process.platform): ProcessAdapte
 	}
 	const inspect = async (pid: number): Promise<ProcessInfo | undefined> => {
 		try {
-			const argv = (await fs.promises.readFile(`/proc/${pid}/cmdline`)).toString().split("\0").filter(Boolean);
+			let argv = (await fs.promises.readFile(`/proc/${pid}/cmdline`)).toString().split("\0").filter(Boolean);
+			// Chromium rewrites its process title into one space-joined cmdline entry; split it back into arguments.
+			if (argv.length === 1 && /\s--/.test(argv[0]!)) argv = windowsArgv(argv[0]!);
 			const tail = (await fs.promises.readFile(`/proc/${pid}/stat`, "ascii")).split(") ")[1]!.split(" ");
-			return { pid, parentPid: Number(tail[1]), creationTime: Number(tail[19]) / 100, executablePath: argv[0] ?? "", ...fields(argv) };
+			return { pid, parentPid: Number(tail[1]), creationTime: Number(tail[19]) / 100, executablePath: await linuxExecutablePath(pid, argv[0] ?? ""), ...fields(argv) };
 		} catch { return undefined; }
 	};
 	return {
@@ -268,7 +270,35 @@ function findBrave(): string | undefined {
 	const candidates = [process.env.BRAVE_PATH,
 		...(process.platform === "win32" ? [process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "BraveSoftware/Brave-Browser/Application/brave.exe"), process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, "BraveSoftware/Brave-Browser/Application/brave.exe"), process.env["PROGRAMFILES(X86)"] && path.join(process.env["PROGRAMFILES(X86)"]!, "BraveSoftware/Brave-Browser/Application/brave.exe")] : process.platform === "darwin" ? ["/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"] : ["/usr/bin/brave-browser", "/usr/bin/brave"]),
 	].filter((value): value is string => Boolean(value));
-	return candidates.find((candidate) => fs.existsSync(candidate));
+	const found = candidates.find((candidate) => fs.existsSync(candidate));
+	return found && process.platform === "linux" ? resolveLinuxBraveBinary(found) : found;
+}
+
+/** Debian/Ubuntu Brave launchers (/usr/bin/brave-browser) are symlinks to a shell wrapper
+ * that starts /opt/brave.com/brave/brave as a child. Ownership checks compare the running
+ * binary, so resolve a wrapper to the sibling binary and launch that binary directly. */
+export function resolveLinuxBraveBinary(candidate: string): string {
+	try {
+		const real = fs.realpathSync(candidate);
+		const head = Buffer.alloc(2);
+		const fd = fs.openSync(real, "r");
+		try { fs.readSync(fd, head, 0, 2, 0); } finally { fs.closeSync(fd); }
+		if (head.toString() !== "#!") return real;
+		const sibling = path.join(path.dirname(real), "brave");
+		return fs.existsSync(sibling) ? fs.realpathSync(sibling) : real;
+	} catch { return candidate; }
+}
+
+async function linuxExecutablePath(pid: number, argv0: string): Promise<string> {
+	try { return await fs.promises.readlink(`/proc/${pid}/exe`); }
+	catch { return argv0; }
+}
+
+/** Linux display for launched Brave: the current DISPLAY, else the Xvfb display named by
+ * BROWSER_DISPLAY (default :99) on headless hosts. Undefined elsewhere. */
+export function linuxDisplay(env: NodeJS.ProcessEnv = process.env, platform = process.platform): string | undefined {
+	if (platform !== "linux" || env.DISPLAY) return undefined;
+	return env.BROWSER_DISPLAY || ":99";
 }
 
 export const DEFAULT_CDP_PORT = 9222;
@@ -501,7 +531,8 @@ export class BrowserRuntime {
 		if (input.allowLocalhostTlsErrors && input.profileMode !== "isolated") throw new BrowserControlError("tls_exception_scope", "The localhost TLS exception is available only for Pi-owned isolated sessions.");
 		const port = await freePort();
 		const args = browserLaunchArgs({ cdpPort: port, userDataDir, profileDirectory, marker, extensionMode: input.extensionMode, allowLocalhostTlsErrors: input.allowLocalhostTlsErrors });
-		const child = spawn(executable, args, { detached: false, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+		const display = linuxDisplay();
+		const child = spawn(executable, args, { detached: false, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, ...(display ? { env: { ...process.env, DISPLAY: display } } : {}) });
 		let stdoutBytes = 0, stderrBytes = 0, spawnError: string | undefined, lastProbe: CdpProbeResult = { status: "unreachable" };
 		child.stdout?.on("data", (chunk: Buffer) => { stdoutBytes += chunk.length; });
 		child.stderr?.on("data", (chunk: Buffer) => { stderrBytes += chunk.length; });

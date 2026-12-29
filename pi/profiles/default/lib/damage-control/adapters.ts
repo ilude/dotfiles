@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { redactBrowserMetadata } from "../browser-effect-contract.ts";
+import { redactBrowserMetadata } from "../../../../../browser/core/browser-effect-contract.ts";
 import type { CustomToolName, CustomToolRequest, Effect, NativeTool, ToolRequest } from "./types.ts";
 
 export type AdapterResult = { status: "adapted"; request: ToolRequest } | { status: "unsupported"; reason: string } | { status: "uncovered"; tool: string };

@@ -1,9 +1,9 @@
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Value } from "typebox/value";
-import { createMockPi } from "./helpers/mock-pi.js";
-import registerBrowserControl from "../extensions/browser-control.js";
-import * as control from "../lib/browser-control.js";
+import { createMockPi } from "../../pi/profiles/default/tests/helpers/mock-pi.js";
+import registerBrowserControl from "../../pi/profiles/default/extensions/browser-control.js";
+import * as control from "../core/browser-control.js";
 
 const state: control.BrowserSessionState = { sessionId: "input-session", sessionMode: "attached", profileMode: "real", cdpPort: 9222, pid: 42, processStartTime: "start", executablePath: "/brave", userDataDir: "/profile", profileDirectory: "Default", extensionMode: "enabled", comparisonGeneration: 0 };
 afterEach(() => vi.restoreAllMocks());

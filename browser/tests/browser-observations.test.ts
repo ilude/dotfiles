@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browserTextExpression, projectBrowserText } from "../lib/browser-observations.js";
+import { browserTextExpression, projectBrowserText } from "../core/browser-observations.js";
 import { browserDom } from "./helpers/browser-dom.js";
 
 describe("browser observation projections", () => {

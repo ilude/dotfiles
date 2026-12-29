@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createBrowserCredentialResolver, parseBrowserCredentialConfig, browserCredentialConfigPath } from "../lib/browser-credentials.ts";
+import { createBrowserCredentialResolver, parseBrowserCredentialConfig, browserCredentialConfigPath } from "../core/browser-credentials.ts";
 
 const binding = { record_id: "synthetic-record", expected_key: "synthetic-user", origins: ["https://login.example"], frame_origins: ["https://login.example"], fields: ["username", "password"], form_origins: ["https://login.example"] };
 const target = { origin: "https://login.example", frameOrigin: "https://login.example", field: "password", formOrigin: "https://login.example" };
