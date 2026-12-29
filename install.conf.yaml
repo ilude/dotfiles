@@ -39,6 +39,9 @@
     ~/.codex/skills/design-principles:
       path: pi/profiles/default/skills/design-principles
       force: false
+    ~/.codex/skills/empirical-research:
+      path: pi/profiles/default/skills/empirical-research
+      force: false
     ~/.codex/skills/handoff:
       path: pi/profiles/default/skills/handoff
       force: false
