@@ -5,12 +5,18 @@ connector, see [remote MCP setup](../docs/agent-comms.md#grok-bot-remote-connect
 Use the existing T3 connector for native project and thread management.
 These are separate from inbound webhook configuration.
 
-The owner installs these definitions in the main T3 bot conversation. The
-webhook cannot authorize its own replacement, install skills or dry-run event
-sources. The routine Markdown is setup guidance, not an API export. No live
-calls are part of this setup.
-
 ## Owner-chat setup
+
+For both Grok `t3` and ImproverBot, apply [owner preferences](owner-preferences.md)
+separately in the bot's existing owner conversation. The source includes the
+shared block, role-specific additions and a one-off ImproverBot evidence brief.
+Keep live connector bindings and operational evidence out of this repository.
+
+For Grok `t3` only, continue with the native setup below. The owner uses the
+native setup tools; the webhook cannot authorize its own replacement, install
+skills or dry-run event sources. The routine Markdown is guidance, not an API
+export. Reuse existing definitions rather than creating duplicates. Inspect and
+read back changes; do not dispatch or trigger tasks to verify setup.
 
 1. In the owner's main T3 conversation, read `t3_environment_read` for the
    existing Onclave Personal Tailnet connector. Confirm its environment ID is
@@ -34,7 +40,8 @@ calls are part of this setup.
    `routines/t3-requests.md`. Preserve webhook and delivery settings. Read the
    prompt back and confirm the home default, identity check, and no-fallback
    rule persisted.
-5. Install or update `skills/t3-orchestration/SKILL.md` via UpdateSkill.
+5. Apply `skills/t3-orchestration/SKILL.md` via UpdateSkill, reusing the existing
+   skill if present.
 6. Follow `routines/t3-active-thread-watch.md` in this conversation. Test only
    if the owner explicitly requests it, using a single home scratch task that
    returns structured status. Verify one delivery, settlement and removal of

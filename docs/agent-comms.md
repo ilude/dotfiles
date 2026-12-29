@@ -30,8 +30,9 @@ After changing the unit run `systemctl --user daemon-reload`. Restart
 `scripts/ask-agent.py` with the CLI via `scripts/agent_routes.py`.
 
 - Personal Claude Code, Codex and Antigravity: preview with
-  `python ~/.dotfiles/scripts/agent-comms-setup.py claude codex antigravity`.
-  Pass `--install` for missing clients. Uses native user-level MCP commands.
+  `uv run --frozen python scripts/agent-comms-setup.py claude codex antigravity`
+  from the repo root. Pass `--check` for the registration audit or `--install`
+  to add missing clients via native user-level MCP commands.
   Host approval policy still applies. For a headless discovery check only,
   Codex accepts `-c 'mcp_servers.agent-comms.tools.agent_list.approval_mode="approve"'`
   and agy accepts `--settings '{"permissions":{"allow":["mcp(agent-comms/agent_list)"]}}'`.
@@ -41,7 +42,7 @@ After changing the unit run `systemctl --user daemon-reload`. Restart
   Open a fresh session after updating client registrations.
 - Standalone Pi: install the default profile dependencies with pnpm. Its
   agent-comms extension loads on personal hosts and skips T3-hosted sessions.
-- Hermes: add the SSH command as `mcp_servers.agent-comms` in its live config.
+- Hermes: use the [Hermes installer](agent-fleet.md#hermes) for the SSH relay and routing rules.
   Verify with `hermes mcp test agent-comms` using the gateway's Python path.
   This is independent of the T3 server's OAuth connector.
 - Grok Bot uses the authenticated remote connector below. This does not

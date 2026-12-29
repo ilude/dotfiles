@@ -22,6 +22,9 @@ Use these to answer "is this good enough?". Measured read-only on t3-home on 202
 - The submodule number needs an "expected modules per machine" list before 4 counts as a failure. A partial checkout may be intentional.
 - Untracked or uncommitted files are not a goal. Mike keeps intentional work in progress (today: 625 untracked, 6 modified, all preserved).
 
+For current per-machine reconciliation, use the [fleet check](agent-fleet.md).
+The historical counts below are a baseline, not a current deployment report.
+
 ## Measure (read-only)
 
 ```bash

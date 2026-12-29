@@ -1,5 +1,14 @@
 # Changelog
 
+## Reconcile agent configuration
+
+- Check live harness links and shared guidance against the checkout. Repair
+  missing links and stale Antigravity registration without replacing local
+  overrides. Restore the Onclave revision containing the shared yt skill.
+- Check personal MCP registrations before adding them. Keep the Hermes
+  integration and per-bot owner instructions rebuildable without exporting
+  credentials or account state.
+
 ## Agent Communications OAuth
 
 - Grok uses its own tailnet HTTPS origin and OAuth discovery, not T3 pairing or a static token. Approve from the owner's personal Tailscale account without pairing a desktop. Support Grok's HTTP Basic client authentication, PKCE and rotating refresh tokens.
