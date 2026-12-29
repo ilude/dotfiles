@@ -2,6 +2,7 @@
   "include_only": [
     "ask-agent",
     "bro",
+    "browser-tools",
     "catchup",
     "code-review",
     "design-principles",

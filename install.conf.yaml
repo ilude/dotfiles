@@ -30,6 +30,9 @@
     ~/.codex/skills/ask-agent:
       path: pi/profiles/default/skills/ask-agent
       force: false
+    ~/.codex/skills/browser-tools:
+      path: pi/profiles/default/skills/browser-tools
+      force: false
     ~/.codex/skills/bro:
       path: pi/profiles/default/skills/bro
       force: false
