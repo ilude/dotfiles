@@ -7,7 +7,7 @@ import { requestId, type T3RoleToolServices } from "./launch.ts";
 
 export function registerT3RoleParent(pi: ExtensionAPI, runtime: T3RoleRuntime, services: T3RoleToolServices): void {
   pi.registerTool({ name: "t3_role_parent", label: "Role parent", exposure: "model-only",
-    description: "Ask a blocking T3 user question or save a substantive partial/blocked/completed/failed report for your commissioning parent. A question pauses only this child; T3 notifies the parent, who may answer via t3_role_control or the user may answer in T3. This is not a permission approval, yield protocol, or question cancellation API. Reports do not terminate execution or fabricate a T3 status; include the summary in your normal final reply too. After process loss an unanswered question may need asking again.",
+    description: "Ask a blocking T3 user question or save a substantive partial/blocked/completed/failed report for your commissioning parent. A question pauses only this child; T3 notifies the parent, who may answer via t3_role_control or the user may answer in T3. This is not a permission approval, yield protocol, or question cancellation API. Reports only save outcomes and never notify the parent. Use question for immediate escalation. Include the outcome in your final reply. After process loss an unanswered question may need asking again.",
     parameters: Type.Object({ action: Type.Union([Type.Literal("question"), Type.Literal("report")]), message: Type.String(), outcome: Type.Optional(Type.Union(["completed", "partial", "blocked", "failed", "cancelled"].map(value => Type.Literal(value)))) }),
     async execute(id, p, signal, _update, ctx) { try {
       const binding = runtime.binding();
@@ -29,7 +29,7 @@ export function registerT3RoleParent(pi: ExtensionAPI, runtime: T3RoleRuntime, s
       const receipt = receipts.find(item => item.childThreadId === identity.threadId && item.runId === identity.runId && item.launchId === binding.launchId);
       const report: T3RoleOutcomeReport = { version: 1, launchId: binding.launchId, threadId: identity.threadId, runId: identity.runId, ...(receipt ? { taskId: receipt.taskId } : {}), roleOutcome: outcome, summary: message };
       await services.store.outcome(report); pi.appendEntry(T3_ROLE_OUTCOME_ENTRY, report);
-      return result({ recorded: true, runId: report.runId, taskId: report.taskId, roleOutcome: outcome, summary: message, executionStatus: "T3-owned; unchanged by report" });
+      return result({ recorded: true, runId: report.runId, taskId: report.taskId, roleOutcome: outcome, summary: message, executionStatus: "T3-owned; unchanged by report", parentNotified: false, ...(outcome === "blocked" ? { next: "If the parent must act now, use action: question. A report does not wake the parent." } : {}) });
     } catch (error) { return failure(error); } },
   });
 }

@@ -139,8 +139,8 @@ export function composedAgentPrompt(
   }
   const prompt = context ? `${definition.prompt}\n\n${context}` : definition.prompt;
   if (backend !== "t3") return prompt;
-  const host = ["## T3 role execution", "A final reply completes the T3 assignment. T3 owns status and delivery. Frozen tools and delegates also bind deferred discovery; they are not an OS sandbox."];
-  if (definition.tools.includes("subagent_parent")) host.push("Use t3_role_parent question for consequential user input; only this child blocks. No native yield or permission-answer protocol. A partial/blocked report records status without ending execution; include it in the final reply.");
+  const host = ["## T3 role execution", "A final reply ends your turn. T3 defers completion delivery while child work is live. Frozen tools and delegates also bind deferred discovery; they are not an OS sandbox."];
+  if (definition.tools.includes("subagent_parent")) host.push("Use t3_role_parent question when the parent must act now. For a worker awaiting user-only approval, ask the parent to direct the user to the original prompt with the worker link. A reply cannot grant approval. A report only saves an outcome; it never wakes the parent. Include the outcome in the final reply.");
   if (definition.tools.includes("subagent")) host.push(T3_ROLE_OPERATIONS_GUIDANCE);
   return `${t3ToolReferences(prompt)}\n\n${host.join("\n\n")}`;
 }

@@ -232,7 +232,8 @@ it("uses UI input, persists intent, denies raw bypass, and records actual-run ou
   const question = await f.run("t3_role_parent", { action: "question", message: "Which parser?" });
   expect(question.details).toEqual({ answered: true, answer: "answer" }); expect(f.input).toHaveBeenCalledWith("Which parser?", "Answer for the child", { signal: undefined });
   expect(f.entries.filter(entry => entry.customType === "t3-role-question").map(entry => (entry.data as Record<string, unknown>).state)).toEqual(["pending", "answered"]);
-  await f.run("t3_role_parent", { action: "report", outcome: "blocked", message: "Missing parser" });
+  const report = await f.run("t3_role_parent", { action: "report", outcome: "blocked", message: "Missing parser" });
+  expect(report.details).toMatchObject({ recorded: true, parentNotified: false, next: expect.stringContaining("action: question") });
   expect(await f.store.outcomes("child")).toEqual([expect.objectContaining({ runId: "early-run", taskId: undefined, roleOutcome: "blocked" })]);
   expect(await f.emit("tool_call", { toolName: "mcp__t3_code__task_cancel", toolCallId: "escape", input: { taskId: "other" } })).toMatchObject({ block: true });
 });
