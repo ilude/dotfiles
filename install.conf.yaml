@@ -36,6 +36,9 @@
     ~/.codex/skills/catchup:
       path: pi/profiles/default/skills/catchup
       force: false
+    ~/.codex/skills/design-principles:
+      path: pi/profiles/default/skills/design-principles
+      force: false
     ~/.codex/skills/handoff:
       path: pi/profiles/default/skills/handoff
       force: false
