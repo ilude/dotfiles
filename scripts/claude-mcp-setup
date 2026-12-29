@@ -23,10 +23,6 @@ generate_mcp_config() {
     "flaresolverr": {
       "command": "python",
       "args": ["${USERPROFILE}/.claude/tools/flaresolverr-mcp/server.py"]
-    },
-    "browsermcp": {
-      "command": "cmd",
-      "args": ["/c", "npx", "@browsermcp/mcp@latest"]
     }
   }
 }
@@ -39,10 +35,6 @@ EOF
     "flaresolverr": {
       "command": "python",
       "args": ["${HOME}/.claude/tools/flaresolverr-mcp/server.py"]
-    },
-    "browsermcp": {
-      "command": "npx",
-      "args": ["@browsermcp/mcp@latest"]
     }
   }
 }

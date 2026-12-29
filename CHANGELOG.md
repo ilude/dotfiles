@@ -13,6 +13,11 @@
 
 - Grok uses its own tailnet HTTPS origin and OAuth discovery, not T3 pairing or a static token. Approve from the owner's personal Tailscale account without pairing a desktop. Support Grok's HTTP Basic client authentication, PKCE and rotating refresh tokens.
 
+## Shared Brave browser tools
+
+- Pi and the local `brave-local` MCP server now share browser controls so other clients can use the same sessions and profiles. Only one driver can control a browser at a time. Claude setup no longer registers `browsermcp`.
+- Headless Linux hosts can run Brave on Xvfb. For interactive sign-in, `scripts/brave-vnc` opens a password-protected VNC listener on the host's Tailscale IPv4 address until stopped or the timer expires.
+
 ## 2026-12-29: Combine catchup and summarize
 
 - Use `/catchup [focus]` in Pi, Claude Code, and Antigravity, or `$catchup` in Codex. It replaces summarize with one read-only briefing that checks the request against current evidence, highlights changes since the last briefing, and distinguishes implementation from verified delivery.
