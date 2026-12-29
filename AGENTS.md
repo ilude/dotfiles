@@ -2,6 +2,7 @@
 
 Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo-wide checks, cleanup, or staging.
 
+- Read `docs/principles.md` when choosing between approaches and `docs/goals.md` when defining or verifying success.
 - Read [Pi instructions](pi/AGENTS.md) before any Pi work, including installer or launcher changes. Bare `pi` loads the default [profile rules](pi/profiles/default/AGENTS.md) through `PI_CODING_AGENT_DIR`.
 - Claude Code: [repo rules](CLAUDE.md) and independent [global rules](claude/CLAUDE.md). Claude owns its own hooks, settings, shared commands, runtime workarounds, and ingestion integrations.
 - Codex: [Codex global instructions](config/codex/AGENTS.md).
