@@ -1,5 +1,27 @@
 # Changelog
 
+## Shared personal agent communications
+
+- Grok Bot can connect over authenticated tailnet HTTPS. The separate remote service exposes T3 and Hermes without forwarding back to Grok or exposing local MCP receipts.
+- `agent-comms` on t3-home exposes seven MCP tools for discovery, routing and result retrieval over the user's existing SSH access. Requests survive client disconnects, not service restarts. The CLI remains available for desktop-only callbacks and targeted T3 options.
+
+## Grok callback routing
+
+- `ask-agent.py grok` now sends the callback thread host and uses that host for retrieval. A 5800X T3 session can receive replies directly; `--t3-host t3-home` selects the home route.
+
+## 2026-12-28: Address Grok bots directly
+
+- `ask-agent.py grok --list-bots` lists configured webhook routes. `--bot` selects one without forwarding through the default bot. Missing credentials stop dispatch before a callback thread is created.
+
+## 2026-12-28: Default personal remote T3 work to the home LXC
+
+- Shared ask-agent and homelab instructions identify `t3-home` as the always-on host for dispatch and results. Grok setup distinguishes the home connector from 5800X. Local subagents and explicitly targeted machines keep their own routes.
+
+## 2026-12-27: Route Grok callbacks to home and resume late results
+
+- Grok setup under `grok/` separates inbound webhook replies from user-requested T3 work and scoped completion watches. The Windows connector is not the home callback server.
+- `scripts/ask-agent.py` can retrieve a late Grok answer without repeating the webhook and request native T3 model options and structured output.
+
 ## 2026-12-29: Keep automatic GitHub Actions on Ubuntu
 
 - Remove the Windows runner jobs and the separate platform-selection job. The full Ubuntu checks still run on relevant changes, macOS stays manual-only, and Windows tests remain available locally.

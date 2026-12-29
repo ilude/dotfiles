@@ -2,6 +2,10 @@
 
 Return to the [skill](../SKILL.md) after resolving the target. These are discovery paths, not authorization to change the site.
 
+## Personal remote T3
+
+`t3-home` is the always-on Linux LXC for personal remote T3 work and agent communications. Verify with `ssh t3-home 'hostname; systemd-detect-virt; systemctl --user is-active t3code.service'` (expect `t3`, `lxc`, `active`). It is a user unit with lingering enabled, not a system unit. If unavailable, report it; do not substitute a desktop.
+
 ## Bootstrap from an empty context
 
 | Need | First place to look |
