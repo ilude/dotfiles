@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: Restore Ubuntu CI after the model evaluation changes
+
+- Fix Ruff errors in the model evaluation scripts and their offline tests without changing their behavior or weakening CI. Run the same repository-wide Ruff check before publishing Python changes, including one-off scripts.
+
 ## 2026-12-26: Attribute new model calls without recording content
 
 - The personal worker reports the last 24 hours of model attempts by exact route, task, and source. Old counts remain unattributed. Outcomes distinguish provider errors, timeouts, and interrupted attempts, with retry time when reported.

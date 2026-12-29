@@ -3,19 +3,20 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import runpy
 import sqlite3
 import sys
 import tempfile
 import time
-
+from pathlib import Path
 
 SUITE_SHA256 = '42317b9ba10870fc106b323dcfc83176eb2ef76e8a97a9e63c57381ea7f92e7c'
 
 
 def save(path, result):
-    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as output:
+    with tempfile.NamedTemporaryFile(
+        mode='w', encoding='utf-8', dir=path.parent, delete=False
+    ) as output:
         pending = Path(output.name)
         json.dump(result, output)
         output.write('\n')
@@ -30,7 +31,9 @@ def choose(worker, arms, probe=False):
             raise ValueError('personal worker adapter does not verify custom effort')
         matches = [r for r in routes if (r.kind, r.model) == (arm['provider'], arm['model'])]
         if len(matches) != 1:
-            raise ValueError(f"{arm['id']}: expected one configured or verified free route, found {len(matches)}")
+            raise ValueError(
+                f"{arm['id']}: expected one configured or verified free route, found {len(matches)}"
+            )
         chosen.append((arm, matches[0]))
     return chosen
 
@@ -51,7 +54,10 @@ def claude_chat(http, endpoint, model, row):
         tokens = usage.get('completion_tokens') if isinstance(usage, dict) else None
         row.update(api_error=bool(reply.get('error')),
                    choice_count=len(choices) if isinstance(choices, list) else None,
-                   finish_reason=finish if finish in (None, 'stop', 'length', 'tool_calls', 'content_filter') else 'other',
+                   finish_reason=(
+                       finish if finish in (None, 'stop', 'length', 'tool_calls', 'content_filter')
+                       else 'other'
+                   ),
                    text_chars=len(text) if isinstance(text, str) else None,
                    completion_tokens=tokens if type(tokens) is int else None)
         return reply
@@ -77,17 +83,24 @@ def probe_effort_response(p, worker, route, effort, article, row):
     reported = reasoning.get('effort') if isinstance(reasoning, dict) else None
     tokens = details.get('reasoning_tokens') if isinstance(details, dict) else None
     row.update(response_model=reply['model'], requested_effort=effort,
-               reported_effort=reported if reported in ('minimal', 'low', 'medium', 'high', 'xhigh', 'none', 'auto') else None,
+               reported_effort=(
+                   reported
+                   if reported in ('minimal', 'low', 'medium', 'high', 'xhigh', 'none', 'auto')
+                   else None
+               ),
                reasoning_tokens=tokens if type(tokens) is int and tokens >= 0 else None,
                effort_evidence='proxy_response', status='unverified_effort')
     output = reply.get('output')
     if reply.get('status') != 'completed' or not isinstance(output, list):
         return
-    if any(not isinstance(item, dict) or item.get('type') not in ('message', 'reasoning') for item in output):
+    if any(not isinstance(item, dict) or item.get('type') not in ('message', 'reasoning')
+           for item in output):
         return
-    texts = [c['text'] for item in output if item.get('type') == 'message'
-             for c in (item.get('content') or []) if isinstance(c, dict) and c.get('type') == 'output_text'
-             and isinstance(c.get('text'), str)]
+    texts = [
+        c['text'] for item in output if item.get('type') == 'message'
+        for c in (item.get('content') or [])
+        if isinstance(c, dict) and c.get('type') == 'output_text' and isinstance(c.get('text'), str)
+    ]
     if len(texts) == 1:
         row['output'] = p['summary_output'](texts[0])
 
@@ -104,18 +117,21 @@ def record_screen(worker, task, api, arms, seen, case_id):
         if not row or row.get('status') == 'interrupted':
             raise ValueError('screen has not finished')
         route = routes.get(row.get('route'))
-        if (not route or arm['effort'] != 'default' or route.kind != arm['provider'] or route.model != arm['model']
+        if (not route or arm['effort'] != 'default'
+                or route.kind != arm['provider'] or route.model != arm['model']
                 or any(row.get(k) != arm[k] for k in ('provider', 'model', 'effort'))
                 or row.get('task_identity') != worker.identity(route, task)):
             raise ValueError(f'{arm_id}: missing or changed task/route identity')
         observed = row.get('observed_at')
         latency = row.get('latency_ms')
-        if type(observed) not in (float, int) or not 0 <= now - observed <= worker.policy['evidence_max_age_seconds']:
+        if (type(observed) not in (float, int)
+                or not 0 <= now - observed <= worker.policy['evidence_max_age_seconds']):
             raise ValueError(f'{arm_id}: missing or stale observation')
         if type(latency) is not int or latency < 0:
             raise ValueError(f'{arm_id}: no measured call')
         status = api['hard_check'](row, arm)
-        if status == 'needs_review' and row.get('rubric_verdict') in ('pass', 'incomplete', 'unsupported'):
+        if (status == 'needs_review'
+                and row.get('rubric_verdict') in ('pass', 'incomplete', 'unsupported')):
             verdict = row['rubric_verdict']
         elif status in ('rate_limited', 'unavailable'):
             verdict = 'unavailable'
@@ -140,7 +156,9 @@ def run(args, api, suite, matrix, case, journal, home):
             journal = api['read'](args.journal)
         arms, _, seen = api['paired'](suite, matrix, journal)
         if not args.record_screen and any(key[0] == case['id'] for key in seen):
-            raise ValueError('case has already started; inspect its journal before planning a fresh comparison')
+            raise ValueError(
+                'case has already started; inspect its journal before planning a fresh comparison'
+            )
         worker_dir = home / '.local/bin'
         sys.path.insert(0, str(worker_dir))
         try:
@@ -175,7 +193,10 @@ def run(args, api, suite, matrix, case, journal, home):
                     save(args.journal, journal)
                     continue
                 if not route.bucket:
-                    row.update(task_identity=worker.identity(route, p['ONBOARD']), observed_at=worker.clock())
+                    row.update(
+                        task_identity=worker.identity(route, p['ONBOARD']),
+                        observed_at=worker.clock(),
+                    )
                 save(args.journal, journal)
                 attempts += 1
                 start = time.monotonic()
@@ -184,10 +205,14 @@ def run(args, api, suite, matrix, case, journal, home):
                         probe_effort(p, worker, route, level, arm['effort'], case['source'], row)
                     else:
                         http = worker.http
-                        if route.kind == 'subscription' and route.model in ('claude-haiku-5-5', 'claude-sonnet-5-5'):
+                        if (route.kind == 'subscription'
+                                and route.model in ('claude-haiku-5-5', 'claude-sonnet-5-5')):
                             worker.http = claude_chat(http, p['PROXY'], route.model, row)
                         try:
-                            row['output'] = worker.invoke(route, case['source'], 'eval', level == 1, p['ONBOARD'], source='manual_eval')
+                            row['output'] = worker.invoke(
+                                route, case['source'], 'eval', level == 1, p['ONBOARD'],
+                                source='manual_eval',
+                            )
                             row['status'] = 'ok'
                         finally:
                             worker.http = http
@@ -195,8 +220,10 @@ def run(args, api, suite, matrix, case, journal, home):
                     if args.probe_effort:
                         worker.note_rate_limit(route, exc)
                     reason = str(exc)
-                    row['status'] = ('rate_limited' if reason == 'http_rate_limited' else
-                                     'invalid_output' if reason in p['QUALITY_FAILURE'] else 'unavailable')
+                    row['status'] = (
+                        'rate_limited' if reason == 'http_rate_limited' else
+                        'invalid_output' if reason in p['QUALITY_FAILURE'] else 'unavailable'
+                    )
                     row['reason'] = reason
                 row['latency_ms'] = round(1000 * (time.monotonic() - start))
                 save(args.journal, journal)
@@ -210,9 +237,14 @@ def main(argv):
     parser.add_argument('journal', type=Path)
     parser.add_argument('case')
     parser.add_argument('--split', choices=('screen', 'heldout'), default='screen')
-    parser.add_argument('--probe-effort', action='store_true', help='probe Luna low/high via Responses; no qualification')
-    parser.add_argument('--record-screen', action='store_true',
-                        help='record reviewed free-route hints from this screen journal without making calls')
+    parser.add_argument(
+        '--probe-effort', action='store_true',
+        help='probe Luna low/high via Responses; no qualification',
+    )
+    parser.add_argument(
+        '--record-screen', action='store_true',
+        help='record reviewed free-route hints from this screen journal without making calls',
+    )
     args = parser.parse_args(argv)
     try:
         api = runpy.run_path(str(Path(__file__).with_name('model-eval.py')))

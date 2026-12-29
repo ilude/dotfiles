@@ -1,12 +1,11 @@
 #!/usr/bin/env python
 """Inventory the personal FreeLLMAPI deployment without invoking a model."""
 import argparse
-from collections import Counter
 import json
 import os
+from collections import Counter
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
-
 
 ORIGIN = 'https://freellmapi.ilude.com'
 MAX_BYTES = 4_000_000
@@ -53,19 +52,34 @@ def observe(request, key=None):
               'qualified_routes': 0}
     if not key:
         result['catalog_http'], _ = request('/v1/models')
-        result['catalog_state'] = 'key_missing' if result['catalog_http'] == 401 else 'not_authenticated'
+        result['catalog_state'] = (
+            'key_missing' if result['catalog_http'] == 401 else 'not_authenticated'
+        )
         return result
-    query = [item for var, item in (('available', 'available=true'),
-                                   ('provider_qualified', 'provider_qualified=true')) if var in filters]
+    query = [
+        item for var, item in (
+            ('available', 'available=true'), ('provider_qualified', 'provider_qualified=true')
+        ) if var in filters
+    ]
     status, body = request('/v1/models' + ('?' + '&'.join(query) if query else ''), key)
     models = body.get('data') if isinstance(body, dict) else None
-    result.update(catalog_http=status, catalog_state='observed' if isinstance(models, list) else 'unavailable')
+    result.update(
+        catalog_http=status,
+        catalog_state='observed' if isinstance(models, list) else 'unavailable',
+    )
     if isinstance(models, list):
-        ids = [row['id'] for row in models if isinstance(row, dict) and isinstance(row.get('id'), str)]
+        ids = [
+            row['id'] for row in models if isinstance(row, dict) and isinstance(row.get('id'), str)
+        ]
         counts = Counter(row.get('execution_status') for row in models if isinstance(row, dict)
                          and row.get('execution_status') in ('ready', 'needsKey', 'exhausted'))
-        result.update(catalog_models=len(ids), catalog_reported_states=dict(counts),
-                      qualified_aliases_observed=sum(1 for m in ids if ':' in m and not m.startswith(('auto:', 'fusion:'))))
+        result.update(
+            catalog_models=len(ids),
+            catalog_reported_states=dict(counts),
+            qualified_aliases_observed=sum(
+                1 for m in ids if ':' in m and not m.startswith(('auto:', 'fusion:'))
+            ),
+        )
     if result['usage_documented']:
         result['usage_http'], _ = request('/v1/usage', key)
     return result
@@ -73,7 +87,9 @@ def observe(request, key=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--authenticated', action='store_true', help='read FREELLMAPI_API_KEY from environment')
+    parser.add_argument(
+        '--authenticated', action='store_true', help='read FREELLMAPI_API_KEY from environment'
+    )
     args = parser.parse_args()
     key = os.environ.get('FREELLMAPI_API_KEY') if args.authenticated else None
     if args.authenticated and not key:

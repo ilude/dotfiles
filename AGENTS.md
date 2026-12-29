@@ -36,6 +36,6 @@ This repository is public. Keep portable instructions, decisions, task status an
 - Mirror cross-platform Dotbot links in `wsl/install.conf.yaml`; omit Windows-only links such as the PowerShell profile or Windows VS Code paths, and agent tooling (Claude, Codex, herdr). WSL gets shell and editor setup only. Dotbot link defaults require `force: true`, `relink: true`, and `create: true`.
 - Shell files follow [Zsh rules](zsh/AGENTS.md) and the [shell architecture](README.md#shell-architecture).
 - Edit Windows packages in `winget/configuration/{core,work,dev}.dsc.yaml`. Preserve `id: <id>  # <Display Name>` with two spaces before `#` for `install.ps1 -ListPackages`.
-- Use `uv`, `pytest`, and `ruff` for Python; `pyproject.toml` sets a Python 3.9 floor. Use `shellcheck` and `shfmt` for shell.
+- Use `uv`, `pytest`, and `ruff` for Python; `pyproject.toml` sets a Python 3.9 floor. Run `uv run ruff check` from the repository root before publishing Python changes, including one-off scripts under `scripts/`. This is the same lint check Ubuntu CI runs. Use `shellcheck` and `shfmt` for shell.
 - For Windows CPU spikes or process churn, load the [Windows performance skill](pi/profiles/default/skills/windows-performance/SKILL.md) before diagnosis.
 - Update `CHANGELOG.md` for material user-facing, operator-facing, workflow, compatibility, or architectural changes. Record why it changed and what constraints or behavior remain.
