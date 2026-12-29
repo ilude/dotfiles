@@ -49,30 +49,36 @@ After changing the unit run `systemctl --user daemon-reload`. Restart
 
 ## Grok Bot remote connector
 
-Use only on the personal tailnet. The separate `agent-comms-grok.service`
-serves Streamable HTTP on loopback. It exposes the same seven tools for
-T3 Home and Hermes, not outbound Grok webhooks. Its request IDs and results
-are isolated from the SSH service. All clients with the connector token
-share a single trust boundary and can commission work with the home agents'
-permissions. Only authorize trusted personal bots.
+Use only on the personal tailnet. The Grok service has its own HTTPS origin
+on port 8443 so authorization discovery never falls through to T3 on 443.
+It exposes the same seven tools for T3 Home and Hermes, not outbound Grok
+webhooks. Its receipts are separate from the SSH service. All authorized
+remote clients share the home agents' permissions and the remote result
+namespace. Only approve trusted clients.
 
-Store a random 32-byte hex token as `AGENT_COMMS_GROK_TOKEN` in the same
-Bitwarden Secrets Manager project as the webhooks. On the LXC:
+Tailscale Serve supplies the signed-in user's identity. Approval requires
+the personal account that owns the LXC, not a specific paired machine.
+Keep the backend on loopback behind Serve. Only the Grok Bot connector's
+registered Cursor HTTPS callback is accepted.
 
 ```sh
 systemctl --user enable --now ~/.dotfiles/scripts/agent-comms-grok.service
-sudo tailscale serve --bg --set-path /agent-comms http://127.0.0.1:3874
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:3874
 tailscale serve status
 ```
 
-Keep the existing root handler for T3. In Grok Bot's custom connector form
-choose Remote HTTPS. Append `/agent-comms/mcp` to the HTTPS origin from
-Serve and set the `Authorization` header to `Bearer <token>` privately.
-Use the full MagicDNS name, not a public tunnel. Leave OAuth fields empty.
-Approve the private network prompt and call `agent_list` from the owner chat.
-Expect only `t3` and `hermes`. Do not paste the credential in a chat,
-command line or URL. On rotation, update the header and restart just the
-Grok unit after pending requests finish. See [Grok setup](../grok/README.md).
+Use the full HTTPS MagicDNS origin with port 8443 and path `/mcp` in a
+Grok Remote HTTPS connector. Leave headers, client ID and secret empty.
+Use automatic OAuth registration and PKCE. On a device signed in to the
+personal tailnet, check the Cursor callback and approve the connection. There is
+no pairing code. If asked for a T3 sign-in code, cancel and check the port.
+Verify `agent_list` returns only `t3` and `hermes`.
+
+The service stores registered clients and token digests in the private
+systemd state directory. Access tokens last one hour; refresh tokens rotate
+and expire after 30 days of inactivity. Revocation invalidates both tokens.
+The old static header and shared-origin proxy path are retired.
+See [Grok setup](../grok/README.md).
 
 ## Use
 
