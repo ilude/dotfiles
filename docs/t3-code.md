@@ -399,6 +399,10 @@ store; raw recordings remain local.
 
 ## Remote use
 
+On 5800X and the MacBook, [add T3 Home](t3-home-environment.md) for shared
+projects and threads, then link the servers for agent access. Do both on
+each personal installation. Do not enroll work machines.
+
 Setup does not enable network listening, pairing, T3 Connect, a background service,
 or firewall rules. Configure remote access deliberately in T3 when needed.
 

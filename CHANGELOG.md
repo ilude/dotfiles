@@ -32,6 +32,10 @@
 
 - `ask-agent.py grok` now sends the callback thread host and uses that host for retrieval. A 5800X T3 session can receive replies directly; `--t3-host t3-home` selects the home route.
 
+## 2026-12-28: Document personal T3 Home desktop pairing
+
+- Add `docs/t3-home-environment.md` for native, bidirectional T3 links between the personal T3 Home LXC and personal desktop over the home Tailscale network. Pairing remains separate from network reachability; no work environment is enrolled.
+
 ## 2026-12-28: Address Grok bots directly
 
 - `ask-agent.py grok --list-bots` lists configured webhook routes. `--bot` selects one without forwarding through the default bot. Missing credentials stop dispatch before a callback thread is created.
