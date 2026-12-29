@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Offline verification for model evaluation and provider boundaries."""
+from contextlib import contextmanager
 from pathlib import Path
 import runpy
 from types import SimpleNamespace
@@ -61,7 +62,11 @@ class Evaluation(unittest.TestCase):
 
     def test_probe_debits_before_request_and_does_not_promote_proxy_echo(self):
         calls = []
-        db = SimpleNamespace(execute=lambda _, args: calls.append(('debit', args[2])))
+        @contextmanager
+        def call_attempt(route, purpose, unknown, task, source):
+            self.assertEqual((task, source), ('onboard', 'manual_eval'))
+            calls.append(('debit', purpose))
+            yield
 
         def http(url, *, key, body):
             self.assertTrue(url.endswith('/v1/responses'))
@@ -74,8 +79,7 @@ class Evaluation(unittest.TestCase):
 
         p = {'PROXY': 'https://fixture.invalid/v1/chat/completions', 'task_input': lambda *a: ('instruction', 'input'),
              'ONBOARD': 'onboard', 'Failed': ValueError}
-        w = SimpleNamespace(cfg={'buckets': {'s': {'account': 'fixture'}}, 'cliproxy_key': 'dummy'},
-                            clock=lambda: 10, db=db, http=http)
+        w = SimpleNamespace(cfg={'cliproxy_key': 'dummy'}, call_attempt=call_attempt, http=http)
         route = SimpleNamespace(model='gpt-6-luna', response_model='gpt-6-luna', bucket='s')
         for effort in ('low', 'high'):
             row = {}

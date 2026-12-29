@@ -59,12 +59,15 @@ def claude_chat(http, endpoint, model, row):
 
 
 def probe_effort(p, worker, route, level, effort, article, row):
+    with worker.call_attempt(route, 'eval', level == 1, p['ONBOARD'], 'manual_eval'):
+        probe_effort_response(p, worker, route, effort, article, row)
+
+
+def probe_effort_response(p, worker, route, effort, article, row):
     endpoint = p['PROXY'].rsplit('/', 2)[0] + '/responses'
     prompt, payload = p['task_input'](p['ONBOARD'], article)
     body = {'model': f'{route.model}({effort})', 'instructions': prompt, 'input': payload,
             'max_output_tokens': 2048, 'store': False, 'stream': False}
-    account = 'account:' + worker.cfg['buckets'][route.bucket]['account']
-    worker.db.execute('INSERT INTO calls VALUES (?, ?, ?, ?)', (worker.clock(), account, 'eval', level == 1))
     reply = worker.http(endpoint, key=worker.cfg['cliproxy_key'], body=body)
     if not isinstance(reply, dict) or reply.get('model') != route.response_model:
         raise p['Failed']('route_identity_mismatch')
@@ -184,7 +187,7 @@ def run(args, api, suite, matrix, case, journal, home):
                         if route.kind == 'subscription' and route.model in ('claude-haiku-5-5', 'claude-sonnet-5-5'):
                             worker.http = claude_chat(http, p['PROXY'], route.model, row)
                         try:
-                            row['output'] = worker.invoke(route, case['source'], 'eval', level == 1, p['ONBOARD'])
+                            row['output'] = worker.invoke(route, case['source'], 'eval', level == 1, p['ONBOARD'], source='manual_eval')
                             row['status'] = 'ok'
                         finally:
                             worker.http = http

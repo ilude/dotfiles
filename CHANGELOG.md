@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: Attribute new model calls without recording content
+
+- The personal worker reports the last 24 hours of model attempts by exact route, task, and source. Old counts remain unattributed. Outcomes distinguish provider errors, timeouts, and interrupted attempts, with retry time when reported.
+- The default Pi profile adds `/model-calls` for local request counts, outcomes, and HTTP 429s. Set `PI_MODEL_CALL_PURPOSE=manual_eval` for a dedicated evaluation process. The ledger stores no prompts, completions, credentials, or raw headers and is not uploaded.
+
 ## 2026-12-26: Use the conversation model for commit fallback
 
 - When Terra is unavailable, `/commit` now uses the selected conversation model and effort instead of requiring separate Anthropic credentials. If both fail, the report retains the Terra error.
