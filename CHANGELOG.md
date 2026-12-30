@@ -1,5 +1,10 @@
 # Changelog
 
+## Scheduled stand-ups
+
+- Queue `/compact` after scheduled stand-ups to reduce retained context without
+  delaying the report. Skipped days and manual requests do not queue compaction.
+
 ## Reconcile agent configuration
 
 - Check live harness links and shared guidance against the checkout. Repair
@@ -15,6 +20,7 @@
 
 ## Shared Brave browser tools
 
+- Link the shared browser dependencies during default Pi setup so a fresh checkout can type-check and run the browser tests in CI without starting `brave-local` first.
 - Load the MCP SDK through file URLs so `brave-local` can start on Windows when Node resolves a module to a drive-letter path.
 - Pi and the local `brave-local` MCP server now share browser controls so other clients can use the same sessions and profiles. Only one driver can control a browser at a time. Claude setup no longer registers `browsermcp`.
 - Headless Linux hosts can run Brave on Xvfb. For interactive sign-in, `scripts/brave-vnc` opens a password-protected VNC listener on the host's Tailscale IPv4 address until stopped or the timer expires.

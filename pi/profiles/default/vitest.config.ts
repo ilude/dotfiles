@@ -8,7 +8,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/**/*.test.ts", "../../../browser/tests/**/*.test.ts"],
     testTimeout: 15_000,
     // Loopback fetch children exceeded their deadlines with unbounded Windows workers.
     // The same full suite passed with four workers.
