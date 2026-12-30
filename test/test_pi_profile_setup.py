@@ -29,6 +29,7 @@ pytestmark = pytest.mark.skipif(BASH is None or NODE is None, reason="bash/node 
 def setup_tree(tmp_path):
     root = tmp_path / "checkout with spaces"
     (root / "scripts").mkdir(parents=True)
+    (root / "browser").mkdir()
     for script in ("pi-default-setup", "pi-deps-link-setup", "pi-link-setup", "pi-link-setup.ps1"):
         shutil.copy2(ROOT / "scripts" / script, root / "scripts")
     # The production smoke is tested separately against the installed Pi SDK.
@@ -166,6 +167,9 @@ def test_actual_default_stage_is_repeatable_and_uses_caller_home(setup_tree):
         assert result.returncode == 0, result.stdout + result.stderr
         assert "configuration ready; authentication unverified" in result.stdout
         assert (home / ".pi/agent").resolve() == (root / "pi/profiles/default").resolve()
+        assert (root / "browser/node_modules").resolve() == (
+            root / "pi/profiles/default/node_modules"
+        ).resolve()
         for package in PACKAGES:
             assert (root / "pi/profiles/default/node_modules" / package).resolve() == (
                 global_dir / package

@@ -6,12 +6,8 @@ here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 repo="$(dirname "$here")"
 profile="$repo/pi/profiles/default"
 tsx="$profile/node_modules/tsx/dist/cli.mjs"
-if [[ ! -f "$tsx" ]]; then
-  echo "browser-mcp: $tsx is missing; run the Pi default profile dependency setup first." >&2
+if [[ ! -f "$tsx" || ! -d "$repo/browser/node_modules/typebox" ]]; then
+  echo "browser-mcp: dependencies are missing; run bash scripts/pi-default-setup first." >&2
   exit 1
-fi
-if [[ ! -e "$repo/browser/node_modules" ]]; then
-  ln -s ../pi/profiles/default/node_modules "$repo/browser/node_modules" 2>/dev/null || \
-    echo "browser-mcp: could not link browser/node_modules; bare package imports may fail." >&2
 fi
 exec node "$tsx" "$repo/browser/mcp-server.ts" "$@"

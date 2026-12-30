@@ -268,4 +268,13 @@ for package in "${PACKAGES[@]}"; do
 	link_package "$package" || exit 1
 done
 
+# Shared browser code also needs the default profile's packages before any
+# harness, typecheck or test loads it.
+if [[ "$PROFILE" == "default" && ! -d "$DOTFILES_DIR/browser/node_modules" ]]; then
+	(
+		cd "$DOTFILES_DIR/browser" || exit 1
+		node -e 'require("node:fs").symlinkSync("../pi/profiles/default/node_modules", "node_modules", process.platform === "win32" ? "junction" : "dir")'
+	) || exit 1
+fi
+
 echo "  Done"
