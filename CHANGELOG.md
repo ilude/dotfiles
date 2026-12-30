@@ -1,5 +1,12 @@
 # Changelog
 
+## Claude Code auto memory
+
+- Opt out of automatic cross-session memory for all Claude Code profiles on
+  Windows and macOS. The installers set the flag for the Windows user or macOS
+  GUI login without changing shared Linux settings, Codex, or saved sessions.
+  Relaunch existing terminal or T3 processes to pick up the flag.
+
 ## Scheduled stand-ups
 
 - Queue `/compact` after scheduled stand-ups to reduce retained context without

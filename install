@@ -691,6 +691,10 @@ fi
 
 current_step="GUI tool setup"
 if [[ -z "$HEADLESS" ]]; then
+    # The LaunchAgent applies this at future logins; also update this login now.
+    if [[ "$OSTYPE" == darwin* && "$(launchctl getenv CLAUDE_CODE_DISABLE_AUTO_MEMORY)" != 1 ]]; then
+        launchctl setenv CLAUDE_CODE_DISABLE_AUTO_MEMORY 1
+    fi
     "${BASEDIR}/scripts/claude-link-setup"
     "${BASEDIR}/scripts/claude-mcp-setup"
     completed_steps+=("GUI tool setup")

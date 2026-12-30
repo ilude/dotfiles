@@ -1595,6 +1595,13 @@ try {
         Add-InstallResult Dotbot Failed "exit $LASTEXITCODE"
     }
 
+    # Apply to all Claude Code profiles, including with -SkipPackages.
+    if ([Environment]::GetEnvironmentVariable('CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'User') -ne '1') {
+        [Environment]::SetEnvironmentVariable('CLAUDE_CODE_DISABLE_AUTO_MEMORY', '1', 'User')
+    }
+    $env:CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'
+    Add-InstallResult 'Claude Code auto memory' UpdatedOrCurrent 'Disabled for this Windows user'
+
     Write-Host "`nConfiguring Antigravity user skills and rules..." -ForegroundColor Cyan
     $null = Invoke-InstallCommand -Name 'Antigravity user configuration' -FilePath $python -ArgumentList @(
         (Join-Path $BASEDIR 'scripts\antigravity-setup.py')
