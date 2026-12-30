@@ -1,5 +1,10 @@
 # Changelog
 
+## Scheduled stand-ups
+
+- Queue `/compact` after scheduled stand-ups to reduce retained context without
+  delaying the report. Skipped days and manual requests do not queue compaction.
+
 ## Reconcile agent configuration
 
 - Check live harness links and shared guidance against the checkout. Repair
