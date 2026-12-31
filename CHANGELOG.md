@@ -1,5 +1,12 @@
 # Changelog
 
+## Commit and push defaults
+
+- Commit completed, verified implementation changes locally by default.
+  Push without a separate confirmation only when requested or needed for an
+  authorized deployment or to share changes with another machine. Otherwise
+  ask before pushing.
+
 ## Claude Code auto memory
 
 - Opt out of automatic cross-session memory for all Claude Code profiles on
