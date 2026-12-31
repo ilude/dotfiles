@@ -48,6 +48,9 @@
     ~/.codex/skills/handoff:
       path: pi/profiles/default/skills/handoff
       force: false
+    ~/.codex/skills/homelab:
+      path: pi/profiles/default/skills/homelab
+      force: false
     ~/.codex/skills/project-goals:
       path: pi/profiles/default/skills/project-goals
       force: false

@@ -13,3 +13,9 @@ This map names sources and boundaries. Read them afresh for current hosts, servi
 Trace a service across **client/tailnet > resolver/ingress > host/guest > unit/container > application health**. These are separable dependencies, not a single stack: Proxmox guest lifecycle can be owned separately from guest configuration; a shared app host, individual service, DNS record, ingress and backup can have different owners. The site's Technitium primary/secondary and cluster relationship, and its ingress host and configuration, are examples to inspect in the current handovers. A Tailscale-enabled ingress host is not necessarily the subnet router for a given tailnet.
 
 Only call a component migrated or managed when the current site source and live evidence support it. A running legacy or incident-recovery service can be healthy even when it has no current Hatchery stack mapping.
+
+## Backup and recovery
+
+- For a partial Proxmox backup job, match each guest's completion log to its finalized archive. Report restore testing separately.
+- Before a controller-backed `service-state restore`, compare archive members with the target's managed paths. Validation can accept a partial archive, and the controller removes all managed paths before extraction. An omitted path can disappear.
+- After emergency recovery, report any divergence from BWS and Hatchery. Reconcile the owning configuration only when requested.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Home network operations
+
+- Share the Pi homelab skill with Codex so both can use the BWS-backed
+  EdgeRouter login and verify DHCP and Technitium filtering from a client.
+  Keep the private key and live network inventory in BWS.
+
 ## Commit and push defaults
 
 - Commit completed, verified implementation changes locally by default.
