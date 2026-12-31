@@ -1,9 +1,17 @@
 ---
 name: ask-agent
-description: Hand a task to T3 or Grok Bot and get the answer back. Use when Mike names T3 or Grok, or when coding, repo work or X research fits them better than Hermes.
+description: Convene a requested personal council via T3 Home or hand a task to T3 or Grok Bot and get the answer back. Use when Mike names T3 or Grok, or when coding, repo work or X research fits them better than Hermes.
 ---
 
 # Ask T3 or Grok Bot
+
+For an explicit request to convene a council, use Agent Comms
+`agent_send(agent="council", message=brief, request_id=uuid)` once. Pi with
+its own council tools uses the named role directly. Include personal evidence,
+constraints and the question, never credentials or work data. Use `agent_wait`
+or `agent_result` on that receipt. Return the T3 link, synthesis, dissent and
+any missing seats. Do not resend a pending or unconfirmed request. A question
+about councils alone does not request one.
 
 Use t3-home (always-on personal Linux LXC, hostname t3) for personal remote T3 work, cross-agent T3 messages and results. Never substitute a desktop if home is unavailable. Use workstations only for explicit or machine-bound tasks.
 

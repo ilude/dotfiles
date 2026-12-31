@@ -198,6 +198,33 @@ Assign at most one named plan task per leaf; split independently verifiable work
 
 ### Councils
 
+Run a council only on explicit request. Default to the current machine,
+project and working tree, including uncommitted changes. Do not use a linked
+environment, Agent Comms, or another host as a fallback. A remote T3 session
+runs where its T3 server and checkout live. Report that host if ambiguous.
+
+- Pi uses the named council role directly through the selected backend above.
+- Other T3 harnesses use the current environment's `orchestrator_capabilities`
+  to find Pi and the Codex subscription Astra model with low thinking.
+  Use `delegate_task` once with `isolation: "shared"` and target
+  `{providerInstanceId: "pi", model: "openai-codex/gpt-6.3-astra", options: {thinking: "low"}}`
+  when advertised. Omit environment, project and runtime overrides. This
+  task starts the Pi orchestrator. Only Pi launches and enforces named roles.
+- Include the question, constraints, relevant paths and revisions. Tell Pi:
+  "The user explicitly requests a local council. You may delegate for this
+  council. Follow ~/.dotfiles/pi/profiles/default/docs/subagents.md and
+  agents/council.md in that profile. Use t3_delegate_role with agent=council,
+  handle the external Opus seat as parent, and keep all work in this T3
+  environment. No edits or remote handoff. Return actual seats, rebuttal,
+  dissent, coverage gaps and synthesis."
+- Follow T3's returned next action. Distinguish a partial council from a
+  complete one. Report an unavailable route or failed role without launching
+  another panel. A question about councils alone does not request one.
+
+Hermes and Grok Bot use their existing T3 Home connector for remote personal
+requests. Work data stays on the work machine. The receiving Pi uses its
+named role directly.
+
 Routine councils open with three independent seats: GPT-6.3 Astra at high effort, project-routed Opus, and Grok. High-stakes reviews add Sol as a fourth seat. The Astra coordinator runs at low effort and does not count as a seat. After openings, the default is one focused rebuttal that reopens the same members, then synthesis covering strongest arguments, changed positions, disagreements, and evidence gaps. If confirmed subscription exhaustion interrupts the default Grok seat, only that seat's unfinished work goes to its Bedrock replacement. Councils do not force agreement or implementation. Use [subagent model routing](#subagent-model-routing) to select seats; the parent owns any external Opus seat.
 
 The [council role](../agents/council.md) adapts review mechanics from [Theo's tstack council skill](https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md): a common brief and reviewed state, known-fix/check preparation for code audits, evidence-backed findings, explicit unavailable-member reporting, review-round accounting, and a summary the parent can use in a PR description. Members remain non-writing; the parent owns fixes and PR updates. A post-fix review is a fresh assignment, not the same-state rebuttal, and does not start an automatic review loop. Requested scores are optional reporting, not approval criteria. Explicitly non-blocking members do not delay synthesis; missing coverage remains visible.

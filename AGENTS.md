@@ -8,6 +8,10 @@ Leave `pi/profiles/legacy/` untouched unless explicitly asked, including in repo
 - Codex: [Codex global instructions](config/codex/AGENTS.md).
 - Before Herdr remote attachment, PowerShell remoting, or changes to their network access, read [remote workstation access](docs/remote-workstation-access.md). Workstation launchers belong here; live access inventory belongs in BWS.
 
+## Council requests
+
+- For an explicit council request, stay on the current machine and checkout. Pi uses its named council role. Other T3 harnesses delegate to a local Pi orchestrator with `delegate_task` (shared, no environment override). Follow **Councils** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Never redirect a local council to Agent Comms or T3 Home.
+
 ## Repository audience
 
 This repository is public. Keep portable instructions, decisions, task status and summarized verification here. Keep live inventory, private endpoints and raw operational evidence in their owning private stores. Refer to the owner or lookup procedure instead of copying values. Track portable examples, not workstation overrides or reproducible handoff exports, unless this repository intentionally versions them. For recurring local outputs use a narrow ignore rule; do not hide tracked changes.

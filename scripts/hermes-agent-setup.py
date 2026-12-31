@@ -28,7 +28,14 @@ START = "<!-- dotfiles:agent-comms:start -->"
 END = "<!-- dotfiles:agent-comms:end -->"
 
 
+OLD_SOUL_BLOCK = SOUL_BLOCK
+SOUL_BLOCK = SOUL_BLOCK.replace(
+    END,
+    "For an explicit council request, load ask-agent and use the council route on T3 Home.\n" + END,
+)
+
 LEGACY_SKILL_SHA256 = {
+    "f0b66721859feff90920ab00bd006d472b3e8cd607dc148ed7c4cb474004b085",
     "31a533df30d4df7ac20b65dc79a4a31ae44f05ced1a00a66cf1073c156e6324f",
     "872b493371c27d375cb22f34a31b24af2fdff993b345d84149f562639a5f5f62",
 }
@@ -44,6 +51,8 @@ def merge_soul(text: str) -> str:
         if START not in text or END not in text or text.index(START) > text.index(END):
             raise ValueError("incomplete or malformed managed SOUL paragraph")
         a, b = text.index(START), text.index(END) + len(END)
+        if text[a:b] == OLD_SOUL_BLOCK:
+            return text[:a] + SOUL_BLOCK + text[b:]
         if text[a:b] != SOUL_BLOCK:
             raise ValueError("managed SOUL paragraph was changed; refusing to overwrite it")
         return text

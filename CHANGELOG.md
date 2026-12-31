@@ -7,6 +7,13 @@
   authorized deployment or to share changes with another machine. Otherwise
   ask before pushing.
 
+## Shared T3 councils
+
+- T3 councils use Pi in the current checkout on the current machine.
+  Hermes and Grok Bot can request a remote personal council through
+  Agent Comms. The same receipt carries the result and any coverage gaps.
+  A local checkout or private working changes are not transferred.
+
 ## Claude Code auto memory
 
 - Opt out of automatic cross-session memory for all Claude Code profiles on
