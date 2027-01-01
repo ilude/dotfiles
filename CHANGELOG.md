@@ -1,5 +1,15 @@
 # Changelog
 
+## Hatchery Windows servicing and template selection
+
+- Resume Windows Audit updates at administrator logon instead of relying on
+  a queued startup task. Remove the build-only logon entry before sealing.
+
+- Resolve `win11-latest` to a concrete catalog template when creating a
+  machine or submitting a job. Site-local promotion and rollback leave
+  existing clone bindings alone. The selector requires commissioning;
+  it does not publish the disposable test VMs or enable weekly maintenance.
+
 ## Pi OpenRouter model selection
 
 - Preserve OpenRouter's native model endpoints when filtering the picker.
