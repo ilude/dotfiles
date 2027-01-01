@@ -391,9 +391,7 @@ function planProvider(
 		apiKeyEnv:
 			provider === "opencode" || provider === "opencode-go"
 				? "$OPENCODE_API_KEY"
-				: provider === "openrouter"
-					? "$OPENROUTER_API_KEY"
-					: undefined,
+				: undefined,
 	};
 }
 
@@ -408,7 +406,7 @@ async function applyPlans(
 	return plans.map((plan) => {
 		const result = planResult(plan);
 		if (result.after > 0 && result.after < result.before) {
-			if (plan.provider === "openai" || plan.provider === "amazon-bedrock") {
+			if (plan.provider === "openai" || plan.provider === "amazon-bedrock" || plan.provider === "openrouter") {
 				const native = ctx.modelRegistry.getProvider?.(plan.provider);
 				if (!native) return { before: result.before, after: result.before };
 				// Keep native APIs, auth, model descriptors, and non-chat operations.

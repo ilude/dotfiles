@@ -1,5 +1,11 @@
 # Changelog
 
+## Pi OpenRouter model selection
+
+- Preserve OpenRouter's native model endpoints when filtering the picker.
+  DeepSeek Flash Latest now uses its own API path instead of inheriting the
+  first model's endpoint. Existing Pi sessions need a runtime reload.
+
 ## Hatchery Windows clone setup
 
 - Let Windows Setup create and sign in to the local `Sandbox` account from

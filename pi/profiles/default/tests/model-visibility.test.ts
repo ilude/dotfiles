@@ -13,6 +13,18 @@ import { createMockCtx, createMockPi } from "./helpers/mock-pi";
 import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 
 describe("applyProviderFilter", () => {
+	it("preserves OpenRouter's per-model API endpoints when hiding older models", async () => {
+		const native = builtinProviders().find(provider => provider.id === "openrouter")!;
+		const registerProvider = vi.fn();
+		await applyProviderFilter({ modelRegistry: {
+			getAll: () => native.getModels(), getProvider: () => native, registerProvider,
+		} }, "openrouter");
+		const wrapped = registerProvider.mock.calls[0][0];
+		const flash = wrapped.getModels().find(model => model.id === "~deepseek/deepseek-flash-latest");
+		expect(flash).toMatchObject({ api: "openai-completions", baseUrl: "https://openrouter.ai/api/v1" });
+		expect(wrapped.auth).toBe(native.auth);
+		expect(wrapped.getModels().length).toBeLessThan(native.getModels().length);
+	});
 	it("preserves native Bedrock AWS auth, streaming, and Grok descriptors without requiring an API key", async () => {
 		const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-native-bedrock-visibility-"));
 		try {
