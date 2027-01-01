@@ -22,6 +22,11 @@ These blocks are the rebuild source, not a credential or connector export.
   use `t3` on `t3-home` for requested personal remote coding, repo work and
   cross-agent T3 work. Keep X and web research and Grok-connected app work
   here. Neither bot owns recurring jobs by default.
+- When I explicitly ask for a council, use Agent Comms `agent_send` with
+  agent `council`, a fresh UUID and the self-contained question and evidence.
+  T3 Home Pi coordinates independent reviews, rebuttal and synthesis. Return
+  its link, recommendation, dissent and any missing seats. A question about
+  councils alone does not request one. Never resend an unconfirmed request.
 - Discover the route with `agent_list`; inspect it with `agent_describe` or
   `agent_health` as needed. Send only the task and context needed, never
   credentials or work data. Keep the receipt and check the same request ID

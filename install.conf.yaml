@@ -48,6 +48,9 @@
     ~/.codex/skills/handoff:
       path: pi/profiles/default/skills/handoff
       force: false
+    ~/.codex/skills/homelab:
+      path: pi/profiles/default/skills/homelab
+      force: false
     ~/.codex/skills/project-goals:
       path: pi/profiles/default/skills/project-goals
       force: false
@@ -99,6 +102,12 @@
       if: '[ "$(uname)" = "Darwin" ]'
     ~/Library/Application Support/Code/User/keybindings.json:
       path: vscode/keybindings.json
+      if: '[ "$(uname)" = "Darwin" ]'
+
+# Claude Code auto memory opt-out - macOS GUI login
+- link:
+    ~/Library/LaunchAgents/com.ilude.claude-no-auto-memory.plist:
+      path: config/launchagents/com.ilude.claude-no-auto-memory.plist
       if: '[ "$(uname)" = "Darwin" ]'
 
 # Ghostty terminal config - macOS

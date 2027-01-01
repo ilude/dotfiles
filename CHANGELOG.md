@@ -4,6 +4,33 @@
 
 - Keep explicit T3 council requests in the current checkout so members review the same local changes through Pi named roles.
 
+## Home network operations
+
+- Share the Pi homelab skill with Codex so both can use the BWS-backed
+  EdgeRouter login and verify DHCP and Technitium filtering from a client.
+  Keep the private key and live network inventory in BWS.
+
+## Commit and push defaults
+
+- Commit completed, verified implementation changes locally by default.
+  Push without a separate confirmation only when requested or needed for an
+  authorized deployment or to share changes with another machine. Otherwise
+  ask before pushing.
+
+## Shared T3 councils
+
+- T3 councils use Pi in the current checkout on the current machine.
+  Hermes and Grok Bot can request a remote personal council through
+  Agent Comms. The same receipt carries the result and any coverage gaps.
+  A local checkout or private working changes are not transferred.
+
+## Claude Code auto memory
+
+- Opt out of automatic cross-session memory for all Claude Code profiles on
+  Windows and macOS. The installers set the flag for the Windows user or macOS
+  GUI login without changing shared Linux settings, Codex, or saved sessions.
+  Relaunch existing terminal or T3 processes to pick up the flag.
+
 ## Scheduled stand-ups
 
 - Queue `/compact` after scheduled stand-ups to reduce retained context without

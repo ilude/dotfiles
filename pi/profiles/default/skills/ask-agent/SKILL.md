@@ -1,9 +1,15 @@
 ---
 name: ask-agent
-description: Hand a task to Hermes, Grok Bot or the home T3 server and get the answer back. Use when the user names one of them, for personal remote T3 dispatch or cross-agent T3 communication, or when another agent is a better fit for scheduled watches, Telegram alerts or X research.
+description: Convene a requested local council or hand a task to Hermes, Grok Bot or the home T3 server and get the answer back. Use when the user names one of them, for personal remote T3 dispatch or cross-agent T3 communication, or when another agent is a better fit for scheduled watches, Telegram alerts or X research.
 ---
 
 # Ask another agent
+
+For an explicit council, follow **Councils** in
+`~/.dotfiles/pi/profiles/default/docs/subagents.md`. Keep the council on
+this machine and checkout. Pi uses its own role tools. Other T3 harnesses
+delegate to the local Pi orchestrator. Report unavailable tooling without
+sending the brief elsewhere.
 
 | Agent | Best for | Not for |
 |---|---|---|

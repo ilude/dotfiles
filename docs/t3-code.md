@@ -334,6 +334,12 @@ Installation and model discovery alone do not prove authenticated model access.
 
 ### Named Pi roles through existing T3 delegation
 
+For an explicit council request, follow [Councils](../pi/profiles/default/docs/subagents.md#councils).
+The current T3 server hosts the council. Select a local project on the machine
+whose checkout you want reviewed. Pi uses its named role directly. Other
+harnesses delegate to Pi in that same checkout. A linked server or the
+personal Agent Comms connector is never a fallback.
+
 The default profile selects the T3 role backend before creating a native child
 manager. Use `t3_delegate_role` for Pi's named roles, `t3_role_control` for owned
 children, and `t3_role_parent` for permitted child questions and unfinished

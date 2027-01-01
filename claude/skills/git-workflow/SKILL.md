@@ -5,7 +5,7 @@ description: Use for local commit and push policy, repository sync, worktrees, i
 
 # Git workflow
 
-- Commit only on request. Push only when explicitly requested. Use `/commit` for the commit workflow; its helper determines safe staging.
+- Follow Working preferences for local commits and push authorization. Use `/commit` for the commit workflow; its helper determines safe staging. Scope implementation commits to the task.
 - Ask before changing ignore rules. Honor local and global excludes. Do not force-add ignored files or add an ignore exception without approval of the specific path and reason.
 - Preserve existing staged changes and inspect stash ownership before applying anything. Use a separate worktree rather than stashing another session's work.
 - Place manually created worktrees under the project's globally ignored `.worktrees/`, not in sibling directories. Do not assume ignored setup files are present. Global config links target the main worktree; secondary edits do not update live config until integrated there.

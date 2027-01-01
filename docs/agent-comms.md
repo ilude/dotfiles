@@ -52,7 +52,7 @@ After changing the unit run `systemctl --user daemon-reload`. Restart
 
 Use only on the personal tailnet. The Grok service has its own HTTPS origin
 on port 8443 so authorization discovery never falls through to T3 on 443.
-It exposes the same seven tools for T3 Home and Hermes, not outbound Grok
+It exposes the same seven tools for T3 Home, councils and Hermes, not outbound Grok
 webhooks. Its receipts are separate from the SSH service. All authorized
 remote clients share the home agents' permissions and the remote result
 namespace. Only approve trusted clients.
@@ -73,13 +73,37 @@ Grok Remote HTTPS connector. Leave headers, client ID and secret empty.
 Use automatic OAuth registration and PKCE. On a device signed in to the
 personal tailnet, check the Cursor callback and approve the connection. There is
 no pairing code. If asked for a T3 sign-in code, cancel and check the port.
-Verify `agent_list` returns only `t3` and `hermes`.
+Verify `agent_list` returns only `t3`, `council` and `hermes`.
 
 The service stores registered clients and token digests in the private
 systemd state directory. Access tokens last one hour; refresh tokens rotate
 and expire after 30 days of inactivity. Revocation invalidates both tokens.
 The old static header and shared-origin proxy path are retired.
 See [Grok setup](../grok/README.md).
+
+## Councils
+
+T3 harnesses use the [local Pi orchestrator](../pi/profiles/default/docs/subagents.md#councils)
+in their own environment. Do not use the home connector for local councils.
+
+For remote personal requests from Hermes or Grok Bot, give the
+decision, constraints and evidence. Use `agent_send` with agent `council` and
+a fresh UUID. Keep that receipt for `agent_wait` and `agent_result`. The
+SSH and Grok connectors have separate receipts. Questions about a council
+do not authorize a dispatch.
+
+The route starts T3 Home Pi on the Codex subscription with Astra low.
+Pi runs the [named council](../pi/profiles/default/agents/council.md) and
+owns seat selection and rebuttal. The receiving project is the home dotfiles
+checkout. Include relevant excerpts or reachable revisions for other work.
+Do not forward credentials, private inventory or work data. A personal
+client without the connector must report that limitation.
+
+On the home host, check `pi --list-models cliproxy-grok` for the subscription
+seat. Configure its proxy client credential in the active Pi profile, never
+in the brief. A missing seat is partial coverage. For an unconfirmed reply,
+inspect the returned thread before taking any other action. Do not resend.
+After a server restart, reconnect existing clients to reload tool descriptions.
 
 ## Use
 

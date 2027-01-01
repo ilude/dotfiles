@@ -198,11 +198,33 @@ Assign at most one named plan task per leaf; split independently verifiable work
 
 ### Councils
 
-For explicit requests only, keep the council on the current machine and checkout. In T3:
+Run a council only on explicit request. Default to the current machine,
+project and working tree, including uncommitted changes. Do not use a linked
+environment, Agent Comms, or another host as a fallback. A remote T3 session
+runs where its T3 server and checkout live. Report that host if ambiguous.
 
-1. Pi goes directly to the named role below. Other harnesses call `orchestrator_capabilities` in the current environment. If advertised, call `delegate_task` once with `isolation: "shared"` and `target: { providerInstanceId: "pi", model: "openai-codex/gpt-6.3-astra", options: { thinking: "low" } }`. Omit environment, project and runtime overrides.
-2. Pass the original brief and constraints. Explicitly authorize Pi subagents and require the Pi orchestrator to use `t3_delegate_role` with `agent: "council"` per [the role contract](../agents/council.md) in this same local environment and checkout. The orchestrator supplies any external Opus seat per project routing (work: Antigravity, then AWS Bedrock, then ccyl as a last resort). Require same-seat rebuttal and synthesis reporting actual coverage and gaps.
-3. If the required route is unavailable or dispatch fails, stop and report the failure. Never bypass named roles or redirect to Agent Comms or T3 Home.
+- Pi uses the named council role directly through the selected backend above.
+- Other T3 harnesses use the current environment's `orchestrator_capabilities`
+  to find Pi and the Codex subscription Astra model with low thinking.
+  Use `delegate_task` once with `isolation: "shared"` and target
+  `{providerInstanceId: "pi", model: "openai-codex/gpt-6.3-astra", options: {thinking: "low"}}`
+  when advertised. Omit environment, project and runtime overrides. This
+  task starts the Pi orchestrator. Only Pi launches and enforces named roles.
+- Include the question, constraints, relevant paths and revisions. Tell Pi:
+  "The user explicitly requests a local council. You may delegate for this
+  council. Follow ~/.dotfiles/pi/profiles/default/docs/subagents.md and
+  agents/council.md in that profile. Use t3_delegate_role with agent=council,
+  handle the external Opus seat as parent (work: Antigravity, then AWS Bedrock,
+  then ccyl as a last resort), and keep all work in this T3
+  environment. No edits or remote handoff. Return actual seats, rebuttal,
+  dissent, coverage gaps and synthesis."
+- Follow T3's returned next action. Distinguish a partial council from a
+  complete one. Report an unavailable route or failed role without launching
+  another panel. A question about councils alone does not request one.
+
+Hermes and Grok Bot use their existing T3 Home connector for remote personal
+requests. Work data stays on the work machine. The receiving Pi uses its
+named role directly.
 
 Routine councils open with three independent seats: GPT-6.3 Astra at high effort, project-routed Opus, and Grok. High-stakes reviews add Sol as a fourth seat. The Astra coordinator runs at low effort and does not count as a seat. After openings, the default is one focused rebuttal that reopens the same members, then synthesis covering strongest arguments, changed positions, disagreements, and evidence gaps. If confirmed subscription exhaustion interrupts the default Grok seat, only that seat's unfinished work goes to its Bedrock replacement. Councils do not force agreement or implementation. Use [subagent model routing](#subagent-model-routing) to select seats; the parent owns any external Opus seat.
 
