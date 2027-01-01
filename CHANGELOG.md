@@ -1,5 +1,9 @@
 # Changelog
 
+## Machine-local councils
+
+- Keep explicit T3 council requests in the current checkout so members review the same local changes through Pi named roles.
+
 ## Scheduled stand-ups
 
 - Queue `/compact` after scheduled stand-ups to reduce retained context without
