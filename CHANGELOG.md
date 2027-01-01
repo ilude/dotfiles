@@ -1,5 +1,22 @@
 # Changelog
 
+## Hatchery Windows servicing and template selection
+
+- Resume Windows Audit updates at administrator logon instead of relying on
+  a queued startup task. Remove the build-only logon entry before sealing.
+
+- Resolve `win11-latest` to a concrete catalog template when creating a
+  machine or submitting a job. Site-local promotion and rollback leave
+  existing clone bindings alone. The selector requires commissioning;
+  it does not publish the disposable test VMs or enable weekly maintenance.
+
+## Hatchery Windows clone setup
+
+- Let Windows Setup create and sign in to the local `Sandbox` account from
+  each Audit template clone's private seed. Rename the clone after setup
+  so Windows does not overwrite its assigned name. A disposable linked clone
+  reached the desktop without input; recurring maintenance is not yet enabled.
+
 ## Machine-local councils
 
 - Keep explicit T3 council requests in the current checkout so members review the same local changes through Pi named roles.
