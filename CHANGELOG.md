@@ -1,5 +1,12 @@
 # Changelog
 
+## Hatchery Windows clone setup
+
+- Let Windows Setup create and sign in to the local `Sandbox` account from
+  each Audit template clone's private seed. Rename the clone after setup
+  so Windows does not overwrite its assigned name. A disposable linked clone
+  reached the desktop without input; recurring maintenance is not yet enabled.
+
 ## Home network operations
 
 - Share the Pi homelab skill with Codex so both can use the BWS-backed
