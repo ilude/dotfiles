@@ -1,5 +1,9 @@
 # Changelog
 
+## Retired model catalog tooling
+
+- Remove the retired provider's inventory script and enrollment guidance. Direct OpenCode and OpenRouter discovery are unchanged.
+
 ## Hatchery Windows servicing and template selection
 
 - Resume Windows Audit updates at administrator logon instead of relying on
@@ -136,7 +140,7 @@
 - Reviewed synthetic Onboard comparisons can prioritize new free candidates in the hourly router without bypassing paired qualification. The installed worker ranks qualified routes per task by recent reliability, fixture quality and latency, and exposes the order in `free_shortlist`.
 
 - The default Pi `model-evaluation` skill describes a reusable two-to-six-arm comparison, from frozen synthetic fixtures through task-specific grading and advisory Jev review. The personal T3 pilot records evaluation calls and does not promote routes automatically.
-- CLIProxy effort probes separate reported from verified settings. The FreeLLMAPI inventory command checks the installed API without sending a prompt or treating an advertised free model as an eligible route.
+- CLIProxy effort probes separate reported from verified settings.
 - Claude comparison requests no longer override the provider's completion limit. Evaluation receipts report completion status and token counts without logging raw failed replies.
 - Personal routing skips reported exhausted quota and observes provider rate limits instead of holding back a predicted reserve. Operator-run comparisons no longer share the timer's per-run workload cap or have a local daily call limit.
 
@@ -1166,8 +1170,6 @@ The private nightly pilot can request catalog regeneration after merging indepen
 - Hand over the existing shared app-host baseline to Hatchery in place, including account/packages, SSH/UFW, rootless runtime, selected existing fstab entries and shared Caddy. Retire only its legacy baseline writers, preserving guest lifecycle, separate Debian security-update ownership and all backup paths. Mount/data/account/container identities, four verified-TLS routes and rootless/direct SSH access passed; all-noop plan, unchanged apply and present status caused no SSH/Caddy/container restart. Full Onclave and remaining service/infrastructure handovers are still pending.
 
 - Hand over the full existing Onclave deployment to its private Hatchery composition, preserving Core plus all five dependencies, data/mount identities, named SearXNG volumes, private topology, backup helpers and the separately owned analytics overlay. All-noop plan, unchanged apply and present status retain every existing image/container/start identity. Verified-TLS signed API, raw archive reads, fresh registration/heartbeat and analytics readiness pass; routine old deployment writers are read-only, while backup/legacy-format restore operations remain available. Preserve independent daily image adoption and configuration-only installed-image retention. Bound client SSH concurrency after observed MaxStartups drops rather than weakening host policy. Remaining selected service/infrastructure handovers continue without Git publication.
-
-- Transfer FreeLLMAPI configuration in place, preserving its selected digest, encryption key, container-owned SQLite permissions, existing records and Caddy route. Retire routine legacy writes while retaining service presence and existing backups/restores. All-noop plan, unchanged apply and present status preserve container/image/start/mount/data identities. Existing-key authenticated reads and anonymous rejection pass on application loopback, with normal-TLS route verification separately; no upstream provider credential was configured or provisioned.
 
 - Hand over the existing web-fetch gateway/browser in place with exact configuration bytes, retained SQLite routes, existing bearer and unchanged already-built image selection. Keep local base-provenance/168-hour hold checks and explicit digest exceptions without adding builds or pulls. Verified-TLS authenticated retrieval, anonymous rejection, browser isolation and all-noop/unchanged/present convergence retain all existing container/data identities. Retire routine legacy deployment only; application build source and existing backup/restore operations remain available.
 
