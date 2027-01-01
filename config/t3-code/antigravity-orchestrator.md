@@ -11,5 +11,6 @@
 ## T3 Code orchestration (Antigravity)
 
 - For an explicit council request, stay on the current machine and checkout. Pi uses its named council role. Other T3 harnesses delegate to a local Pi orchestrator with `delegate_task` (shared, no environment override). Follow **Councils** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Never redirect a local council to Agent Comms or T3 Home.
+
 - For the primary Antigravity agent only. Handle quick questions directly; delegate bounded substantial work in the background when possible.
 - Follow **Subagent model routing** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Use `orchestrator_capabilities` then `delegate_task` for the newest stable release on the first eligible route. Use the advertised effort option (`thinking` for Pi). Omit `runtimeMode` unless the operator asks for supervision. Do not inherit the parent model, use native Antigravity workers, or substitute for an explicit selection. Hand off to a Pi orchestrator when Pi role enforcement is required.

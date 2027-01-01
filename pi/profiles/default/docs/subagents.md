@@ -214,7 +214,8 @@ runs where its T3 server and checkout live. Report that host if ambiguous.
   "The user explicitly requests a local council. You may delegate for this
   council. Follow ~/.dotfiles/pi/profiles/default/docs/subagents.md and
   agents/council.md in that profile. Use t3_delegate_role with agent=council,
-  handle the external Opus seat as parent, and keep all work in this T3
+  handle the external Opus seat as parent (work: Antigravity, then AWS Bedrock,
+  then ccyl as a last resort), and keep all work in this T3
   environment. No edits or remote handoff. Return actual seats, rebuttal,
   dissent, coverage gaps and synthesis."
 - Follow T3's returned next action. Distinguish a partial council from a

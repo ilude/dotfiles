@@ -11,5 +11,6 @@
 ## Claude Code
 
 - For an explicit council request, stay on the current machine and checkout. Pi uses its named council role. Other T3 harnesses delegate to a local Pi orchestrator with `delegate_task` (shared, no environment override). Follow **Councils** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Never redirect a local council to Agent Comms or T3 Home.
+
 - Maintained separately from Pi; do not symlink. Python hooks use bare `python`, not `uv run`.
 - Follow **Subagent model routing** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. For GPT work use `~/.dotfiles/scripts/pi-run <mode> "<task>"` from Bash: `dig` selects Luna, `work` selects Sol, and `review` selects Sol high on the first eligible Codex subscription route. Give Pi a self-contained brief and background independent work. Keep coordination and synthesis in Claude. Use native Agent for Claude-only tools or when requested; do not silently substitute an unavailable route.

@@ -11,4 +11,5 @@
 ## T3 subagent routing (Codex)
 
 - For an explicit council request, stay on the current machine and checkout. Pi uses its named council role. Other T3 harnesses delegate to a local Pi orchestrator with `delegate_task` (shared, no environment override). Follow **Councils** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Never redirect a local council to Agent Comms or T3 Home.
+
 - When orchestrating in T3, follow **Subagent model routing** in `~/.dotfiles/pi/profiles/default/docs/subagents.md`. Use T3's live catalog and delegation tools when available. Omit `runtimeMode` unless the operator asks for supervision. Do not inherit the chat model for workers or treat generic delegation as Pi role enforcement. Report unsupported routes instead of silently substituting.

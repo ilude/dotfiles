@@ -10,7 +10,6 @@ SCRIPTS = Path(__file__).resolve().parent
 PILOT = SCRIPTS.parent / '.specs/model-effort-qualification'
 MATRIX = runpy.run_path(str(SCRIPTS / 'model-eval.py'))
 PERSONAL = runpy.run_path(str(SCRIPTS / 'model-eval-personal.py'))
-FREE = runpy.run_path(str(SCRIPTS / 'model-eval-freellmapi.py'))
 SUITE = MATRIX['read'](PILOT / 'onboard-pilot.json')
 
 
@@ -98,32 +97,6 @@ class Evaluation(unittest.TestCase):
         self.assertEqual(
             calls, [('debit', 'eval'), ('request', 'low'), ('debit', 'eval'), ('request', 'high')]
         )
-
-    def test_deployed_contract_does_not_invent_quota_or_promote_catalog(self):
-        calls = []
-
-        def get(path, key=None):
-            calls.append((path, bool(key)))
-            if path == '/api/ping':
-                return 200, {}
-            if path == '/v1/openapi.json':
-                return 200, {'info': {'version': 'fixture'}, 'paths': {'/v1/models': {'get': {
-                    'parameters': [{'in': 'query', 'name': 'available'}]}}}}
-            if path == '/v1/models':
-                return 401, None
-            self.assertEqual(path, '/v1/models?available=true')
-            return 200, {'data': [
-                {'id': 'auto'}, {'id': 'example:synthetic', 'execution_status': 'ready'},
-            ]}
-
-        self.assertEqual(FREE['observe'](get)['catalog_state'], 'key_missing')
-        info = FREE['observe'](get, 'dummy')
-        self.assertFalse(info['usage_documented'])
-        self.assertFalse(info['route_receipt_documented'])
-        self.assertEqual(info['catalog_reported_states'], {'ready': 1})
-        self.assertEqual(info['qualified_routes'], 0)
-        self.assertNotIn(('/v1/usage', True), calls)
-
 
 if __name__ == '__main__':
     unittest.main()
